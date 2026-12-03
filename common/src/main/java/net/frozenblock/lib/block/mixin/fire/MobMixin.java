@@ -45,8 +45,7 @@ public class MobMixin {
 			entity,
 			Optional.empty(),
 			Optional.empty(),
-			Optional.empty(),
-			false
+			Optional.empty()
 		);
 		FireData.trySet(entity, fireType);
 	}

@@ -52,8 +52,7 @@ public class WitherSkeletonMixin {
 			arrow,
 			Optional.empty(),
 			Optional.of(WitherSkeleton.class.cast(this)),
-			Optional.empty(),
-			true
+			Optional.ofNullable(firingWeapon)
 		);
 		FireData.trySet(arrow, fireType);
 	}

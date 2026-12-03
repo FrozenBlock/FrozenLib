@@ -48,8 +48,7 @@ public class CampfireBlockMixin {
 			entity,
 			Optional.of(CampfireBlock.class.cast(this)),
 			Optional.empty(),
-			Optional.empty(),
-			true
+			Optional.empty()
 		);
 		FireData.trySet(entity, fireType);
 	}

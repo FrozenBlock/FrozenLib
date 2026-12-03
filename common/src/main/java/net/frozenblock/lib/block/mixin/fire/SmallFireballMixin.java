@@ -46,8 +46,7 @@ public class SmallFireballMixin {
 			hitResult.getEntity(),
 			Optional.empty(),
 			Optional.of(SmallFireball.class.cast(this)),
-			Optional.empty(),
-			true
+			Optional.empty()
 		);
 		FireData.trySet(hitResult.getEntity(), fireType);
 	}

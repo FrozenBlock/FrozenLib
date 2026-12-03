@@ -48,8 +48,7 @@ public class ZombieMixin {
 			target,
 			Optional.empty(),
 			Optional.of(Zombie.class.cast(this)),
-			Optional.empty(),
-			true
+			Optional.empty()
 		);
 		FireData.trySet(target, fireType);
 	}

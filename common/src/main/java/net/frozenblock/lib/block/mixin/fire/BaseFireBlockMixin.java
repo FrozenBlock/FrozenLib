@@ -43,8 +43,7 @@ public class BaseFireBlockMixin {
 			entity,
 			Optional.of(BaseFireBlock.class.cast(this)),
 			Optional.empty(),
-			Optional.empty(),
-			true
+			Optional.empty()
 		);
 		FireData.trySet(entity, fireType);
 	}

@@ -17,25 +17,36 @@
 
 package net.frozenblock.lib.block.api.fire;
 
-import java.util.Collection;
+import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.impl.fire.FireData;
 import net.frozenblock.lib.block.impl.fire.FireType;
+import net.frozenblock.lib.item.api.loot.parameters.FrozenLibLootContextParamSets;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.frozenblock.lib.tag.api.FrozenLibBlockTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.TriState;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.jetbrains.annotations.Nullable;
 
 @UtilityClass
@@ -76,73 +87,114 @@ public final class FireTypes {
 	}
 
 	/**
-	 * @param useMobEffects whether {@link MobEffectInstance}s will be taken into account.
-	 * @return the {@link FireType} (in {@link Holder} form) for the given {@link Entity}, if available.
-	 * <p>
-	 * Initially determined by {@link FireType.SpreadSettings#alwaysApplyToEntityTypes() alwaysApplyToEntityTypes}.
-	 * <p>
-	 * If {@code useMobEffects} is {@code true}, the total power of
-	 * {@link FireType.SpreadSettings#alwaysApplyToMobEffects() alwaysApplyToMobEffects} and {@link FireType.SpreadSettings#cannotApplyToMobEffects() cannotApplyToMobEffects}
-	 * will be compared.
-	 * <p>
-	 * If the power of {@link FireType.SpreadSettings#cannotApplyToMobEffects() cannotApplyToMobEffects} is greater than or equal to that of
-	 * {@link FireType.SpreadSettings#alwaysApplyToMobEffects() alwaysApplyToMobEffects}, the {@link FireType} will not be applied.
-	 * <p>
-	 * If no {@link MobEffectInstance}-specific {@link FireType}s are chosen, the initial {@link FireType} will be used.
+	 * @return the {@link FireType} (in {@link Holder} form) to select for the given {@link Entity}, if available and not on the logical client.
 	 */
-	public static Optional<Holder<FireType>> getTypeHolderForEntity(Entity entity, boolean useMobEffects) {
-		final Optional<Holder<FireType>> entityFireType = entity.registryAccess().lookup(FrozenLibRegistries.FIRE_TYPE)
-			.flatMap(registry -> registry.stream()
-				.filter(fireType -> fireType.isEnabled() && entity.is(fireType.spreadSettings().alwaysApplyToEntityTypes()))
-				.findFirst()
-				.map(registry::wrapAsHolder)
+	public static Optional<Holder<FireType>> getTypeHolderForEntity(Entity entity) {
+		if (!(entity.level() instanceof ServerLevel level)) return Optional.empty();
+
+		final Optional<Registry<FireType>> registry = entity.registryAccess().lookup(FrozenLibRegistries.FIRE_TYPE);
+		if (registry.isEmpty()) return Optional.empty();
+
+		final List<FireType> availableTypes = registry.get().stream().filter(FireType::isEnabled).toList();
+		if (availableTypes.isEmpty()) return Optional.empty();
+
+		@Nullable Weighted<FireType> prioritizedType = null;
+		final LootContext context = createContext(level, entity);
+		for (FireType type : availableTypes) {
+			final Map<Integer, Boolean> alwaysApplyToByPriority = evaluateWithPriority(context, type.spreadSettings().alwaysApplyToWhen());
+			final Map<Integer, Boolean> cannotApplyToByPriority = evaluateWithPriority(context, type.spreadSettings().cannotApplyToWhen());
+
+			final int highestPriority = Math.max(
+				alwaysApplyToByPriority.keySet().stream().max(Integer::compareTo).orElse(0),
+				cannotApplyToByPriority.keySet().stream().max(Integer::compareTo).orElse(0)
 			);
-		if (!(entity instanceof LivingEntity livingEntity) || !useMobEffects) return entityFireType;
 
-		final Collection<MobEffectInstance> activeEffects = livingEntity.getActiveEffects();
-		final Optional<Holder<FireType>> mobEffectFireType = livingEntity.registryAccess().lookup(FrozenLibRegistries.FIRE_TYPE)
-			.flatMap(registry -> registry.stream()
-				.filter(fireType -> {
-					if (!fireType.isEnabled()) return false;
+			if (prioritizedType != null && prioritizedType.weight() >= highestPriority) continue;
 
-					final FireType.SpreadSettings spreadSettings = fireType.spreadSettings();
-					if (spreadSettings.cannotApplyToEntityTypes().contains(entity.typeHolder())) return false;
+			final @Nullable Weighted<FireType> previousPrioritizedType = prioritizedType;
+			for (int priority = 0; priority <= highestPriority; priority++) {
+				final Optional<Boolean> alwaysApplyTo = Optional.ofNullable(alwaysApplyToByPriority.get(priority));
+				final Optional<Boolean> cannotApplyTo = Optional.ofNullable(cannotApplyToByPriority.get(priority));
 
-					final int cannotApplyToEffectStrength = activeEffects.stream()
-						.filter(effect -> spreadSettings.cannotApplyToMobEffects().contains(effect.getEffect()))
-						.mapToInt(effect -> effect.getAmplifier() + 1)
-						.sum();
-					final int alwaysApplyToEffectStrength = activeEffects.stream()
-						.filter(effect -> spreadSettings.alwaysApplyToMobEffects().contains(effect.getEffect()))
-						.mapToInt(effect -> effect.getAmplifier() + 1)
-						.sum();
+				if (cannotApplyTo.isPresent() && cannotApplyTo.get()) {
+					prioritizedType = previousPrioritizedType;
+					continue;
+				}
 
-					if (cannotApplyToEffectStrength >= alwaysApplyToEffectStrength) return false;
-					return alwaysApplyToEffectStrength >= 1;
-				})
-				.findFirst()
-				.map(registry::wrapAsHolder)
-			);
-		return mobEffectFireType.or(() -> entityFireType);
+				if (alwaysApplyTo.isPresent() && alwaysApplyTo.get() && (prioritizedType == null || prioritizedType.weight() < priority)) {
+					prioritizedType = new Weighted<>(type, priority);
+				}
+			}
+		}
+
+		return prioritizedType != null
+			? Optional.of(registry.get().wrapAsHolder(prioritizedType.value()))
+			:Optional.empty();
 	}
 
 	/**
-	 * @param useMobEffects whether {@link MobEffectInstance}s will be taken into account.
-	 * @return the {@link FireType} (in {@link ResourceKey} form) for the given {@link Entity}, if available.
-	 * <p>
-	 * Initially determined by {@link FireType.SpreadSettings#alwaysApplyToEntityTypes() alwaysApplyToEntityTypes}.
-	 * <p>
-	 * If {@code useMobEffects} is {@code true}, the total power of
-	 * {@link FireType.SpreadSettings#alwaysApplyToMobEffects() alwaysApplyToMobEffects} and {@link FireType.SpreadSettings#cannotApplyToMobEffects() cannotApplyToMobEffects}
-	 * will be compared.
-	 * <p>
-	 * If the power of {@link FireType.SpreadSettings#cannotApplyToMobEffects() cannotApplyToMobEffects} is greater than or equal to that of
-	 * {@link FireType.SpreadSettings#alwaysApplyToMobEffects() alwaysApplyToMobEffects}, the {@link FireType} will not be applied.
-	 * <p>
-	 * If no {@link MobEffectInstance}-specific {@link FireType}s are chosen, the initial {@link FireType} will be used.
+	 * @return whether the {@link Entity} can be set on fire with the {@link FireType}, or {@code false} if on the logical client.
 	 */
-	public static Optional<ResourceKey<FireType>> getTypeKeyForEntity(Entity entity, boolean useMobEffects) {
-		return getTypeHolderForEntity(entity, useMobEffects).flatMap(Holder::unwrapKey);
+	public static boolean getApplicabilityForEntity(Entity entity, FireType fireType) {
+		if (!(entity.level() instanceof ServerLevel level)) return false;
+
+		final LootContext context = createContext(level, entity);
+
+		final Map<Integer, Boolean> alwaysApplyToByPriority = evaluateWithPriority(context, fireType.spreadSettings().alwaysApplyToWhen());
+		final Map<Integer, Boolean> cannotApplyToByPriority = evaluateWithPriority(context, fireType.spreadSettings().cannotApplyToWhen());
+
+		final int highestPriority = Math.max(
+			alwaysApplyToByPriority.keySet().stream().max(Integer::compareTo).orElse(0),
+			cannotApplyToByPriority.keySet().stream().max(Integer::compareTo).orElse(0)
+		);
+
+		for (int priority = highestPriority; priority >= 0; priority--) {
+			final Optional<Boolean> alwaysApplyTo = Optional.ofNullable(alwaysApplyToByPriority.get(priority));
+			final Optional<Boolean> cannotApplyTo = Optional.ofNullable(cannotApplyToByPriority.get(priority));
+
+			if (cannotApplyTo.isPresent() && cannotApplyTo.get()) return false;
+			if (alwaysApplyTo.isPresent() && alwaysApplyTo.get()) return true;
+		}
+
+		return true;
+	}
+
+	/**
+	 * @return whether the {@link Entity} is vulnerable to, neutral to, or immune to damage from the {@link FireType}.
+	 * <p>
+	 * - {@link TriState#TRUE TRUE}: The {@link Entity} is considered vulnerable to damage.
+	 * <p>
+	 * - {@link TriState#DEFAULT DEFAULT}: The {@link Entity} is considered neutral to damage.
+	 * <p>
+	 * - {@link TriState#FALSE FALSE}: The {@link Entity} is considered immune to damage.
+	 */
+	public static TriState getDamageVulnerabilityForEntity(ServerLevel level, Entity entity, FireType fireType) {
+		final LootContext context = createContext(level, entity);
+
+		final Map<Integer, Boolean> vulnerableToByPriority = evaluateWithPriority(context, fireType.damageSettings().vulnerableToDamageWhen());
+		final Map<Integer, Boolean> immuneToByPriority = evaluateWithPriority(context, fireType.damageSettings().immuneToDamageWhen());
+
+		final int highestPriority = Math.max(
+			vulnerableToByPriority.keySet().stream().max(Integer::compareTo).orElse(0),
+			immuneToByPriority.keySet().stream().max(Integer::compareTo).orElse(0)
+		);
+
+		for (int priority = highestPriority; priority >= 0; priority--) {
+			final Optional<Boolean> vulnerableTo = Optional.ofNullable(vulnerableToByPriority.get(priority));
+			final Optional<Boolean> immuneTo = Optional.ofNullable(immuneToByPriority.get(priority));
+
+			if (immuneTo.isPresent() && immuneTo.get()) return TriState.FALSE;
+			if (vulnerableTo.isPresent() && vulnerableTo.get()) return TriState.TRUE;
+		}
+
+		return TriState.DEFAULT;
+	}
+
+	/**
+	 * @return the {@link FireType} (in {@link ResourceKey} form) to select for the given {@link Entity}, if available and not on the logical client.
+	 */
+	public static Optional<ResourceKey<FireType>> getTypeKeyForEntity(Entity entity) {
+		return getTypeHolderForEntity(entity).flatMap(Holder::unwrapKey);
 	}
 
 	/**
@@ -172,6 +224,37 @@ public final class FireTypes {
 		return data == null
 			? registryAccess.lookup(FrozenLibRegistries.FIRE_TYPE).flatMap(registry -> registry.get(DEFAULT))
 			: Optional.ofNullable(data.type());
+	}
+
+	/**
+	 * @param level The current {@link ServerLevel}.
+	 * @param entity The {@link Entity} being evaluated.
+	 * @return The {@link LootContext} to be used to determine which {@link FireType} to select.
+	 */
+	private static LootContext createContext(ServerLevel level, Entity entity) {
+		final LootParams.Builder builder = new LootParams.Builder(level);
+		builder.withParameter(LootContextParams.THIS_ENTITY, entity);
+		builder.withParameter(LootContextParams.ORIGIN, entity.position());
+		if (entity instanceof LivingEntity livingEntity) builder.withOptionalParameter(LootContextParams.DAMAGE_SOURCE, livingEntity.getLastDamageSource());
+
+		return new LootContext.Builder(builder.create(FrozenLibLootContextParamSets.FIRE_TYPE.get())).create(Optional.empty());
+	}
+
+	/**
+	 * @param context The {@link LootContext} to evaluate each {@link LootItemCondition condition} with.
+	 * @param conditions The {@link LootItemCondition conditions} to evaluate, weighted by their priority.
+	 * @return A {@link WeightedList} containing the statuses of each condition's success by their priority.
+	 */
+	private static Map<Integer, Boolean> evaluateWithPriority(LootContext context, WeightedList<Holder<LootItemCondition>> conditions) {
+		final Map<Integer, Boolean> successes = new Int2BooleanOpenHashMap();
+		for (Weighted<Holder<LootItemCondition>> condition : conditions.unwrap()) {
+			final int priority = condition.weight();
+			final Optional<Boolean> currentSuccess = Optional.ofNullable(successes.get(priority));
+
+			final boolean success = condition.value().value().test(context);
+			successes.put(priority, currentSuccess.map(current -> current && success).orElse(success));
+		}
+		return successes;
 	}
 
 	public static ResourceKey<FireType> createKey(Identifier id) {

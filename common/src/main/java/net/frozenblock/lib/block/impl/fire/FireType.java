@@ -35,9 +35,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.joml.Vector3f;
 
 public record FireType(
@@ -82,18 +82,14 @@ public record FireType(
 	public record DamageSettings(
 		float damage,
 		float vulnerableDamage,
-		HolderSet<EntityType<?>> vulnerableEntityTypes,
-		HolderSet<EntityType<?>> damageImmuneEntityTypes,
-		HolderSet<MobEffect> vulnerableMobEffects,
-		HolderSet<MobEffect> damageImmuneMobEffects
+		WeightedList<Holder<LootItemCondition>> vulnerableToDamageWhen,
+		WeightedList<Holder<LootItemCondition>> immuneToDamageWhen
 	) {
 		public static final Codec<DamageSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.FLOAT.optionalFieldOf("damage", 1F).forGetter(DamageSettings::damage),
 			Codec.FLOAT.optionalFieldOf("vulnerable_damage", 1F).forGetter(DamageSettings::vulnerableDamage),
-			RegistryCodecs.holderSet(Registries.ENTITY_TYPE).optionalFieldOf("vulnerable_entity_types", HolderSet.empty()).forGetter(DamageSettings::vulnerableEntityTypes),
-			RegistryCodecs.holderSet(Registries.ENTITY_TYPE).optionalFieldOf("damage_immune_entity_types", HolderSet.empty()).forGetter(DamageSettings::damageImmuneEntityTypes),
-			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("vulnerable_mob_effects", HolderSet.empty()).forGetter(DamageSettings::vulnerableMobEffects),
-			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("damage_immune_mob_effects", HolderSet.empty()).forGetter(DamageSettings::damageImmuneMobEffects)
+			WeightedList.codec(LootItemCondition.CODEC).optionalFieldOf("vulnerable_to_damage_when", WeightedList.<Holder<LootItemCondition>>builder().build()).forGetter(DamageSettings::vulnerableToDamageWhen),
+			WeightedList.codec(LootItemCondition.CODEC).optionalFieldOf("immune_to_damage_when", WeightedList.<Holder<LootItemCondition>>builder().build()).forGetter(DamageSettings::immuneToDamageWhen)
 		).apply(instance, DamageSettings::new));
 	}
 
@@ -101,19 +97,15 @@ public record FireType(
 		boolean spreadsFromZombieAttack,
 		boolean spreadsFromIgniteEnchantments,
 		boolean replaceableByOtherFireTypes,
-		HolderSet<EntityType<?>> alwaysApplyToEntityTypes,
-		HolderSet<EntityType<?>> cannotApplyToEntityTypes,
-		HolderSet<MobEffect> alwaysApplyToMobEffects,
-		HolderSet<MobEffect> cannotApplyToMobEffects
+		WeightedList<Holder<LootItemCondition>> alwaysApplyToWhen,
+		WeightedList<Holder<LootItemCondition>> cannotApplyToWhen
 	) {
 		public static final Codec<SpreadSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.BOOL.optionalFieldOf("spreads_from_zombie_attack", true).forGetter(SpreadSettings::spreadsFromZombieAttack),
 			Codec.BOOL.optionalFieldOf("spreads_from_ignite_enchantments", true).forGetter(SpreadSettings::spreadsFromIgniteEnchantments),
 			Codec.BOOL.optionalFieldOf("replaceable_by_other_fire_types", true).forGetter(SpreadSettings::replaceableByOtherFireTypes),
-			RegistryCodecs.holderSet(Registries.ENTITY_TYPE).optionalFieldOf("always_apply_to_entity_types", HolderSet.empty()).forGetter(SpreadSettings::alwaysApplyToEntityTypes),
-			RegistryCodecs.holderSet(Registries.ENTITY_TYPE).optionalFieldOf("cannot_apply_to_entity_types", HolderSet.empty()).forGetter(SpreadSettings::cannotApplyToEntityTypes),
-			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("always_apply_to_mob_effects", HolderSet.empty()).forGetter(SpreadSettings::alwaysApplyToMobEffects),
-			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("cannot_apply_to_mob_effects", HolderSet.empty()).forGetter(SpreadSettings::cannotApplyToMobEffects)
+			WeightedList.codec(LootItemCondition.CODEC).optionalFieldOf("always_apply_to_when", WeightedList.<Holder<LootItemCondition>>builder().build()).forGetter(SpreadSettings::alwaysApplyToWhen),
+			WeightedList.codec(LootItemCondition.CODEC).optionalFieldOf("cannot_apply_to_when", WeightedList.<Holder<LootItemCondition>>builder().build()).forGetter(SpreadSettings::cannotApplyToWhen)
 		).apply(instance, SpreadSettings::new));
 	}
 
@@ -206,18 +198,14 @@ public record FireType(
 		// DAMAGE SETTINGS
 		private float damage = 1F;
 		private float vulnerableDamage = 1F;
-		private HolderSet<EntityType<?>> vulnerableEntityTypes = HolderSet.empty();
-		private HolderSet<EntityType<?>> damageImmuneEntityTypes = HolderSet.empty();
-		private HolderSet<MobEffect> vulnerableMobEffects = HolderSet.empty();
-		private HolderSet<MobEffect> damageImmuneMobEffects = HolderSet.empty();
+		private WeightedList.Builder<Holder<LootItemCondition>> vulnerableToDamageWhen = WeightedList.builder();
+		private WeightedList.Builder<Holder<LootItemCondition>> immuneToDamageWhen = WeightedList.builder();
 		// SPREAD SETTINGS
 		private boolean spreadsFromZombieAttack = true;
 		private boolean spreadsFromIgniteEnchantments = true;
 		private boolean replaceableByOtherFireTypes = true;
-		private HolderSet<EntityType<?>> alwaysApplyToEntityTypes = HolderSet.empty();
-		private HolderSet<EntityType<?>> cannotApplyToEntityTypes = HolderSet.empty();
-		private HolderSet<MobEffect> alwaysApplyToMobEffects = HolderSet.empty();
-		private HolderSet<MobEffect> cannotApplyToMobEffects = HolderSet.empty();
+		private WeightedList.Builder<Holder<LootItemCondition>> alwaysApplyToWhen = WeightedList.builder();
+		private WeightedList.Builder<Holder<LootItemCondition>> cannotApplyToWhen = WeightedList.builder();
 		// TEXTURES
 		private Identifier texture0 = null;
 		private Identifier texture1 = null;
@@ -254,16 +242,18 @@ public record FireType(
 			return this;
 		}
 
-		public Builder vulnerableDamage(float vulnerableDamage, HolderSet<EntityType<?>> vulnerableEntityTypes, HolderSet<MobEffect> vulnerableMobEffects) {
+		public Builder vulnerableDamage(float vulnerableDamage) {
 			this.vulnerableDamage = vulnerableDamage;
-			this.vulnerableEntityTypes = vulnerableEntityTypes;
-			this.vulnerableMobEffects = vulnerableMobEffects;
 			return this;
 		}
 
-		public Builder damageImmune(HolderSet<EntityType<?>> damageImmuneEntityTypes, HolderSet<MobEffect> damageImmuneMobEffects) {
-			this.damageImmuneEntityTypes = damageImmuneEntityTypes;
-			this.damageImmuneMobEffects = damageImmuneMobEffects;
+		public Builder vulnerableToDamageWhen(Holder<LootItemCondition> vulnerableToDamageWhen, int priority) {
+			this.vulnerableToDamageWhen.add(vulnerableToDamageWhen, priority);
+			return this;
+		}
+
+		public Builder immuneToDamageWhen(Holder<LootItemCondition> immuneToDamageWhen, int priority) {
+			this.immuneToDamageWhen.add(immuneToDamageWhen, priority);
 			return this;
 		}
 
@@ -282,15 +272,13 @@ public record FireType(
 			return this;
 		}
 
-		public Builder alwaysApplyTo(HolderSet<EntityType<?>> alwaysApplyToEntityTypes, HolderSet<MobEffect> alwaysApplyToMobEffects) {
-			this.alwaysApplyToEntityTypes = alwaysApplyToEntityTypes;
-			this.alwaysApplyToMobEffects = alwaysApplyToMobEffects;
+		public Builder alwaysApplyToWhen(Holder<LootItemCondition> alwaysApplyToWhen, int priority) {
+			this.alwaysApplyToWhen.add(alwaysApplyToWhen, priority);
 			return this;
 		}
 
-		public Builder cannotApplyTo(HolderSet<EntityType<?>> cannotApplyToEntityTypes, HolderSet<MobEffect> cannotApplyToMobEffects) {
-			this.cannotApplyToEntityTypes = cannotApplyToEntityTypes;
-			this.cannotApplyToMobEffects = cannotApplyToMobEffects;
+		public Builder cannotApplyToWhen(Holder<LootItemCondition> cannotApplyToWhen, int priority) {
+			this.cannotApplyToWhen.add(cannotApplyToWhen, priority);
 			return this;
 		}
 
@@ -380,19 +368,15 @@ public record FireType(
 				new DamageSettings(
 					this.damage,
 					this.vulnerableDamage,
-					this.vulnerableEntityTypes,
-					this.damageImmuneEntityTypes,
-					this.vulnerableMobEffects,
-					this.damageImmuneMobEffects
+					this.vulnerableToDamageWhen.build(),
+					this.immuneToDamageWhen.build()
 				),
 				new SpreadSettings(
 					this.spreadsFromZombieAttack,
 					this.spreadsFromIgniteEnchantments,
 					this.replaceableByOtherFireTypes,
-					this.alwaysApplyToEntityTypes,
-					this.cannotApplyToEntityTypes,
-					this.alwaysApplyToMobEffects,
-					this.cannotApplyToMobEffects
+					this.alwaysApplyToWhen.build(),
+					this.cannotApplyToWhen.build()
 				),
 				new TextureSettings(
 					Optional.ofNullable(this.texture0),

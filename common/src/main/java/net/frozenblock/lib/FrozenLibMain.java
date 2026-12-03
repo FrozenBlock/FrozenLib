@@ -38,6 +38,7 @@ import net.frozenblock.lib.entity.impl.variant.FrozenLibSpawnConditions;
 import net.frozenblock.lib.event.api.events.RegistryFreezeEvents;
 import net.frozenblock.lib.integration.api.ModIntegrations;
 import net.frozenblock.lib.item.api.component.FrozenLibDataComponents;
+import net.frozenblock.lib.item.api.loot.parameters.FrozenLibLootContextParamSets;
 import net.frozenblock.lib.item.impl.component.consume_effects.FrozenLibConsumeEffects;
 import net.frozenblock.lib.item.impl.cooldown.SerializableItemCooldowns;
 import net.frozenblock.lib.item.impl.loot.predicates.FrozenLibLootConditionTypes;
@@ -82,6 +83,7 @@ import org.quiltmc.qsl.frozenblock.core.registry.impl.sync.server.ServerRegistry
 public final class FrozenLibMain {
 
 	public static void preQuiltInit() {
+		FrozenLibLootContextParamSets.init();
 		FrozenLibBuiltInRegistries.init();
 		BlockAttachmentEvents.init();
 		FireData.init();

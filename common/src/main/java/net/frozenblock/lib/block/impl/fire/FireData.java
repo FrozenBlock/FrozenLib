@@ -22,6 +22,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.api.fire.FireEvents;
 import net.frozenblock.lib.block.api.fire.FireTypes;
+import net.frozenblock.lib.event.api.events.TickEvents;
 import net.frozenblock.lib.platform.api.attachment.DataAttachmentType;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.Holder;
@@ -47,7 +48,13 @@ public record FireData(Holder<FireType> type) {
 	);
 
 	@ApiStatus.Internal
-	public static void init() {}
+	public static void init() {
+		TickEvents.END_LEVEL_TICK.register(level -> {
+			for (Entity entity : level.getAllEntities()) {
+				FireTypes.getTypeHolderForEntity(entity).ifPresent(fireType -> FireData.trySet(entity, fireType));
+			}
+		});
+	}
 
 	public static boolean canFireDataBeReplaced(Entity entity, Holder<FireType> newType) {
 		if (!newType.value().isEnabled()) return false;
@@ -62,7 +69,8 @@ public record FireData(Holder<FireType> type) {
 	}
 
 	public static void trySet(Entity entity, Holder<FireType> type) {
-		if (entity == null || !canFireDataBeReplaced(entity, type) || entity.is(type.value().spreadSettings().cannotApplyToEntityTypes())) return;
+		if (entity == null || entity.level().isClientSide() || !canFireDataBeReplaced(entity, type)) return;
+		if (!FireTypes.getApplicabilityForEntity(entity, type.value())) return;
 
 		ATTACHMENT.set(entity, new FireData(type));
 		FireEvents.AFTER_FIRE_TYPE_SET.invoker().onEntityFireTypeSet(entity, type);

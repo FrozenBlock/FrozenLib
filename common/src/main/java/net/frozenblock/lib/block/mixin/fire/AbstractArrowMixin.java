@@ -44,8 +44,7 @@ public class AbstractArrowMixin {
 			hitResult.getEntity(),
 			Optional.empty(),
 			Optional.of(AbstractArrow.class.cast(this)),
-			Optional.empty(),
-			true
+			Optional.empty()
 		);
 		FireData.trySet(hitResult.getEntity(), fireType);
 	}

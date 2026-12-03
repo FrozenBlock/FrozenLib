@@ -51,8 +51,7 @@ public class IgniteMixin {
 			entity,
 			Optional.empty(),
 			Optional.ofNullable(includeOwner ? item.owner() : null),
-			Optional.of(item.itemStack()),
-			true
+			Optional.of(item.itemStack())
 		);
 		FireData.trySet(entity, fireType);
 	}
