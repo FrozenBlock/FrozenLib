@@ -24,7 +24,6 @@ import net.frozenblock.lib.block.api.fire.FireTypes;
 import net.frozenblock.lib.block.impl.fire.FireData;
 import net.frozenblock.lib.block.impl.fire.FireType;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.TriState;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,17 +47,16 @@ public class LivingEntityMixin {
 		if (damage != 1F || fireData == null) return;
 
 		final FireType fireType = fireData.type().value();
-		final TriState vulnerability = FireTypes.getDamageVulnerabilityForEntity(level, entity, fireType);
-
-		if (vulnerability == TriState.FALSE) {
+		final FireType.DamageSettings damageSettings = fireType.damageSettings();
+		if (entity.is(damageSettings.damageImmuneEntityTypes())) {
 			info.setReturnValue(false);
 			return;
 		}
 
 		damageRef.set(
-			vulnerability == TriState.TRUE
-				? fireType.damageSettings().vulnerableDamage()
-				: fireType.damageSettings().damage()
+			entity.is(damageSettings.vulnerableEntityTypes())
+				? damageSettings.vulnerableDamage()
+				: damageSettings.damage()
 		);
 
 		FireTypes.getFromDataOrDefault(level.registryAccess(), fireData).ifPresent(

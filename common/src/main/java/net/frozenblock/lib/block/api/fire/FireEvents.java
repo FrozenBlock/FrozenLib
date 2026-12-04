@@ -18,7 +18,6 @@
 package net.frozenblock.lib.block.api.fire;
 
 import java.util.Optional;
-import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.impl.fire.FireType;
 import net.frozenblock.lib.entrypoint.api.CommonEventEntrypoint;
 import net.frozenblock.lib.event.api.Event;
@@ -26,6 +25,7 @@ import net.frozenblock.lib.event.api.EventRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -34,13 +34,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-@UtilityClass
 public final class FireEvents {
 	/**
 	 * The event that is triggered when an {@link Entity} is catching on fire and the {@link FireType} is being selected.
 	 */
 	public static final Event<SelectFireType> SELECT_FIRE_TYPE = EventRegistry.createEnvironmentEvent(SelectFireType.class,
-		callbacks -> (entity, sourceBlock, sourceEntity, sourceItem) -> {
+		callbacks -> (entity, sourceBlock, sourceEntity, sourceItem, useMobEffects) -> {
 		ResourceKey<FireType> type = FireTypes.DEFAULT;
 
 		if (sourceBlock.isPresent()) {
@@ -53,11 +52,11 @@ public final class FireEvents {
 			if (sourceEntityBasedType.isPresent()) type = sourceEntityBasedType.get();
 		}
 
-		final Optional<ResourceKey<FireType>> entityBasedType = FireTypes.getTypeKeyForEntity(entity);
+		final Optional<ResourceKey<FireType>> entityBasedType = FireTypes.getTypeKeyForEntity(entity, useMobEffects);
 		if (entityBasedType.isPresent()) type = entityBasedType.get();
 
 		for (var callback : callbacks) {
-			final ResourceKey<FireType> eventType = callback.selectFireType(entity, sourceBlock, sourceEntity, sourceItem);
+			final ResourceKey<FireType> eventType = callback.selectFireType(entity, sourceBlock, sourceEntity, sourceItem, useMobEffects);
 			if (eventType != null) type = eventType;
 		}
 
@@ -105,8 +104,9 @@ public final class FireEvents {
 		 * @param sourceBlock the source {@link Block} of the fire, if available
 		 * @param sourceEntity the source {@link Entity} of the fire, if available
 		 * @param sourceItem the source {@link ItemStack} of the fire, if available
+		 * @param useMobEffects whether {@link MobEffect}s should be taken into account
 		 */
-		ResourceKey<FireType> selectFireType(Entity entity, Optional<Block> sourceBlock, Optional<Entity> sourceEntity, Optional<ItemStack> sourceItem);
+		ResourceKey<FireType> selectFireType(Entity entity, Optional<Block> sourceBlock, Optional<Entity> sourceEntity, Optional<ItemStack> sourceItem, boolean useMobEffects);
 	}
 
 	/**
@@ -149,4 +149,6 @@ public final class FireEvents {
 		@Nullable
 		BlockState selectFireBlockState(BlockGetter level, BlockPos belowPos, BlockState belowState);
 	}
+
+	private FireEvents() {}
 }
