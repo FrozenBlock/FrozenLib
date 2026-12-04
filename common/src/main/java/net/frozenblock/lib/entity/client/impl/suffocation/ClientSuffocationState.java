@@ -102,7 +102,7 @@ public final class ClientSuffocationState {
 	}
 
 	public static List<Active> active(LivingEntity entity) {
-		final SuffocationData data = SuffocationData.ATTACHMENT.getAttachedOrElse(entity, SuffocationData.EMPTY);
+		final SuffocationData data = SuffocationData.ATTACHMENT_TYPE.getAttachedOrElse(entity, SuffocationData.EMPTY);
 		if (data.isEmpty()) return List.of();
 
 		final List<Active> result = new ArrayList<>(data.units().size());

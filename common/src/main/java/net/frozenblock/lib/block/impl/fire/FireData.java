@@ -39,7 +39,7 @@ public record FireData(Holder<FireType> type) {
 		FireType.STREAM_CODEC, FireData::type,
 		FireData::new
 	);
-	public static final DataAttachmentType<FireData> ATTACHMENT = DataAttachmentType.create(
+	public static final DataAttachmentType<FireData> ATTACHMENT_TYPE = DataAttachmentType.create(
 		FrozenLibConstants.id("fire_data"),
 		builder -> builder
 			.persistent(CODEC)
@@ -51,7 +51,7 @@ public record FireData(Holder<FireType> type) {
 
 	public static boolean canFireDataBeReplaced(Entity entity, Holder<FireType> newType) {
 		if (!newType.value().isEnabled()) return false;
-		final FireData fireData = ATTACHMENT.get(entity);
+		final FireData fireData = ATTACHMENT_TYPE.get(entity);
 		return fireData == null || fireData.type().value().spreadSettings().replaceableByOtherFireTypes();
 	}
 
@@ -64,7 +64,7 @@ public record FireData(Holder<FireType> type) {
 	public static void trySet(Entity entity, Holder<FireType> type) {
 		if (entity == null || !canFireDataBeReplaced(entity, type) || entity.is(type.value().spreadSettings().cannotApplyToEntityTypes())) return;
 
-		ATTACHMENT.set(entity, new FireData(type));
+		ATTACHMENT_TYPE.set(entity, new FireData(type));
 		FireEvents.AFTER_FIRE_TYPE_SET.invoker().onEntityFireTypeSet(entity, type);
 	}
 
@@ -77,7 +77,7 @@ public record FireData(Holder<FireType> type) {
 	public static void tryForceSetIfNotDefault(Entity entity, Holder<FireType> type) {
 		if (entity == null || type.is(FireTypes.DEFAULT)) return;
 
-		ATTACHMENT.set(entity, new FireData(type));
+		ATTACHMENT_TYPE.set(entity, new FireData(type));
 		FireEvents.AFTER_FIRE_TYPE_SET.invoker().onEntityFireTypeSet(entity, type);
 	}
 }

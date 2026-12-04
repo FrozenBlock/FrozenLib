@@ -31,8 +31,8 @@ public class ConversionTypeMixin {
 
 	@Inject(method = "convertCommon", at = @At("HEAD"))
 	private static void frozenLib$setFireTypeOnConversion(Mob from, Mob to, ConversionParams params, CallbackInfo info) {
-		final FireData fireData = FireData.ATTACHMENT.get(from);
+		final FireData fireData = FireData.ATTACHMENT_TYPE.get(from);
 		if (fireData == null) return;
-		FireData.ATTACHMENT.set(to, new FireData(fireData.type()));
+		FireData.ATTACHMENT_TYPE.set(to, new FireData(fireData.type()));
 	}
 }

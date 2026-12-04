@@ -26,13 +26,12 @@ import net.frozenblock.lib.entity.api.suffocation.MeterStyle;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.minecraft.core.registries.codec.RegistryFixedCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.StringRepresentable;
@@ -57,7 +56,7 @@ public record SuffocationType(
 		MeterSettings.CODEC.fieldOf("meter").forGetter(SuffocationType::meterSettings),
 		ScreenEffectSettings.CODEC.optionalFieldOf("screen_effect").forGetter(SuffocationType::screenEffect)
 	).apply(instance, SuffocationType::new));
-	public static final Codec<Holder<SuffocationType>> CODEC = RegistryFixedCodec.create(FrozenLibRegistries.SUFFOCATION_TYPE);
+	public static final Codec<Holder<SuffocationType>> CODEC = RegistryCodecs.holder(FrozenLibRegistries.SUFFOCATION_TYPE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, Holder<SuffocationType>> STREAM_CODEC = ByteBufCodecs.holderRegistry(FrozenLibRegistries.SUFFOCATION_TYPE);
 
 	public boolean containsSourceBlock(BlockState state) {

@@ -43,7 +43,7 @@ public class EntityRendererMixin<T extends Entity, S extends EntityRenderState> 
 		T entity, S state
 	) {
 		if (original) {
-			final FireData fireData = FireData.ATTACHMENT.get(entity);
+			final FireData fireData = FireData.ATTACHMENT_TYPE.get(entity);
 			if (fireData != null) state.frozenLib$setData(FrozenLibRenderStateDataKeys.FIRE_TYPE, fireData.type().value());
 		}
 		return original;

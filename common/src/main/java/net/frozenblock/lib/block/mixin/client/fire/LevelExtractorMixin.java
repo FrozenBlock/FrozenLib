@@ -46,7 +46,7 @@ public class LevelExtractorMixin {
 		Camera camera, DeltaTracker deltaTracker, float worldPartialTicks, PlayerRenderState state,
 		@Local(name = "player") LocalPlayer player
 	) {
-		final FireData fireData = FireData.ATTACHMENT.get(player);
+		final FireData fireData = FireData.ATTACHMENT_TYPE.get(player);
 		if (fireData == null) return original;
 
 		state.frozenLib$setData(FrozenLibRenderStateDataKeys.FIRE_TYPE, fireData.type().value());

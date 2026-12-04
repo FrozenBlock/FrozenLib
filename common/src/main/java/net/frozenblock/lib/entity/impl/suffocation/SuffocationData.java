@@ -17,6 +17,8 @@
 
 package net.frozenblock.lib.entity.impl.suffocation;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashMap;
 import java.util.Map;
 import net.frozenblock.lib.FrozenLibConstants;
@@ -30,16 +32,24 @@ import org.jetbrains.annotations.ApiStatus;
 
 public record SuffocationData(Map<Holder<SuffocationType>, Integer> units) {
 	public static final SuffocationData EMPTY = new SuffocationData(Map.of());
+	public static final Codec<SuffocationData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		Codec.unboundedMap(SuffocationType.CODEC, Codec.INT).fieldOf("units").forGetter(SuffocationData::units)
+	).apply(instance, SuffocationData::new));
 	private static final StreamCodec<RegistryFriendlyByteBuf, Map<Holder<SuffocationType>, Integer>> UNITS_STREAM_CODEC = ByteBufCodecs.map(
-		HashMap::new, SuffocationType.STREAM_CODEC, ByteBufCodecs.VAR_INT
+		HashMap::new,
+		SuffocationType.STREAM_CODEC,
+		ByteBufCodecs.VAR_INT
 	);
 	public static final StreamCodec<RegistryFriendlyByteBuf, SuffocationData> STREAM_CODEC = StreamCodec.composite(
 		UNITS_STREAM_CODEC, SuffocationData::units,
 		SuffocationData::new
 	);
-	public static final DataAttachmentType<SuffocationData> ATTACHMENT = DataAttachmentType.create(
+	public static final DataAttachmentType<SuffocationData> ATTACHMENT_TYPE = DataAttachmentType.create(
 		FrozenLibConstants.id("suffocation_data"),
-		builder -> builder.syncWith(STREAM_CODEC, DataAttachmentSyncPredicate.all())
+		builder -> {
+			builder.persistent(CODEC);
+			builder.syncWith(STREAM_CODEC, DataAttachmentSyncPredicate.all());
+		}
 	);
 
 	@ApiStatus.Internal

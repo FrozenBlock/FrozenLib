@@ -23,9 +23,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
-import net.minecraft.core.registries.codec.RegistryFixedCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
 
@@ -35,7 +35,7 @@ public record VariantSpawnInjection(Identifier registryId, Holder variant, Spawn
 		registryId ->
 			RecordCodecBuilder.mapCodec(instance -> instance.group(
 				instance.point(registryId),
-				RegistryFixedCodec.create(ResourceKey.createRegistryKey(registryId)).fieldOf("variant").forGetter(VariantSpawnInjection::variant),
+				RegistryCodecs.holder(ResourceKey.createRegistryKey(registryId)).fieldOf("variant").forGetter(VariantSpawnInjection::variant),
 				SpawnPrioritySelectors.CODEC.fieldOf("spawn_conditions").forGetter(VariantSpawnInjection::spawnConditions)
 			).apply(instance, VariantSpawnInjection::new))
 	);

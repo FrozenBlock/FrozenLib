@@ -43,8 +43,8 @@ public class BlazeAttackGoalMixin {
 		)
 	)
 	public boolean frozenLib$useFireTypeSmoke(Level instance, Entity entity, Operation<Boolean> original) {
-		final FireData fireData = FireData.ATTACHMENT.get(this.blaze);
-		if (fireData != null) FireData.ATTACHMENT.set(entity, fireData);
+		final FireData fireData = FireData.ATTACHMENT_TYPE.get(this.blaze);
+		if (fireData != null) FireData.ATTACHMENT_TYPE.set(entity, fireData);
 
 		return original.call(instance, entity);
 	}

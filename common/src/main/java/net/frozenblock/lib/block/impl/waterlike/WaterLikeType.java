@@ -19,14 +19,14 @@ package net.frozenblock.lib.block.impl.waterlike;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.frozenblock.lib.registry.FrozenLibRegistries;import net.minecraft.core.Holder;
+import net.frozenblock.lib.registry.FrozenLibRegistries;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.core.registries.codec.RegistryFixedCodec;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,7 +57,7 @@ public record WaterLikeType(
 		SoundEvent.CODEC.fieldOf("exit_sound").forGetter(WaterLikeType::exitSound),
 		SoundEvent.CODEC.fieldOf("ambient_sound").forGetter(WaterLikeType::ambientSound)
 	).apply(instance, WaterLikeType::new));
-	public static final Codec<Holder<WaterLikeType>> CODEC = RegistryFixedCodec.create(FrozenLibRegistries.WATER_LIKE_TYPE);
+	public static final Codec<Holder<WaterLikeType>> CODEC = RegistryCodecs.holder(FrozenLibRegistries.WATER_LIKE_TYPE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, Holder<WaterLikeType>> STREAM_CODEC = ByteBufCodecs.holderRegistry(FrozenLibRegistries.WATER_LIKE_TYPE);
 
 	public boolean contains(BlockState state) {

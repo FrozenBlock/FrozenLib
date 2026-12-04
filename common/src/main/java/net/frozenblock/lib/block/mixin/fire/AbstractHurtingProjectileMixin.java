@@ -32,7 +32,7 @@ public class AbstractHurtingProjectileMixin {
 	public ParticleOptions frozenLib$useFireTypeSmoke(ParticleOptions original) {
 		if (!original.equals(ParticleTypes.SMOKE)) return original;
 
-		final FireData fireData = FireData.ATTACHMENT.get(AbstractHurtingProjectile.class.cast(this));
+		final FireData fireData = FireData.ATTACHMENT_TYPE.get(AbstractHurtingProjectile.class.cast(this));
 		if (fireData == null) return original;
 
 		return fireData.type().value().particleSettings().getSmokeParticle(original);

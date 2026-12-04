@@ -149,7 +149,7 @@ public final class FireTypes {
 	 * @return the {@link ResourceKey} of the current {@link FireType} attached to the given {@link Entity}, if available.
 	 */
 	public static Optional<ResourceKey<FireType>> getTypeFromEntity(Entity entity) {
-		final FireData fireData = FireData.ATTACHMENT.get(entity);
+		final FireData fireData = FireData.ATTACHMENT_TYPE.get(entity);
 		if (fireData != null) return fireData.type().unwrapKey();
 		return Optional.empty();
 	}
@@ -160,7 +160,7 @@ public final class FireTypes {
 	 * If the {@link Entity} does not have an attached {@link FireType}, the {@link #DEFAULT default FireType} will be used.
 	 */
 	public static Optional<Holder<FireType>> getFromEntityOrDefault(Entity entity) {
-		return getFromDataOrDefault(entity.registryAccess(), FireData.ATTACHMENT.get(entity));
+		return getFromDataOrDefault(entity.registryAccess(), FireData.ATTACHMENT_TYPE.get(entity));
 	}
 
 	/**

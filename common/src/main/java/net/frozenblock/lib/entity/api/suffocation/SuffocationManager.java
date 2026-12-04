@@ -44,12 +44,12 @@ public final class SuffocationManager {
 	}
 
 	public static void serverTick(LivingEntity entity) {
-		if (!(entity.level() instanceof ServerLevel level)) return;
+		if (!(entity.level() instanceof ServerLevel level) || !entity.isAlive()) return;
 
 		final Map<Holder<SuffocationType>, Integer> timers = entity.frozenLib$suffocationSourceTimers();
 		final Registry<SuffocationType> registry = SuffocationTypes.registry(level.registryAccess());
 
-		final SuffocationData data = SuffocationData.ATTACHMENT.getAttachedOrElse(entity, SuffocationData.EMPTY);
+		final SuffocationData data = SuffocationData.ATTACHMENT_TYPE.getAttachedOrElse(entity, SuffocationData.EMPTY);
 		final Map<Holder<SuffocationType>, Integer> units = new HashMap<>(data.units());
 		boolean changed = false;
 
@@ -93,7 +93,7 @@ public final class SuffocationManager {
 			else entry.setValue(remaining);
 		}
 
-		if (changed) SuffocationData.ATTACHMENT.set(entity, new SuffocationData(units));
+		if (changed) SuffocationData.ATTACHMENT_TYPE.set(entity, new SuffocationData(units));
 	}
 
 	private static boolean isSourceActive(ServerLevel level, BlockPos eyePos, SuffocationType type, boolean timerActive) {
@@ -205,7 +205,7 @@ public final class SuffocationManager {
 	public static int getMeterUnits(LivingEntity entity, Holder<SuffocationType> type) {
 		final SuffocationType.Mechanics mechanics = type.value().mechanics();
 		final int rest = mechanics.style().restValue(mechanics.capacity());
-		return SuffocationData.ATTACHMENT.getAttachedOrElse(entity, SuffocationData.EMPTY).getUnits(type, rest);
+		return SuffocationData.ATTACHMENT_TYPE.getAttachedOrElse(entity, SuffocationData.EMPTY).getUnits(type, rest);
 	}
 
 	public static float dangerFraction(LivingEntity entity, Holder<SuffocationType> type) {
@@ -216,6 +216,6 @@ public final class SuffocationManager {
 	public static boolean isMeterActive(LivingEntity entity, Holder<SuffocationType> type) {
 		final SuffocationType.Mechanics mechanics = type.value().mechanics();
 		final int rest = mechanics.style().restValue(mechanics.capacity());
-		return SuffocationData.ATTACHMENT.getAttachedOrElse(entity, SuffocationData.EMPTY).getUnits(type, rest) != rest;
+		return SuffocationData.ATTACHMENT_TYPE.getAttachedOrElse(entity, SuffocationData.EMPTY).getUnits(type, rest) != rest;
 	}
 }

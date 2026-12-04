@@ -92,7 +92,7 @@ public class EntityMixin {
 		)
 	)
 	public void frozenLib$setSharedFlagOnFire(Entity instance, int flag, boolean value, Operation<Void> original) {
-		if (!instance.level().isClientSide() && !value && !instance.is(FrozenLibEntityTypeTags.ON_FIRE)) FireData.ATTACHMENT.remove(instance);
+		if (!instance.level().isClientSide() && !value && !instance.is(FrozenLibEntityTypeTags.ON_FIRE)) FireData.ATTACHMENT_TYPE.remove(instance);
 		original.call(instance, flag, value);
 	}
 }
