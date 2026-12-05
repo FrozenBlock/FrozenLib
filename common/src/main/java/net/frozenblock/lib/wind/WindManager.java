@@ -266,8 +266,6 @@ public class WindManager {
 	 */
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	public void trackDisturbanceSource(DataAttachmentTarget target, WindDisturbanceHolder disturbanceHolder) {
-		if (this.windDisturbanceSourcesAndHolders.containsKey(target)) return;
-
 		disturbanceHolder.initializeIfNot(target, this.level, true);
 		this.windDisturbanceSourcesAndHolders.put(target, disturbanceHolder);
 	}
