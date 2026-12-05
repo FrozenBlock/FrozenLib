@@ -17,19 +17,22 @@
 
 package net.frozenblock.lib.wind;
 
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.event.api.events.TickEvents;
 import net.frozenblock.lib.math.api.EasyNoiseSampler;
 import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.networking.api.PlayerLookup;
 import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.platform.api.attachment.DataAttachmentTarget;
 import net.frozenblock.lib.platform.api.attachment.DataAttachmentType;
@@ -93,7 +96,7 @@ public class WindManager {
 
 	private Level level;
 	public final List<WindManagerExtension> extensions = new CopyOnWriteArrayList<>();
-	private final List<DataAttachmentTarget> windDisturbanceSources = new ArrayList<>();
+	private final Map<DataAttachmentTarget, WindDisturbanceHolder<?>> windDisturbanceSourcesAndHolders = new Reference2ReferenceOpenHashMap<>();
 	private boolean loadedExtensions;
 	public Optional<Vec3> windOverride = Optional.empty();
 	public double windX;
@@ -141,12 +144,15 @@ public class WindManager {
 		WindManager windManager = level instanceof ServerLevel
 			? ATTACHMENT_TYPE.get(level)
 			: INSTANCE;
+
 		if (windManager == null) {
+			assert level instanceof ServerLevel;
 			windManager = new WindManager((ServerLevel) level);
 			ATTACHMENT_TYPE.set(level, windManager);
 		} else {
 			windManager.setLevel(level);
 		}
+
 		windManager.tryCreateAndSortExtensions(level);
 		return windManager;
 	}
@@ -230,6 +236,7 @@ public class WindManager {
 	 * @param type The {@link WindManagerExtensionType} to get.
 	 * @return the extension of the given type, if available.
 	 */
+	@SuppressWarnings("unchecked")
 	public <T extends WindManagerExtension> Optional<T> getExtension(WindManagerExtensionType<T> type) {
 		return (Optional<T>) this.extensions.stream().filter(extension -> extension.type() == type).findFirst();
 	}
@@ -245,17 +252,11 @@ public class WindManager {
 	}
 
 	/**
-	 * @return the currently tracked {@link WindDisturbanceHolder}s, paired with their respective sources.
+	 * @return the currently tracked {@link WindDisturbanceHolder}s, mapped to their respective sources.
 	 */
-	public List<Pair<DataAttachmentTarget, WindDisturbanceHolder<?>>> getWindDisturbanceSourcesAndHolders() {
-		return this.windDisturbanceSources.stream()
-			.filter(Objects::nonNull)
-			.map(target ->
-				WindDisturbanceHolder.getOptional(target).map(holder -> Pair.<DataAttachmentTarget, WindDisturbanceHolder<?>>of(target, holder))
-			)
-			.filter(Optional::isPresent)
-			.map(Optional::get)
-			.toList();
+	@SuppressWarnings("lombok")
+	public Map<DataAttachmentTarget, WindDisturbanceHolder<?>> getWindDisturbanceSourcesAndHolders() {
+		return this.windDisturbanceSourcesAndHolders;
 	}
 
 	/**
@@ -263,11 +264,12 @@ public class WindManager {
 	 *
 	 * @param target The {@link WindDisturbanceHolder}'s source to be tracked.
 	 */
-	public void trackDisturbanceSource(DataAttachmentTarget target) {
-		if (this.windDisturbanceSources.contains(target)) return;
-		this.windDisturbanceSources.add(target);
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	public void trackDisturbanceSource(DataAttachmentTarget target, WindDisturbanceHolder disturbanceHolder) {
+		if (this.windDisturbanceSourcesAndHolders.containsKey(target)) return;
 
-		WindDisturbanceHolder.getOptional(target).ifPresent(holder -> holder.initializeIfNot(target, this.level, true));
+		disturbanceHolder.initializeIfNot(target, this.level, true);
+		this.windDisturbanceSourcesAndHolders.put(target, disturbanceHolder);
 	}
 
 	/**
@@ -276,7 +278,7 @@ public class WindManager {
 	 * @param target The {@link WindDisturbanceHolder}'s source to be untracked.
 	 */
 	public void untrackDisturbanceSource(DataAttachmentTarget target) {
-		this.windDisturbanceSources.remove(target);
+		this.windDisturbanceSourcesAndHolders.remove(target);
 	}
 
 	/**
@@ -288,7 +290,7 @@ public class WindManager {
 		if (target == null) return;
 
 		WindDisturbanceHolder.getOptional(target).ifPresentOrElse(
-			holder -> this.trackDisturbanceSource(target),
+			holder -> this.trackDisturbanceSource(target, holder),
 			() -> this.untrackDisturbanceSource(target)
 		);
 	}
@@ -302,7 +304,7 @@ public class WindManager {
 		this.level = null;
 		this.extensions.clear();
 		this.loadedExtensions = false;
-		this.windDisturbanceSources.clear();
+		this.windDisturbanceSourcesAndHolders.clear();
 		this.windOverride = Optional.empty();
 		this.windX = 0D;
 		this.windY = 0D;
@@ -316,7 +318,7 @@ public class WindManager {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public void tick(Level level) {
-		this.windDisturbanceSources.removeIf(target -> {
+		this.windDisturbanceSourcesAndHolders.keySet().removeIf(target -> {
 			if (target == null) return true;
 
 			final Optional<WindDisturbanceHolder> optionalHolder = WindDisturbanceHolder.getOptional(target);
@@ -369,6 +371,7 @@ public class WindManager {
 	 *
 	 * @return whether any values were reset.
 	 */
+	@CanIgnoreReturnValue
 	private boolean runResetsIfNeeded(Level level) {
 		boolean needsReset = false;
 		if (Math.abs(this.windX) == Double.MAX_VALUE) {
@@ -509,11 +512,14 @@ public class WindManager {
 			windZ = (this.windZ * windScale) * scale;
 		}
 
-		if (FrozenLibConstants.DEBUG_WIND && this.level instanceof ServerLevel serverLevel) {
-			// TODO: merge into single packet sent at end of tick
-			NetworkingHelper.sendPacketToAllPlayers(serverLevel, new WindAccessPacket(target));
-		} else if (ModLoader.isClient()) {
-			ClientWindUtil.Debug.addAccessedPosition(target);
+		if (FrozenLibConstants.DEBUG_WIND) {
+			if (this.level instanceof ServerLevel serverLevel) {
+				// TODO: merge into single packet sent at end of tick
+				final WindAccessPacket packet = new WindAccessPacket(target);
+				PlayerLookup.around(serverLevel, target, 32D).forEach(player -> NetworkingHelper.sendToPlayer(player, packet));
+			} else if (ModLoader.isClient()) {
+				ClientWindUtil.Debug.addAccessedPosition(target);
+			}
 		}
 
 		return new Vec3(
@@ -543,9 +549,10 @@ public class WindManager {
 	private Pair<Double, Vec3> calculateWindDisturbance(Vec3 target) {
 		final ArrayList<WindDisturbanceResult.Success> successes = new ArrayList<>();
 		double maxStrength = 0D;
-		for (Pair<DataAttachmentTarget, WindDisturbanceHolder<?>> trackedPair : this.getWindDisturbanceSourcesAndHolders()) {
-			final Object source = trackedPair.getFirst();
-			final WindDisturbanceHolder<?> holder = trackedPair.getSecond();
+
+		for (Map.Entry<DataAttachmentTarget, WindDisturbanceHolder<?>> trackedPair : this.getWindDisturbanceSourcesAndHolders().entrySet()) {
+			final Object source = trackedPair.getKey();
+			final WindDisturbanceHolder<?> holder = trackedPair.getValue();
 
 			((WindDisturbanceHolder) holder).initializeIfNot(source, this.level, true);
 

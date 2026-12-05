@@ -25,14 +25,14 @@ import net.minecraft.world.phys.Vec3;
 public abstract class EntityWindDisturbance<T extends Entity> extends WindDisturbance<T> {
 
 	@Override
-	public double scale(T source, Level level) {
+	public double scale(T source) {
 		return source instanceof LivingEntity livingEntity
 			? livingEntity.getScale() * livingEntity.getAgeScale()
-			: super.scale(source, level);
+			: super.scale(source);
 	}
 
 	@Override
-	public Vec3 origin(T source, Level level) {
+	public Vec3 origin(T source) {
 		return source.getBoundingBox().getCenter();
 	}
 

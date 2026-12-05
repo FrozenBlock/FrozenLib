@@ -36,7 +36,7 @@ public class GeyserWindDisturbance extends WindDisturbance<PotentSulfurBlockEnti
 	private static final WindDisturbanceResult ACTIVE_RESULT = WindDisturbanceResult.success(1D, 1D, new Vec3(0D, 0.2D, 0D).scale(40D));
 
 	@Override
-	public Vec3 origin(PotentSulfurBlockEntity source, Level level) {
+	public Vec3 origin(PotentSulfurBlockEntity source) {
 		return Vec3.atCenterOf(source.getBlockPos());
 	}
 

@@ -36,7 +36,7 @@ public abstract class PositionedWindDisturbance extends WindDisturbance<ChunkAcc
 	}
 
 	@Override
-	public final Vec3 origin(ChunkAccess source, Level level) {
+	public final Vec3 origin(ChunkAccess source) {
 		return Vec3.atCenterOf(this.position);
 	}
 

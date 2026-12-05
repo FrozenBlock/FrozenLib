@@ -42,7 +42,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Unmodifiable;
 
 @ApiStatus.Internal
 @UtilityClass
@@ -77,10 +76,11 @@ public final class ClientWindUtil {
 			if (FrozenLibConstants.DEBUG_WIND_DISTURBANCES) {
 				WindManager.getOrCreate(level)
 					.getWindDisturbanceSourcesAndHolders()
+					.entrySet()
 					.stream()
 					.map(trackedPair -> {
-						final Object source = trackedPair.getFirst();
-						final WindDisturbanceHolder<?> holder = trackedPair.getSecond();
+						final Object source = trackedPair.getKey();
+						final WindDisturbanceHolder<?> holder = trackedPair.getValue();
 
 						((WindDisturbanceHolder) holder).initializeIfNot(source, level, true);
 
@@ -123,7 +123,6 @@ public final class ClientWindUtil {
 		}
 
 		@VisibleForDebug
-		@Unmodifiable
 		public static List<WindDisturbance.Instance<?, ?>> getWindDisturbances() {
 			return WIND_DISTURBANCES;
 		}

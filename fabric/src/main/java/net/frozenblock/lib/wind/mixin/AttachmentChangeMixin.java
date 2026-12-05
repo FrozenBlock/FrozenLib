@@ -43,6 +43,6 @@ public class AttachmentChangeMixin {
 		if (!attachmentChange.type().identifier().equals(WindDisturbanceHolder.ATTACHMENT_TYPE.identifier())) return;
 
 		final WindManager windManager = WindManager.getOrCreate(level);
-		windManager.trackDisturbanceSource((DataAttachmentTarget) attachmentChange.targetInfo().getTarget(level));
+		windManager.trackOrUntrackDisturbanceSource((DataAttachmentTarget) attachmentChange.targetInfo().getTarget(level));
 	}
 }

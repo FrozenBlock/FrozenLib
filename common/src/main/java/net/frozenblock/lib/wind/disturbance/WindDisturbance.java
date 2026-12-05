@@ -22,9 +22,11 @@ import java.util.List;
 import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.registry.FrozenLibBuiltInRegistries;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -46,23 +48,27 @@ public abstract class WindDisturbance<T> {
 	 * <p>
 	 * While this is seldom used, it can be useful where the {@code source} can have multiple
 	 * sizes (i.e., the {@link LivingEntity}'s {@link Attributes#SCALE scale attribute}.)
+	 * <p>
+	 * As this can be called during chunk loading, please do not try to access a {@link Level} from within this method.
+	 * If you have to, make sure any and all nearby chunks are tickable first.
 	 *
 	 * @param source The source of the {@link WindDisturbance}.
-	 * @param level The current {@link Level}.
 	 * @return The scale of the {@link WindDisturbance}.
 	 */
-	public double scale(T source, Level level) {
+	public double scale(T source) {
 		return 1D;
 	}
 
 	/**
 	 * Provides the {@link Vec3 origin position} of a {@link WindDisturbance}.
+	 * <p>
+	 * As this can be called during chunk loading, please do not try to access a {@link Level} from within this method.
+	 * If you have to, make sure any and all nearby chunks are tickable first.
 	 *
 	 * @param source The source of the {@link WindDisturbance}.
-	 * @param level The current {@link Level}.
 	 * @return The {@link Vec3 origin position} of the {@link WindDisturbance}.
 	 */
-	public abstract Vec3 origin(T source, Level level);
+	public abstract Vec3 origin(T source);
 
 	/**
 	 * Provides the {@link AABB area} a {@link WindDisturbance} is effective within.
@@ -215,9 +221,12 @@ public abstract class WindDisturbance<T> {
 		 * @param level The current {@link Level}.
 		 */
 		public void tick(S source, Level level) {
-			this.origin = this.wrapped.origin(source, level);
-			this.scale = this.wrapped.scale(source, level);
-			this.area = this.wrapped.area(source, level, this.origin, this.scale);
+			this.origin = this.wrapped.origin(source);
+			this.scale = this.wrapped.scale(source);
+
+			this.area = (!(level instanceof ServerLevel serverLevel) || serverLevel.isPositionEntityTicking(BlockPos.containing(this.origin)))
+				? this.wrapped.area(source, level, this.origin, this.scale)
+			    : AABB.ofRadius(this.origin, 0D, 0D, 0D);
 		}
 
 		/**
@@ -251,7 +260,7 @@ public abstract class WindDisturbance<T> {
 
 		/**
 		 * @return The current {@link WindDisturbance.Instance#origin origin position}.
-		 * @see WindDisturbance#origin(Object, Level)
+		 * @see WindDisturbance#origin(Object)
 		 */
 		public Vec3 origin() {
 			return this.origin;

@@ -54,7 +54,10 @@ public final class WindDisturbanceHolder<T> {
 	@ApiStatus.Internal
 	public static final DataAttachmentType<WindDisturbanceHolder<?>> ATTACHMENT_TYPE = DataAttachmentType.create(
 		FrozenLibConstants.id("wind_disturbance_holder"),
-		builder -> builder.persistent(CODEC).syncWith(STREAM_CODEC)
+		builder -> {
+			builder.persistent(CODEC);
+			builder.syncWith(STREAM_CODEC);
+		}
 	);
 	@ApiStatus.Internal
 	private final List<WindDisturbance.Instance<?, ? extends WindDisturbance<?>>> disturbances = new ArrayList<>();
@@ -94,10 +97,10 @@ public final class WindDisturbanceHolder<T> {
 
 	/**
 	 * Attaches a {@link WindDisturbanceHolder} to the {@code source} if not {@link WindDisturbanceHolder#isEmpty() empty} or null,
-	 * and {@link WindManager#trackDisturbanceSource(DataAttachmentTarget) tracks it}.
+	 * and {@link WindManager#trackDisturbanceSource(DataAttachmentTarget, WindDisturbanceHolder) tracks it}.
 	 * <p>
 	 * Removes a {@link WindDisturbanceHolder} from the {@code source} if {@link WindDisturbanceHolder#isEmpty() empty} or null,
-	 * and {@link WindManager#untrackDisturbanceSource(DataAttachmentTarget)} untracks it}.
+	 * and {@link WindManager#untrackDisturbanceSource(DataAttachmentTarget) untracks it}.
 	 *
 	 * @param source The source to attach/remove a {@link WindDisturbanceHolder} to/from.
 	 */
@@ -109,15 +112,17 @@ public final class WindDisturbanceHolder<T> {
 		} else {
 			disturbanceHolder.tick(source, level);
 			ATTACHMENT_TYPE.set(source, disturbanceHolder);
-			WindManager.getOrCreate(level).trackDisturbanceSource(source);
+			WindManager.getOrCreate(level).trackDisturbanceSource(source, disturbanceHolder);
 		}
 	}
 
 	/**
 	 * Adds a {@link WindDisturbance} to the {@code source}'s {@link WindDisturbanceHolder}, and both
-	 * {@link WindManager#trackDisturbanceSource(DataAttachmentTarget) tracks it} and re-sets its attachment for syncing.
+	 * {@link WindManager#trackDisturbanceSource(DataAttachmentTarget, WindDisturbanceHolder) tracks it} and re-sets its attachment for syncing.
 	 *
 	 * @param source The source of the {@link WindDisturbanceHolder} to add {@link WindDisturbance disturbance} to.
+	 *
+	 * @see WindDisturbanceHolder#setOrRemove(Level, DataAttachmentTarget, WindDisturbanceHolder)
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static void tryAdd(Level level, DataAttachmentTarget source, WindDisturbance<?> disturbance) {

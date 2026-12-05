@@ -66,12 +66,18 @@ public enum WindDisturbanceSourceType implements StringRepresentable {
 		this.id = id;
 	}
 
+	/**
+	 * @return the valid type for the provided {@code source}, or {@code null} if not applicable.
+	 */
 	public static @Nullable WindDisturbanceSourceType typeFor(@Nullable Object source) {
 		return Arrays.stream(WindDisturbanceSourceType.values())
 			.filter(type -> type.validate(source))
 			.findFirst().orElse(null);
 	}
 
+	/**
+	 * @return whether the provided {@code source} is valid for this type.
+	 */
 	public abstract boolean validate(@Nullable Object source);
 
 	@Override
