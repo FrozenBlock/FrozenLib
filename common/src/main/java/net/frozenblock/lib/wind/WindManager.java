@@ -515,7 +515,7 @@ public class WindManager {
 				// TODO: merge into single packet sent at end of tick
 				final WindAccessPacket packet = new WindAccessPacket(target);
 				PlayerLookup.around(serverLevel, target, 32D).forEach(player -> NetworkingHelper.sendToPlayer(player, packet));
-			} else if (ModLoader.isClient()) {
+			} else if (ModLoader.isClient() && windX != 0D && windY != 0D && windZ != 0D) {
 				ClientWindUtil.Debug.addAccessedPosition(target);
 			}
 		}
