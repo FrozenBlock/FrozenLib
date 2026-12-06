@@ -40,6 +40,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
@@ -1196,7 +1197,16 @@ public interface DeferredRegister<T> {
 
 		default DeferredPoiType register(String name, int maxTickets, int validRange, Supplier<Iterable<BlockState>> matchingStates) {
 			final ImmutableSet.Builder<BlockState> builder = ImmutableSet.builder();
-			return new DeferredPoiType(this.register(name, () -> new PoiType(builder.addAll(matchingStates.get()).build(), maxTickets, validRange)));
+			return new DeferredPoiType(
+				this.register(
+					name,
+					() -> new PoiType(builder.addAll(matchingStates.get()).build(), maxTickets, validRange),
+					poiType -> {
+						final Holder<PoiType> holder = BuiltInRegistries.POINT_OF_INTEREST_TYPE.wrapAsHolder(poiType);
+						net.minecraft.world.entity.ai.village.poi.PoiTypes.registerBlockStates(holder, ImmutableSet.<BlockState>builder().addAll(matchingStates.get()).build());
+					}
+				)
+			);
 		}
 
 		default DeferredPoiType register(String name, int maxTickets, int validRange, Supplier<? extends Block>... matchingBlocks) {
