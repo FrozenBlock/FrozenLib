@@ -22,6 +22,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.event.api.events.BlockEntityLifecycleEvents;
 import net.frozenblock.lib.event.api.events.ChunkLifecycleEvents;
@@ -117,6 +118,15 @@ public final class WindDisturbanceHolder<T> {
 	}
 
 	/**
+	 * Makes a copy of {@code this} and attaches it to the given {@code source}.
+	 *
+	 * @param source The source to copy and set {@code this} to.
+	 */
+	private void copyAndSet(Level level, DataAttachmentTarget source) {
+		setOrRemove(level, source, this.copy());
+	}
+
+	/**
 	 * Adds a {@link WindDisturbance} to the {@code source}'s {@link WindDisturbanceHolder}, and both
 	 * {@link WindManager#trackDisturbanceSource(DataAttachmentTarget, WindDisturbanceHolder) tracks it} and re-sets its attachment for syncing.
 	 *
@@ -202,12 +212,18 @@ public final class WindDisturbanceHolder<T> {
 		this.initializeIfNot(source, level, false);
 		if (this.type == null) throw new IllegalStateException("Wind disturbance holder is not yet attached to a source!");
 
+		final AtomicBoolean changed = new AtomicBoolean(false);
 		((List<WindDisturbance.Instance>) (Object) this.disturbances).removeIf(disturbance -> {
-			if (disturbance.expired(source, level)) return true;
+			if (disturbance.expired(source, level)) {
+				changed.set(true);
+				return true;
+			}
 
 			disturbance.tick(source, level);
 			return false;
 		});
+
+		if (!level.isClientSide() && changed.get()) this.copyAndSet(level, (DataAttachmentTarget) source);
 	}
 
 	/**
@@ -251,6 +267,13 @@ public final class WindDisturbanceHolder<T> {
 		if (!disturbance.checkValidSourceAndThrowIfInIDE(source)) return false;
 
 		return this.disturbances.stream().noneMatch(other -> other.occupiesSameSlot(disturbance));
+	}
+
+	/**
+	 * @return A copy of {@code this}.
+	 */
+	private WindDisturbanceHolder<T> copy() {
+		return new WindDisturbanceHolder<>(new ArrayList<>(this.disturbances), this.type);
 	}
 
 	/**
