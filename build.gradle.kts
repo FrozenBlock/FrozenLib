@@ -42,6 +42,7 @@ val issues_url: String by project
 val protocol_version: String by project
 val min_fabric_loader_version: String by project
 val minecraft_version: String by project
+val minecraft_base_version_override: String by project
 
 val fabric_api_version: String by project
 val fabric_kotlin_version: String by project
@@ -60,9 +61,11 @@ mod {
     additional.add("fabric_loader_version", ">=$min_fabric_loader_version")
     additional.add("fabric_kotlin_version", fabric_kotlin_version)
     additional.add("fabric_api_version", ">=$fabric_api_version")
-    additional.add("minecraft_version", "~26.4-")
-    if (!minecraftVersion.get().contains("snapshot")) throw GradleException("WERE OUTTA SNAPS NOW")
-    // additional.add("minecraft_version", "~$minecraft_version-")
+    if (minecraft_base_version_override.isNotEmpty()) {
+        additional.add("minecraft_version", "~$minecraft_base_version_override-")
+    } else {
+        additional.add("minecraft_version", "~$minecraft_version-")
+    }
 }
 
 val changelogText = run {

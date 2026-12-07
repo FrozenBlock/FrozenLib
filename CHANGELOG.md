@@ -171,6 +171,9 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
 - Revamped the implementation of the `ServerTexture`, now relying on `ServerTextureManager` and `ServerTextureDownloader` with much cleaner implementation.
   - This resolves scenarios where multiple file transfers/requests would be attempted in a row, as the status of each texture download is stored from start to finish.
   - `ServerTextureManager` can be accessed via the injected `frozenLib$serverTextureManager` method in `Minecraft`.
+- Added `DefaultUniformEvents`, with the following Events:
+  - `REGISTER`: Triggers when the `GameRenderer` is created, used to register new Default Uniforms.
+  - `BIND`: Triggers when `RenderSystem.bindDefaultUniforms(RenderPass)` starts, used to bind custom Uniforms to the `RenderPass`.
 - Removed the following Feature Types, previously used for modified behavior of Vegetation Patches:
   - `frozenlib:vegetation_patch_with_edge_decoration`
   - `frozenlib:underwater_vegetation_patch`

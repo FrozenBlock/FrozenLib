@@ -46,8 +46,7 @@ public interface FrozenLibRenderState {
 	 * @param <T> the type of the data
 	 * @return the data, or {@code null} if it cannot be found.
 	 */
-	@Nullable
-	default <T> T frozenLib$getData(RenderStateDataKey<T> key) {
+	default <T> @Nullable T frozenLib$getData(RenderStateDataKey<T> key) {
 		throw new UnsupportedOperationException("Implemented via mixin");
 	}
 
