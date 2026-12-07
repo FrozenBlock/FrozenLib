@@ -17,6 +17,7 @@
 
 package net.frozenblock.lib.entity.client.impl.spottingicon;
 
+import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -32,9 +33,9 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
 
 @ApiStatus.Internal
@@ -61,35 +62,39 @@ public final class SpottingIconHudElement implements HudElementRenderer {
 		final Vector3fc forwardAs3fc = camera.forwardVector();
 		final Vec3 cameraForward = new Vec3(forwardAs3fc.x(), forwardAs3fc.y(), forwardAs3fc.z());
 
-		final List<Entity> entities = new ArrayList<>();
-		minecraft.level.entitiesForRendering().forEach(entities::add);
-		entities.sort(Comparator.comparingDouble(e -> -e.position().distanceTo(cameraPos)));
 		final long chunkFadeDuration = Util.toMillis(minecraft.options.chunkSectionFadeInTime().get());
-		for (Entity entity : entities) {
-			final SpottingIcons icons = SpottingIcons.ATTACHMENT_TYPE.getAttachedOrElseGet(entity, () -> SpottingIcons.EMPTY);
-			if (icons.isEmpty()) continue;
+		final List<Pair<Vec3, SpottingIcons>> spottingIcons = new ArrayList<>();
+		minecraft.level.entitiesForRendering().forEach(entity -> {
+			final @Nullable SpottingIcons icons = SpottingIcons.ATTACHMENT_TYPE.get(entity);
+			if (icons == null || icons.isEmpty()) return;
 
 			final BlockPos blockPos = entity.blockPosition();
-			if (!(minecraft.level.isOutsideBuildHeight(blockPos.getY()) || minecraft.levelRenderer.isSectionCompiledAndVisible(blockPos, chunkFadeDuration))) continue;
+			if (!(minecraft.level.isOutsideBuildHeight(blockPos.getY()) || minecraft.levelRenderer.isSectionCompiledAndVisible(blockPos, chunkFadeDuration))) return;
 
-			final Vec3 entityTopPosition = entity.getPosition(this.partialTicks).add(0D, entity.getBbHeight(), 0D);
-			final double distance = Math.sqrt(cameraPos.distanceToSqr(entityTopPosition));
+			final Vec3 iconPosition = entity.getPosition(this.partialTicks).add(0D, entity.getBbHeight() + Y_OFFSET, 0D);
+			spottingIcons.add(Pair.of(iconPosition, icons));
+		});
+		if (spottingIcons.isEmpty()) return;
+
+		spottingIcons.sort(Comparator.comparingDouble(positionAndIcons -> -positionAndIcons.getFirst().distanceTo(cameraPos)));
+		for (Pair<Vec3, SpottingIcons> pairAndIcons : spottingIcons) {
+			final Vec3 position = pairAndIcons.getFirst();
+			final double distance = Math.sqrt(cameraPos.distanceToSqr(position));
 
 			float startPos = 0F;
 			float lastScale = 0F;
 
-			for (SpottingIcon icon : icons) {
+			for (SpottingIcon icon : pairAndIcons.getSecond()) {
 				final float transparency = icon.attributes().calculateTransparency(distance);
 				if (transparency <= 0F) continue;
 
 				final float scale = icon.attributes().calculateScale(distance);
 				if (scale <= 0F) continue;
 
-				final Vec3 iconWorldPos = new Vec3(entityTopPosition.x, entityTopPosition.y + Y_OFFSET, entityTopPosition.z);
 				// Check if icon is in front of camera
-				if (iconWorldPos.subtract(cameraPos).dot(cameraForward) <= 0D) continue;
+				if (position.subtract(cameraPos).dot(cameraForward) <= 0D) continue;
 
-				final Vec3 project = minecraft.gameRenderer.projectPointToScreen(iconWorldPos);
+				final Vec3 project = minecraft.gameRenderer.projectPointToScreen(position);
 				if (project.z > 1D || project.x < -1D || project.x > 1D || project.y < -1D || project.y > 1D) continue;
 
 				final float screenX = (float) ((project.x + 1D) / 2D * graphics.guiWidth());
