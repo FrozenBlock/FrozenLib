@@ -20,60 +20,69 @@ package net.frozenblock.lib.item.impl.loot;
 import io.netty.util.internal.UnstableApi;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import net.frozenblock.lib.item.api.loot.LootTableSource;
 import net.frozenblock.lib.item.mixin.loot.LootTableAccessor;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.Nullable;
 
 @UnstableApi
-public class MutableLootTable {
+public final class MutableLootTable {
 	private final ArrayList<MutableLootPool> pools;
 	private final ArrayList<Holder<LootItemFunction>> functions = new ArrayList<>();
 	private final ContextKeySet paramSet;
-	private final Identifier randomSequence;
+	private final Optional<Identifier> randomSequence;
 
-	public MutableLootTable(LootTable table) {
+	private MutableLootTable(LootTable table) {
 		this.pools = createLootPools(table.pools);
 		((LootTableAccessor) table).frozenLib$getModifier().ifPresent(this.functions::add);
 		this.paramSet = table.getParamSet();
-		this.randomSequence = table.randomSequence.orElse(null);
-	}
-
-	@Nullable
-	public static MutableLootTable getMutable(ResourceKey<LootTable> lootTableKey, ResourceKey<LootTable> id, LootTable lootTable) {
-		if (lootTableKey.equals(id)) return new MutableLootTable(lootTable);
-		return null;
-	}
-
-	@Nullable
-	public static MutableLootTable getMutable(ResourceKey<LootTable> lootTableKey, ResourceKey<LootTable> id, LootTable lootTable, LootTableSource source) {
-		if (source.isBuiltin()) return getMutable(lootTableKey, id, lootTable);
-		return null;
-	}
-
-	public LootTable build() {
-		final LootTable.Builder builder = LootTable.lootTable();
-		builder.setParamSet(this.paramSet);
-		builder.setRandomSequence(this.randomSequence);
-		this.pools.forEach(mPool -> builder.pools.add(mPool.build()));
-		this.functions.forEach(builder.functions::add);
-		return builder.build();
+		this.randomSequence = table.randomSequence;
 	}
 
 	/**
-	 * Runs the consumer on each pool.
+	 * @return A new {@link MutableLootTable}, derived from {@link LootTable lootTable}.
+	 */
+	public static MutableLootTable of(LootTable lootTable) {
+		return new MutableLootTable(lootTable);
+	}
+
+	/**
+	 * @return A new {@link MutableLootTable}, derived from {@link LootTable.Builder builder}.
+	 */
+	public static MutableLootTable of(LootTable.Builder builder) {
+		return new MutableLootTable(builder.build());
+	}
+
+	/**
+	 * @return {@code this} in the form of a {@link LootTable.Builder}.
+	 */
+	public LootTable.Builder toBuilder() {
+		final LootTable.Builder builder = LootTable.lootTable();
+		builder.setParamSet(this.paramSet);
+		this.randomSequence.ifPresent(builder::setRandomSequence);
+		this.pools.forEach(mutable -> builder.pools.add(mutable.build()));
+		this.functions.forEach(builder.functions::add);
+		return builder;
+	}
+
+	/**
+	 * @return {@code this} in the form of a {@link LootTable}.
+	 */
+	public LootTable toLootTable() {
+		return this.toBuilder().build();
+	}
+
+	/**
+	 * Runs a {@link Consumer consumer} on each {@link MutableLootPool}.
 	 *
-	 * @return This.
+	 * @return {@code this}.
 	 */
 	public MutableLootTable modifyPools(Consumer<MutableLootPool> consumer) {
 		this.pools.forEach(consumer);
@@ -81,9 +90,9 @@ public class MutableLootTable {
 	}
 
 	/**
-	 * Runs the consumer on each pool that matches the condition.
+	 * Runs a {@link Consumer consumer} on each {@link MutableLootPool} that matches the {@link Predicate condition}.
 	 *
-	 * @return This.
+	 * @return {@code this}.
 	 */
 	public MutableLootTable modifyPools(Predicate<MutableLootPool> condition, Consumer<MutableLootPool> consumer) {
 		this.pools.forEach(pool -> {
@@ -93,10 +102,10 @@ public class MutableLootTable {
 	}
 
 	/**
-	 * Converts a list of loot pools to an array list of mutable loot pools
+	 * Converts a {@link List} of {@link LootPool}s to an {@link ArrayList} of {@link MutableLootPool}s.
 	 *
-	 * @param lootPoolList A list of {@link LootPool}s to copy.
-	 * @return An array list of converted loot pools from input.
+	 * @param lootPoolList A {@link List} of {@link LootPool}s to copy.
+	 * @return An {@link ArrayList} of {@link MutableLootPool}s.
 	 */
 	private static ArrayList<MutableLootPool> createLootPools(List<LootPool> lootPoolList) {
 		final ArrayList<MutableLootPool> lootPools = new ArrayList<>();
@@ -105,34 +114,25 @@ public class MutableLootTable {
 	}
 
 	/**
-	 * Returns if a pool has the given item.
-	 *
-	 * @param item The {@link Item}s to check for.
-	 * @return A predicate that checks if the pool has the given item.
+	 * @param item The required {@link Item}.
+	 * @return A {@link Predicate}, used to check if a {@link MutableLootPool} has the given {@link Item item}.
 	 */
-	@Contract(pure = true)
 	public static Predicate<MutableLootPool> has(Item item) {
 		return lootPool -> lootPool.hasItem(item);
 	}
 
 	/**
-	 * Returns if a pool has any of the given items.
-	 *
-	 * @param items The {@link Item}s to check for.
-	 * @return A predicate that checks if the pool has any of the given items.
+	 * @param items The required {@link Item}s.
+	 * @return A {@link Predicate}, used to check if a {@link MutableLootPool} has any of the given {@link Item items}.
 	 */
-	@Contract(pure = true)
 	public static Predicate<MutableLootPool> hasAny(Item... items) {
 		return lootPool -> lootPool.hasAnyItems(items);
 	}
 
 	/**
-	 * Returns if a pool has all the given items.
-	 *
-	 * @param items The {@link Item}s to check for.
-	 * @return A predicate that checks if the pool has all the given items.
+	 * @param items The required {@link Item}s.
+	 * @return A {@link Predicate}, used to check if a {@link MutableLootPool} has all of the given {@link Item items}.
 	 */
-	@Contract(pure = true)
 	public static Predicate<MutableLootPool> hasAll(Item... items) {
 		return lootPool -> lootPool.hasAllItems(items);
 	}

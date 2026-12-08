@@ -18,20 +18,22 @@
 package net.frozenblock.lib.item.api.loot;
 
 import io.netty.util.internal.UnstableApi;
+import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.item.impl.loot.MutableLootTable;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 @UnstableApi
-public class LootTableModification {
+@UtilityClass
+public final class LootTableModification {
 
 	public static void editTable(ResourceKey<LootTable> targetLootTable, boolean requiresBuiltIn, Edit listener) {
 		LootTableEvents.Replace modification = (id, lootTable, source, registries) -> {
 			if ((requiresBuiltIn && !source.isBuiltin()) || !targetLootTable.equals(id)) return null;
-			final MutableLootTable mutableLootTable = new MutableLootTable(lootTable);
+			final MutableLootTable mutableLootTable = MutableLootTable.of(lootTable);
 			listener.editLootTable(id, mutableLootTable, registries);
-			return mutableLootTable.build();
+			return mutableLootTable.toLootTable();
 		};
 
 		LootTableEvents.REPLACE.register(modification);
