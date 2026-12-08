@@ -52,14 +52,24 @@ public class MutableLootPool {
 		this.bonusRolls = accessor.frozenLib$getBonusRolls();
 	}
 
-	public LootPool build() {
+	/**
+	 * @return {@code this} in the form of a {@link LootPool.Builder}.
+	 */
+	public LootPool.Builder toBuilder() {
 		final LootPool.Builder builder = LootPool.lootPool();
 		this.entries.forEach(builder.entries::add);
 		this.conditions.forEach(builder.conditions::add);
 		this.functions.forEach(builder.functions::add);
-		builder.setRolls(rolls);
-		builder.setBonusRolls(bonusRolls);
-		return builder.build();
+		builder.setRolls(this.rolls);
+		builder.setBonusRolls(this.bonusRolls);
+		return builder;
+	}
+
+	/**
+	 * @return {@code this} in the form of a {@link LootPool}.
+	 */
+	public LootPool toLootPool() {
+		return this.toBuilder().build();
 	}
 
 	/**
@@ -74,7 +84,7 @@ public class MutableLootPool {
 	}
 
 	/**
-	 * Adds one {@link Item} to the loot pool.
+	 * Adds an {@link Item} to the loot pool.
 	 *
 	 * @param item The {@link Item} entry to add.
 	 * @param weight The weight of the entry being added.
@@ -99,6 +109,12 @@ public class MutableLootPool {
 		return this;
 	}
 
+	/**
+	 * Removes {@link LootItem raw item entries} holding given {@link Item item}.
+	 *
+	 * @param item The {@link Item} to check for.
+	 * @return {@code this}.
+	 */
 	public MutableLootPool remove(ItemLike item) {
 		for (LootPoolEntryContainer entryContainer : this.entries) {
 			if (!(entryContainer instanceof LootItem lootItem)) continue;
@@ -107,49 +123,64 @@ public class MutableLootPool {
 			this.entries.remove(entryContainer);
 			return this;
 		}
+
 		// Failed to remove item from the loot pool.
 		return this;
 	}
 
+	/**
+	 * Removes {@link LootItem raw item entries} holding any of the given {@link Item items}.
+	 *
+	 * @param items The {@link Item}s to check for.
+	 * @return {@code this}.
+	 */
 	public MutableLootPool remove(ItemLike... items) {
-		final ArrayList<LootPoolEntryContainer> toRemove = new ArrayList<>();
-		for (LootPoolEntryContainer entryContainer : this.entries) {
-			if (!(entryContainer instanceof LootItem lootItem)) continue;
+		this.entries.removeIf(entry -> {
+			if (!(entry instanceof LootItem lootItem)) return false;
 
 			for (ItemLike item : items) {
 				if (!item.equals(lootItem.item.value())) continue;
-				toRemove.add(entryContainer);
+				return true;
 			}
-		}
 
-		for (LootPoolEntryContainer entryContainer : toRemove) this.entries.remove(entryContainer);
+			return false;
+		});
+
 		return this;
 	}
 
+	/**
+	 * Removes {@link LootItem raw item entries} holding an {@link Item} that is contained within the given {@link TagKey tag}.
+	 *
+	 * @param tag The {@link TagKey} to check for.
+	 * @return {@code this}.
+	 */
 	public MutableLootPool remove(TagKey<Item> tag) {
-		final ArrayList<LootPoolEntryContainer> toRemove = new ArrayList<>();
-		for (LootPoolEntryContainer entryContainer : this.entries) {
-			if (!(entryContainer instanceof LootItem lootItem)) continue;
-			if (!lootItem.item.value().builtInRegistryHolder().is(tag)) continue;
-			toRemove.add(entryContainer);
-		}
+		this.entries.removeIf(entry -> {
+			if (!(entry instanceof LootItem lootItem)) return false;
+			return lootItem.item.value().builtInRegistryHolder().is(tag);
+		});
 
-		for (LootPoolEntryContainer entryContainer : toRemove) this.entries.remove(entryContainer);
 		return this;
 	}
 
+	/**
+	 * Removes {@link LootItem raw item entries} holding an {@link Item} that matches the given {@link Predicate predicate}.
+	 *
+	 * @param predicate The {@link Predicate} to check {@link Item}s with.
+	 * @return {@code this}.
+	 */
 	public MutableLootPool remove(Predicate<Item> predicate) {
-		final ArrayList<LootPoolEntryContainer> toRemove = new ArrayList<>();
-		for (LootPoolEntryContainer entryContainer : this.entries) {
-			if (!(entryContainer instanceof LootItem lootItem)) continue;
-			if (!predicate.test(lootItem.item.value())) continue;
-			toRemove.add(entryContainer);
-		}
+		this.entries.removeIf(entry -> {
+			if (!(entry instanceof LootItem lootItem)) return false;
+			if (!predicate.test(lootItem.item.value())) return false;
+			return true;
+		});
 
-		for (LootPoolEntryContainer entryContainer : toRemove) this.entries.remove(entryContainer);
 		return this;
 	}
 
+	// TODO: mutable loot pool entry container?
 	public MutableLootPool replace(ItemLike original, ItemLike replacement) {
 		for (int i = 0; i < this.entries.size(); i++) {
 			final LootPoolEntryContainer entryContainer = this.entries.get(i);
@@ -160,14 +191,34 @@ public class MutableLootPool {
 			mutableLootItem.setItem(replacement);
 			this.entries.set(i, mutableLootItem.build());
 		}
+
 		return this;
 	}
 
 	/**
-	 * Returns if the loot pool contains the given item
+	 * Adds a {@link LootItemCondition} (in {@link LootItemCondition.Builder} form) to the {@link MutableLootPool}.
+	 * @param builder The {@link LootItemCondition} (in {@link LootItemCondition.Builder} form) to add.
+	 * @return {@code this}.
+	 */
+	public MutableLootPool when(LootItemCondition.Builder builder) {
+		return this.when(Holder.direct(builder.build()));
+	}
+
+	/**
+	 * Adds a {@link LootItemCondition} (in {@link Holder form}) to the {@link MutableLootPool}.
+	 * @param condition The {@link LootItemCondition} (in {@link Holder form}) to add.
+	 * @return {@code this}.
+	 */
+	public MutableLootPool when(Holder<LootItemCondition> condition) {
+		this.conditions.add(condition);
+		return this;
+	}
+
+	/**
+	 * Checks whether the {@link MutableLootPool} contains the given {@link Item item}.
 	 *
-	 * @param item item to check for
-	 * @return if item was found
+	 * @param item the {@link Item} to check for.
+	 * @return Whether {@link Item item} was found.
 	 */
 	public boolean hasItem(Item item) {
 		for (LootPoolEntryContainer entryContainer : this.entries) {
@@ -178,10 +229,10 @@ public class MutableLootPool {
 	}
 
 	/**
-	 * Returns if the loot pool contains an item that matches the predicate
+	 * Checks whether the {@link MutableLootPool} contains an {@link Item} that matches the given {@link Predicate predicate}.
 	 *
-	 * @param predicate condition to check for
-	 * @return if item was found
+	 * @param predicate The {@link Predicate} to check {@link Item}s with.
+	 * @return Whether an {@link Item} that matches the given {@link Predicate predicate} was found.
 	 */
 	public boolean hasItem(Predicate<Item> predicate) {
 		for (LootPoolEntryContainer entryContainer : this.entries) {
@@ -192,24 +243,24 @@ public class MutableLootPool {
 	}
 
 	/**
-	 * Returns if the loot pool contains an item with the given tag
+	 * Checks whether the {@link MutableLootPool} contains an {@link Item} in the given {@link TagKey tag}.
 	 *
-	 * @param itemTagKey item tag to check for
-	 * @return if item was found
+	 * @param tag The {@link TagKey} to check for.
+	 * @return Whether an {@link Item} is contained within the given {@link TagKey tag} was found.
 	 */
-	public boolean hasItem(TagKey<Item> itemTagKey) {
+	public boolean hasItem(TagKey<Item> tag) {
 		for (LootPoolEntryContainer entryContainer : this.entries) {
 			if (!(entryContainer instanceof LootItem lootItem)) continue;
-			if (lootItem.item.value().builtInRegistryHolder().is(itemTagKey)) return true;
+			if (lootItem.item.value().builtInRegistryHolder().is(tag)) return true;
 		}
 		return false;
 	}
 
 	/**
-	 * Returns if the loot pool contains any of the given items
+	 * Checks whether the {@link MutableLootPool} contains any of the given {@link Item items}.
 	 *
-	 * @param items items to check for
-	 * @return if any of the items were found
+	 * @param items The {@link Item}s to check for.
+	 * @return Whether any of the given {@link Item items} were found.
 	 */
 	public boolean hasAnyItems(Item... items) {
 		for (LootPoolEntryContainer entryContainer : this.entries) {
@@ -223,10 +274,10 @@ public class MutableLootPool {
 	}
 
 	/**
-	 * Returns if the loot table contains all the given items
+	 * Checks whether the {@link MutableLootPool} contains all of the given {@link Item items}.
 	 *
-	 * @param items items to check for
-	 * @return if all of the items were found
+	 * @param items The {@link Item}s to check for.
+	 * @return Whether all of the given {@link Item items} were found.
 	 */
 	public boolean hasAllItems(Item ... items) {
 		final Map<Item, Boolean> foundMap = new HashMap<>();

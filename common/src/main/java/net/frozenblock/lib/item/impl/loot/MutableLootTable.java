@@ -67,7 +67,7 @@ public final class MutableLootTable {
 		final LootTable.Builder builder = LootTable.lootTable();
 		builder.setParamSet(this.paramSet);
 		this.randomSequence.ifPresent(builder::setRandomSequence);
-		this.pools.forEach(mutable -> builder.pools.add(mutable.build()));
+		this.pools.forEach(mutable -> builder.pools.add(mutable.toLootPool()));
 		this.functions.forEach(builder.functions::add);
 		return builder;
 	}
