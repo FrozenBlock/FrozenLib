@@ -47,6 +47,34 @@ public final class MutableLootTable {
 	}
 
 	/**
+	 * @return {@code this} instance's {@link MutableLootTable#pools}.
+	 */
+	public List<MutableLootPool> pools() {
+		return this.pools;
+	}
+
+	/**
+	 * @return {@code this} instance's {@link MutableLootTable#functions}.
+	 */
+	public List<Holder<LootItemFunction>> functions() {
+		return this.functions;
+	}
+
+	/**
+	 * @return {@code this} instance's {@link MutableLootTable#paramSet}.
+	 */
+	public ContextKeySet paramSet() {
+		return this.paramSet;
+	}
+
+	/**
+	 * @return {@code this} instance's {@link MutableLootTable#randomSequence}.
+	 */
+	public Optional<Identifier> randomSequence() {
+		return this.randomSequence;
+	}
+
+	/**
 	 * @return A new {@link MutableLootTable}, derived from {@link LootTable lootTable}.
 	 */
 	public static MutableLootTable of(LootTable lootTable) {
@@ -77,6 +105,17 @@ public final class MutableLootTable {
 	 */
 	public LootTable toLootTable() {
 		return this.toBuilder().build();
+	}
+
+	/**
+	 * Copies all of {@code this}'s data into the given {@link LootTable.Builder output}.
+	 * <p>
+	 * The original data of the {@link LootTable.Builder output} will not be retained.
+	 *
+	 * @param output The output {@link LootTable.Builder}.
+	 */
+	public void copyInto(LootTable.Builder output) {
+		output.frozenLib$replaceWith(this);
 	}
 
 	/**

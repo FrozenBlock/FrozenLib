@@ -21,10 +21,16 @@ import com.google.common.collect.ImmutableList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.frozenblock.lib.item.impl.loot.ModifiableLootTableBuilder;
+import net.frozenblock.lib.item.impl.loot.MutableLootTable;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -32,12 +38,33 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LootTable.Builder.class)
-public abstract class LootTableBuilderMixin implements ModifiableLootTableBuilder {
-
+public class LootTableBuilderMixin implements ModifiableLootTableBuilder {
 	@Shadow
 	@Final
 	@Mutable
 	public ImmutableList.Builder<LootPool> pools;
+
+	@Shadow
+	@Final
+	@Mutable
+	public ImmutableList.Builder<Holder<LootItemFunction>> functions;
+
+	@Shadow
+	public ContextKeySet paramSet;
+
+	@Shadow
+	public Optional<Identifier> randomSequence;
+
+	@Unique
+	@Override
+	public LootTable.Builder frozenLib$replaceWith(MutableLootTable source) {
+		this.pools = ImmutableList.<LootPool>builder().addAll(source.pools().stream().map(pool -> pool.toBuilder().build()).toList());
+		this.functions = ImmutableList.<Holder<LootItemFunction>>builder().addAll(source.functions());
+		this.paramSet = source.paramSet();
+		this.randomSequence = source.randomSequence();
+
+		return LootTable.Builder.class.cast(this);
+	}
 
 	@Unique
 	@Override

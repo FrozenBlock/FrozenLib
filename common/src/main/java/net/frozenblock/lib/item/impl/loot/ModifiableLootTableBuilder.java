@@ -27,6 +27,10 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.NonExtendable
 public interface ModifiableLootTableBuilder {
 
+	default LootTable.Builder frozenLib$replaceWith(MutableLootTable source) {
+		throw new AssertionError("Implemented via mixin");
+	}
+
 	default LootTable.Builder frozenLib$modifyPools(Consumer<? super LootPool.Builder> modifier) {
 		throw new AssertionError("Implemented via mixin");
 	}
