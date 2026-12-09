@@ -62,11 +62,11 @@ public class WindParticle extends SingleQuadParticle {
 		double xd, double yd, double zd
 	) {
 		super(level, x, y, z, xd, yd, zd, spriteSet.first());
-		this.quadSize *= 3F * particleLength.getQuadSizeScale();
+		this.quadSize *= 3F * particleLength.quadSizeScale();
 		this.setSize(0.3F, 0.3F);
 		this.spriteSet = spriteSet;
-		this.windMovementScale = particleLength.getWindMovementScale();
-		this.rotationChangeAmount = particleLength.getRotationChangeAmount();
+		this.windMovementScale = particleLength.windMovementScale();
+		this.rotationChangeAmount = particleLength.rotationChangeAmount();
 
 		this.lifetime = 19;
 		this.hasPhysics = false;

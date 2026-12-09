@@ -29,7 +29,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Contract;
 
 public record WindParticleOptions(int lifespan, Vec3 velocity, ParticleLength length) implements ParticleOptions {
 	public static final MapCodec<WindParticleOptions> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -63,50 +62,44 @@ public record WindParticleOptions(int lifespan, Vec3 velocity, ParticleLength le
 	}
 
 	public enum ParticleLength implements StringRepresentable {
-		SMALL("small", 1D, 0.25F, 1F),
-		MEDIUM("medium", 1.2D, 0.1F, 3.2F);
+		SMALL("small", 1D, 0.25F, 1F, 0),
+		MEDIUM("medium", 1.2D, 0.1F, 3.2F, 1);
 		public static final Codec<ParticleLength> CODEC = StringRepresentable.fromEnum(ParticleLength::values);
-		public static final StreamCodec<ByteBuf, ParticleLength> STREAM_CODEC = new StreamCodec<>() {
-			@Override
-			public ParticleLength decode(ByteBuf byteBuf) {
-				return ParticleLength.valueOf(ByteBufCodecs.STRING_UTF8.decode(byteBuf));
-			}
-
-			@Override
-			public void encode(ByteBuf byteBuf, ParticleLength particleLength) {
-				ByteBufCodecs.STRING_UTF8.encode(byteBuf, particleLength.name());
-			}
-		};
+		public static final StreamCodec<ByteBuf, ParticleLength> STREAM_CODEC = ByteBufCodecs.enumCodec(ParticleLength.class, ParticleLength::id);
 
 		private final String name;
 		private final double windMovementScale;
 		private final float rotationChangeAmount;
 		private final float quadSizeScale;
+		private final int id;
 
-		ParticleLength(String name, double windMovementScale, float rotationChangeAmount, float quadSizeScale) {
+		ParticleLength(String name, double windMovementScale, float rotationChangeAmount, float quadSizeScale, int id) {
 			this.name = name;
 			this.windMovementScale = windMovementScale;
 			this.rotationChangeAmount = rotationChangeAmount;
 			this.quadSizeScale = quadSizeScale;
+			this.id = id;
 		}
 
-		public double getWindMovementScale() {
+		public double windMovementScale() {
 			return this.windMovementScale;
 		}
 
-		public float getRotationChangeAmount() {
+		public float rotationChangeAmount() {
 			return this.rotationChangeAmount;
 		}
 
-		public float getQuadSizeScale() {
+		public float quadSizeScale() {
 			return this.quadSizeScale;
 		}
 
-		@Contract(pure = true)
 		@Override
 		public String getSerializedName() {
 			return this.name;
 		}
-	}
 
+		public int id() {
+			return this.id;
+		}
+	}
 }
