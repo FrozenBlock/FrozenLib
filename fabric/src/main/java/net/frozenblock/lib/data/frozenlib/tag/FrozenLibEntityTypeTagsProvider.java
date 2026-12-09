@@ -39,6 +39,9 @@ public final class FrozenLibEntityTypeTagsProvider extends FabricTagsProvider.En
 			.add(EntityTypeIds.ZOMBIFIED_PIGLIN)
 			.add(EntityTypeIds.ZOGLIN);
 
+		this.tag(FrozenLibEntityTypeTags.ALWAYS_BURNS_WITH_DEFAULT_FIRE)
+			.add(EntityTypeIds.BLAZE);
+
 		this.tag(FrozenLibEntityTypeTags.BLAZES)
 			.add(EntityTypeIds.BLAZE);
 

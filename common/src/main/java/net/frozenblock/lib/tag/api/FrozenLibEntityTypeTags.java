@@ -28,6 +28,7 @@ public final class FrozenLibEntityTypeTags {
     public static final TagKey<EntityType<?>> CREEPER_IGNORES = bind("creeper_ignores");
 	public static final TagKey<EntityType<?>> WARDEN_CANNOT_TARGET = bind("warden_cannot_target");
 	public static final TagKey<EntityType<?>> SCARES_PIGLIN = bind("scares_piglin");
+	public static final TagKey<EntityType<?>> ALWAYS_BURNS_WITH_DEFAULT_FIRE = bind("always_burns_with_default_fire");
 	public static final TagKey<EntityType<?>> BLAZES = bind("blazes");
 	public static final TagKey<EntityType<?>> HOGLINS = bind("hoglins");
 	public static final TagKey<EntityType<?>> GHOST_LIKE = bind("ghost_like");
