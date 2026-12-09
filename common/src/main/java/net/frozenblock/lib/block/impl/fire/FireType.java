@@ -99,20 +99,20 @@ public record FireType(
 	public record SpreadSettings(
 		boolean spreadsFromZombieAttack,
 		boolean spreadsFromIgniteEnchantments,
-		boolean replaceableByOtherFireTypes,
 		HolderSet<EntityType<?>> alwaysApplyToEntityTypes,
 		HolderSet<EntityType<?>> cannotApplyToEntityTypes,
 		HolderSet<MobEffect> alwaysApplyToMobEffects,
-		HolderSet<MobEffect> cannotApplyToMobEffects
+		HolderSet<MobEffect> cannotApplyToMobEffects,
+		HolderSet<FireType> canReplaceFireTypes
 	) {
 		public static final Codec<SpreadSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.BOOL.optionalFieldOf("spreads_from_zombie_attack", true).forGetter(SpreadSettings::spreadsFromZombieAttack),
 			Codec.BOOL.optionalFieldOf("spreads_from_ignite_enchantments", true).forGetter(SpreadSettings::spreadsFromIgniteEnchantments),
-			Codec.BOOL.optionalFieldOf("replaceable_by_other_fire_types", true).forGetter(SpreadSettings::replaceableByOtherFireTypes),
 			RegistryCodecs.holderSet(Registries.ENTITY_TYPE).optionalFieldOf("always_apply_to_entity_types", HolderSet.empty()).forGetter(SpreadSettings::alwaysApplyToEntityTypes),
 			RegistryCodecs.holderSet(Registries.ENTITY_TYPE).optionalFieldOf("cannot_apply_to_entity_types", HolderSet.empty()).forGetter(SpreadSettings::cannotApplyToEntityTypes),
 			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("always_apply_to_mob_effects", HolderSet.empty()).forGetter(SpreadSettings::alwaysApplyToMobEffects),
-			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("cannot_apply_to_mob_effects", HolderSet.empty()).forGetter(SpreadSettings::cannotApplyToMobEffects)
+			RegistryCodecs.holderSet(Registries.MOB_EFFECT).optionalFieldOf("cannot_apply_to_mob_effects", HolderSet.empty()).forGetter(SpreadSettings::cannotApplyToMobEffects),
+			RegistryCodecs.holderSet(FrozenLibRegistries.FIRE_TYPE).optionalFieldOf("can_replace_fire_types", HolderSet.empty()).forGetter(SpreadSettings::canReplaceFireTypes)
 		).apply(instance, SpreadSettings::new));
 	}
 
@@ -212,11 +212,11 @@ public record FireType(
 		// SPREAD SETTINGS
 		private boolean spreadsFromZombieAttack = true;
 		private boolean spreadsFromIgniteEnchantments = true;
-		private boolean replaceableByOtherFireTypes = true;
 		private HolderSet<EntityType<?>> alwaysApplyToEntityTypes = HolderSet.empty();
 		private HolderSet<EntityType<?>> cannotApplyToEntityTypes = HolderSet.empty();
 		private HolderSet<MobEffect> alwaysApplyToMobEffects = HolderSet.empty();
 		private HolderSet<MobEffect> cannotApplyToMobEffects = HolderSet.empty();
+		private HolderSet<FireType> canReplaceFireTypes = HolderSet.empty();
 		// TEXTURES
 		private Identifier texture0 = null;
 		private Identifier texture1 = null;
@@ -276,11 +276,6 @@ public record FireType(
 			return this;
 		}
 
-		public Builder replaceableByOtherFireTypes(boolean replaceableByOtherFireTypes) {
-			this.replaceableByOtherFireTypes = replaceableByOtherFireTypes;
-			return this;
-		}
-
 		public Builder alwaysApplyTo(HolderSet<EntityType<?>> alwaysApplyToEntityTypes, HolderSet<MobEffect> alwaysApplyToMobEffects) {
 			this.alwaysApplyToEntityTypes = alwaysApplyToEntityTypes;
 			this.alwaysApplyToMobEffects = alwaysApplyToMobEffects;
@@ -290,6 +285,11 @@ public record FireType(
 		public Builder cannotApplyTo(HolderSet<EntityType<?>> cannotApplyToEntityTypes, HolderSet<MobEffect> cannotApplyToMobEffects) {
 			this.cannotApplyToEntityTypes = cannotApplyToEntityTypes;
 			this.cannotApplyToMobEffects = cannotApplyToMobEffects;
+			return this;
+		}
+
+		public Builder canReplaceFireTypes(HolderSet<FireType> canReplaceFireTypes) {
+			this.canReplaceFireTypes = canReplaceFireTypes;
 			return this;
 		}
 
@@ -387,11 +387,11 @@ public record FireType(
 				new SpreadSettings(
 					this.spreadsFromZombieAttack,
 					this.spreadsFromIgniteEnchantments,
-					this.replaceableByOtherFireTypes,
 					this.alwaysApplyToEntityTypes,
 					this.cannotApplyToEntityTypes,
 					this.alwaysApplyToMobEffects,
-					this.cannotApplyToMobEffects
+					this.cannotApplyToMobEffects,
+					this.canReplaceFireTypes
 				),
 				new TextureSettings(
 					Optional.ofNullable(this.texture0),

@@ -25,6 +25,7 @@ import net.frozenblock.lib.config.v2.entry.predicates.FrozenLibConfigPredicates;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibBlockTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibDimensionTypeTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibEntityTypeTagsProvider;
+import net.frozenblock.lib.data.frozenlib.tag.FrozenLibFireTypeTagsProvider;
 import net.frozenblock.lib.entity.api.suffocation.SuffocationTypes;
 import net.frozenblock.lib.levelgen.biome.api.modifications.data.selector.FrozenLibBiomeSelectors;
 import net.frozenblock.lib.levelgen.material.api.FrozenLibMaterialConditions;
@@ -44,6 +45,7 @@ public final class FrozenLibDataGenerator implements DataGeneratorEntrypoint {
 		pack.addProvider(FrozenLibBlockTagsProvider::new);
 		pack.addProvider(FrozenLibEntityTypeTagsProvider::new);
 		pack.addProvider(FrozenLibDimensionTypeTagsProvider::new);
+		pack.addProvider(FrozenLibFireTypeTagsProvider::new);
 	}
 
 	@Override
@@ -51,17 +53,6 @@ public final class FrozenLibDataGenerator implements DataGeneratorEntrypoint {
 		builder.add(Registries.MATERIAL_CONDITION, FrozenLibMaterialConditions::bootstrap);
 		builder.add(FrozenLibRegistries.CONFIG_PREDICATE, FrozenLibConfigPredicates::bootstrap);
 		builder.add(FrozenLibRegistries.FIRE_TYPE, FireTypes::bootstrap);
-		/*
-		builder.add(FrozenLibRegistries.VARIANT_SPAWN_INJECTION, context -> {
-			VariantSpawnInjection.register(
-				context,
-				FrozenLibConstants.id("test"),
-				Registries.CHICKEN_VARIANT,
-				context.lookup(Registries.CHICKEN_VARIANT).getOrThrow(ChickenVariants.COLD),
-				SpawnPrioritySelectors.single(new BiomeCheck(context.lookup(Registries.BIOME).getOrThrow(BiomeTags.IS_FOREST)), 5)
-			);
-		});
-		 */
 		builder.add(FrozenLibRegistries.SUFFOCATION_TYPE, SuffocationTypes::bootstrap);
 		builder.add(FrozenLibRegistries.BIOME_SELECTOR, FrozenLibBiomeSelectors::bootstrap);
 	}

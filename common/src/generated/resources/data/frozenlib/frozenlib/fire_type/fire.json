@@ -5,7 +5,8 @@
     "fire_source_blocks": "#frozenlib:default_fire_blocks"
   },
   "spread_settings": {
-    "always_apply_to_entity_types": "#frozenlib:always_burns_with_default_fire"
+    "always_apply_to_entity_types": "#frozenlib:always_burns_with_default_fire",
+    "can_replace_fire_types": "#frozenlib:default_fire_can_replace"
   },
   "textures": {}
 }

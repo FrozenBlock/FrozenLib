@@ -49,10 +49,11 @@ public record FireData(Holder<FireType> type) {
 	@ApiStatus.Internal
 	public static void init() {}
 
-	public static boolean canFireDataBeReplaced(Entity entity, Holder<FireType> newType) {
+	public static boolean canBeReplacedWith(Entity entity, Holder<FireType> newType) {
 		if (!newType.value().isEnabled()) return false;
+
 		final FireData fireData = ATTACHMENT_TYPE.get(entity);
-		return fireData == null || fireData.type().value().spreadSettings().replaceableByOtherFireTypes();
+		return fireData == null || newType.value().spreadSettings().canReplaceFireTypes().contains(fireData.type());
 	}
 
 	public static void trySet(Entity entity, ResourceKey<FireType> type) {
@@ -62,7 +63,7 @@ public record FireData(Holder<FireType> type) {
 	}
 
 	public static void trySet(Entity entity, Holder<FireType> type) {
-		if (entity == null || !canFireDataBeReplaced(entity, type) || entity.is(type.value().spreadSettings().cannotApplyToEntityTypes())) return;
+		if (entity == null || !canBeReplacedWith(entity, type) || entity.is(type.value().spreadSettings().cannotApplyToEntityTypes())) return;
 
 		ATTACHMENT_TYPE.set(entity, new FireData(type));
 		FireEvents.AFTER_FIRE_TYPE_SET.invoker().onEntityFireTypeSet(entity, type);

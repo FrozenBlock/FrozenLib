@@ -40,10 +40,12 @@ public final class FrozenLibDimensionTypeTagsProvider extends FabricTagsProvider
 			.add(BuiltinDimensionTypes.OVERWORLD)
 			.add(BuiltinDimensionTypes.OVERWORLD_CAVES);
 
-		this.tag(FrozenLibDimensionTypeTags.NETHER)
+		this.tag(FrozenLibDimensionTypeTags.THE_NETHER)
 			.add(BuiltinDimensionTypes.NETHER);
 
-		this.tag(FrozenLibDimensionTypeTags.END)
+		this.tag(FrozenLibDimensionTypeTags.THE_SIFT);
+
+		this.tag(FrozenLibDimensionTypeTags.THE_END)
 			.add(BuiltinDimensionTypes.END);
 	}
 }

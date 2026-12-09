@@ -17,11 +17,12 @@
 
 package net.frozenblock.lib.block.api.fire.platform;
 
+import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.mixin.fabric.FireBlockAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-// TODO: wait for fabric to restore registry api
+@UtilityClass
 public final class FlammableBlockRegistryImpl {
 
 	public static void register(Block block, int igniteOdds, int burnOdds) {

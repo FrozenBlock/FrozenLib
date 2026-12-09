@@ -140,6 +140,7 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
   - `locale` (Optional): The locale to use when fetching the current date and time.
   - `time_zone` (Optional): The time zone to use when fetching the current date and time.
   - `target_dates`: A list of dates (in the same format as specified by `pattern`) that will succeed.
+- Added the `frozenlib:config_entry` and `frozenlib:config_entry_with_fallback` Context Float Providers and Context Integer Providers.
 - Added Toasts related to File Transfers:
   - Transfer Receive
     - Only displays in IDEs or with the `MC_DEBUG_FROZENLIB_FILE_TRANSFER` launch argument enabled.
@@ -158,7 +159,6 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
     - Displays a warning, explaining that an invalid file transfer/request was attempted.
     - FrozenLib only allows for certain file paths and extensions to be used.
       - As such, this warning can only be triggered if another player/mod is attempting an exploit or a mod is unaware of these limitations.
-- Added the `frozenlib:config_entry` and `frozenlib:config_entry_with_fallback` Context Float Providers and Context Integer Providers.
 - Added `FileTransferEvents`, with the following Events:
   - `FILE_RECEIVE`: Triggers when a file is received.
   - `ILLEGAL_TRANSFER_RECEIVE`: Triggers when a file transfer is attempted that contains an invalid destination or file extension.
@@ -174,6 +174,14 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
 - Added `DefaultUniformEvents`, with the following Events:
   - `REGISTER`: Triggers when the `GameRenderer` is created, used to register new Default Uniforms.
   - `BIND`: Triggers when `RenderSystem.bindDefaultUniforms(RenderPass)` starts, used to bind custom Uniforms to the `RenderPass`.
+- Updated the format of Fire Types:
+  - Added the `color` field (Optional): Provides a color to be used by mods that may want to dynamically-color something (such as a particle) based on the Fire Type.
+  - `spread_settings`:
+    - Added the `can_replace_fire_types` field: A Fire Type's ID, a list of Fire Type IDs, or a Fire Type Tag, providing Fire Types that this Fire Type can replace.
+    - Removed the `replaceable_by_other_fire_types` field.
+- Added the `#frozenlib:always_burns_with_default_fire` Entity Type Tag, defining which Entity Types will always use the default Fire Type.
+  - Contains `minecraft:blaze` by default.
+- Added the `#frozenlib:default_fire_can_replace` Fire Type Tag.
 - Removed the following Feature Types, previously used for modified behavior of Vegetation Patches:
   - `frozenlib:vegetation_patch_with_edge_decoration`
   - `frozenlib:underwater_vegetation_patch`
@@ -206,7 +214,6 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
 - Configs will no longer log errors per-entry if the config file itself is not present.
 - Removed the `/frozenlib scale` command, as this functionality is already present in the `/attribute` command.
 - The `/frozenlib taglist` command now supports more registries.
-- Fire Types now have an optional `color` field, providing a color to be used by mods that may want to dynamically-color something (such as a particle) based on a Fire Type.
 - The `#minecraft:freeze_hurts_extra_types` Entity Type Tag now contains the `#frozenlib:blazes` Entity Type Tag.
 - Completely revamped the implementation of Wind Disturbances.
   - Wind Disturbances can now be added to targets in a much simpler manner.

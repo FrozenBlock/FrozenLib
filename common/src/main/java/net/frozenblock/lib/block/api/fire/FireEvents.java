@@ -18,6 +18,7 @@
 package net.frozenblock.lib.block.api.fire;
 
 import java.util.Optional;
+import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.impl.fire.FireType;
 import net.frozenblock.lib.entrypoint.api.CommonEventEntrypoint;
 import net.frozenblock.lib.event.api.Event;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+@UtilityClass
 public final class FireEvents {
 	/**
 	 * The event that is triggered when an {@link Entity} is catching on fire and the {@link FireType} is being selected.
@@ -149,6 +151,4 @@ public final class FireEvents {
 		@Nullable
 		BlockState selectFireBlockState(BlockGetter level, BlockPos belowPos, BlockState belowState);
 	}
-
-	private FireEvents() {}
 }

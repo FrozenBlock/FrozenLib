@@ -17,9 +17,11 @@
 
 package net.frozenblock.lib.block.api.fire;
 
+import lombok.experimental.UtilityClass;
 import net.mehvahdjukaar.candlelight.api.PlatformImpl;
 import net.minecraft.world.level.block.Block;
 
+@UtilityClass
 public final class FlammableBlockRegistry {
 
 	@PlatformImpl

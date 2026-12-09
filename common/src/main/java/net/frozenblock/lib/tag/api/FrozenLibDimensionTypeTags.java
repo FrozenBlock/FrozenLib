@@ -26,8 +26,9 @@ import net.minecraft.world.level.dimension.DimensionType;
 @UtilityClass
 public class FrozenLibDimensionTypeTags {
 	public static final TagKey<DimensionType> OVERWORLD = of("overworld");
-	public static final TagKey<DimensionType> NETHER = of("nether");
-	public static final TagKey<DimensionType> END = of("end");
+	public static final TagKey<DimensionType> THE_NETHER = of("the_nether");
+	public static final TagKey<DimensionType> THE_SIFT = of("the_sift");
+	public static final TagKey<DimensionType> THE_END = of("the_end");
 
 	private static TagKey<DimensionType> of(String path) {
 		return TagKey.create(Registries.DIMENSION_TYPE, FrozenLibConstants.id(path));

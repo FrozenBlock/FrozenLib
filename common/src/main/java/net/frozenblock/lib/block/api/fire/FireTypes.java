@@ -26,6 +26,7 @@ import net.frozenblock.lib.block.impl.fire.FireType;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.frozenblock.lib.tag.api.FrozenLibBlockTags;
 import net.frozenblock.lib.tag.api.FrozenLibEntityTypeTags;
+import net.frozenblock.lib.tag.api.FrozenLibFireTypeTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
@@ -39,6 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 @UtilityClass
@@ -197,9 +199,11 @@ public final class FireTypes {
 		context.register(name, fireType);
 	}
 
+	@ApiStatus.Internal
 	public static void bootstrap(BootstrapContext<FireType> context) {
 		final HolderGetter<Block> blocks = context.lookup(Registries.BLOCK);
 		final HolderGetter<EntityType<?>> entityTypes = context.lookup(Registries.ENTITY_TYPE);
+		final HolderGetter<FireType> fireTypes = context.lookup(FrozenLibRegistries.FIRE_TYPE);
 
 		register(
 			context,
@@ -210,6 +214,7 @@ public final class FireTypes {
 					entityTypes.getOrThrow(FrozenLibEntityTypeTags.ALWAYS_BURNS_WITH_DEFAULT_FIRE),
 					HolderSet.empty()
 				)
+				.canReplaceFireTypes(fireTypes.getOrThrow(FrozenLibFireTypeTags.DEFAULT_FIRE_CAN_REPLACE))
 		);
 	}
 }
