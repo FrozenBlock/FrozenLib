@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import net.frozenblock.lib.FrozenLibLogUtils;
+import net.frozenblock.lib.FrozenLibEarlyConstants;
 import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.platform.api.registry.DeferredBlock;
 import net.frozenblock.lib.platform.api.registry.DeferredHolder;
@@ -33,6 +33,7 @@ import net.frozenblock.lib.platform.api.registry.DeferredRegister;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -53,11 +54,17 @@ import org.jetbrains.annotations.Nullable;
 
 public class NeoDeferredRegister<T> implements DeferredRegister<T> {
 	private static final List<DeferredRegister<?>> FAILED_REGISTERS = new ArrayList<>();
+	protected final Registry<? extends Registry<?>> root;
 	protected final net.neoforged.neoforge.registries.DeferredRegister<T> inner;
 	private final Map<DeferredHolder<?, ?>, Consumer> consumers = new Object2ObjectLinkedOpenHashMap<>();
 
-	public NeoDeferredRegister(ResourceKey<? extends Registry<T>> registryKey, String namespace) {
+	public NeoDeferredRegister(Registry<? extends Registry<?>> root, ResourceKey<? extends Registry<T>> registryKey, String namespace) {
+		this.root = root;
 		this.inner = net.neoforged.neoforge.registries.DeferredRegister.create(registryKey, namespace);
+	}
+
+	public NeoDeferredRegister(ResourceKey<? extends Registry<T>> registryKey, String namespace) {
+		this(BuiltInRegistries.REGISTRY, registryKey, namespace);
 	}
 
 	@Override
@@ -97,11 +104,12 @@ public class NeoDeferredRegister<T> implements DeferredRegister<T> {
 		} catch (Exception e) {
 			if (!FAILED_REGISTERS.contains(this)) {
 				FAILED_REGISTERS.add(this);
-				FrozenLibLogUtils.logError(
-					"Failed to register FrozenLib Deferred Register for registry" + this.inner.getRegistry() + ", postponing register event."
-					+ "\nThis is NOT acceptable implementation, please try to alleviate this issue the best you can if viable.",
-					ModLoader.isDevelopmentEnvironment()
-				);
+				if (ModLoader.isDevelopmentEnvironment()) {
+					FrozenLibEarlyConstants.LOGGER.error(
+						"Failed to register FrozenLib Deferred Register for registry" + this.inner.getRegistryName() + ", postponing register event."
+							+ "\nThis is NOT acceptable implementation, please try to alleviate this issue the best you can if viable."
+					);
+				}
 			}
 		}
 	}

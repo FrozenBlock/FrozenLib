@@ -19,9 +19,9 @@ package net.frozenblock.lib.particle.client.api.platform;
 
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
-import net.frozenblock.lib.platform.api.client.particle.PendingParticleProvider;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 
@@ -32,7 +32,7 @@ public final class ParticleProviderRegistryImpl{
 		ParticleProviderRegistry.getInstance().register(type.get(), provider);
 	}
 
-	public static <T extends ParticleOptions> void register(Supplier<ParticleType<T>> type, PendingParticleProvider<T> provider) {
+	public static <T extends ParticleOptions> void register(Supplier<ParticleType<T>> type, ParticleResources.SpriteParticleRegistration<T> provider) {
 		ParticleProviderRegistry.getInstance().register(type.get(), provider::create);
 	}
 }

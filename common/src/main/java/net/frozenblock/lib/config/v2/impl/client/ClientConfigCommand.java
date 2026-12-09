@@ -17,7 +17,7 @@
 
 package net.frozenblock.lib.config.v2.impl.client;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.function.BiFunction;
@@ -25,8 +25,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.config.v2.impl.ConfigCommand;
-import net.frozenblock.lib.config.v2.registry.ConfigV2Registry;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 
@@ -36,19 +36,13 @@ public final class ClientConfigCommand {
 
 	public static LiteralArgumentBuilder<SuggestionContext> buildSubCommand(
 		Function<String, LiteralArgumentBuilder<SuggestionContext>> literal,
-		BiFunction<String, StringArgumentType, RequiredArgumentBuilder<SuggestionContext, ?>> argument,
+		BiFunction<String, ArgumentType<String>, RequiredArgumentBuilder<SuggestionContext, ?>> argument,
 		Consumer<Component> feedbackCallback
 	) {
 		return literal.apply("config").then(
 			literal.apply("reload").then(
-				argument.apply("modId", StringArgumentType.string()).suggests((context, builder) ->
-					SuggestionContext.suggest(
-						ConfigV2Registry.allConfigData().stream()
-							.map(configData -> configData.id().namespace())
-							.toList(),
-						builder
-					)
-				).executes(context -> reloadConfigs(StringArgumentType.getString(context, "modId"), feedbackCallback))
+				argument.apply("modId", StringArgument.word())
+					.executes(context -> reloadConfigs(StringArgument.getString(context, "modId"), feedbackCallback))
 			)
 		);
 	}

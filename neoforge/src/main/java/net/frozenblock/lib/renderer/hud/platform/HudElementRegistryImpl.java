@@ -19,12 +19,14 @@ package net.frozenblock.lib.renderer.hud.platform;
 
 import java.util.ArrayList;
 import java.util.List;
+import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.platform.api.client.hud.HudElementRenderer;
 import net.frozenblock.lib.platform.api.client.hud.VanillaHudAnchor;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
+@UtilityClass
 public final class HudElementRegistryImpl {
 	private static final List<UnanchoredEntry> FIRST = new ArrayList<>();
 	private static final List<UnanchoredEntry> LAST = new ArrayList<>();

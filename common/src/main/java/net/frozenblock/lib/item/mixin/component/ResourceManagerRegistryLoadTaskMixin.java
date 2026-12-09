@@ -102,6 +102,7 @@ public class ResourceManagerRegistryLoadTaskMixin {
 				} else if (key.equals(BlockTransformers.SHOVEL)) {
 					BlockTransformerEvents.MODIFY_SHOVEL.invoker().modifyShovelBlockTransformer(context, this.frozenLib$fabric$holderGetterProvider);
 				}
+
 				BlockTransformerEvents.MODIFY.invoker().modifyBlockTransformer((ResourceKey<BlockTransformer>) key, context, this.frozenLib$fabric$holderGetterProvider);
 
 				if (context.modified()) modified = (T) context.toBlockTransformer();

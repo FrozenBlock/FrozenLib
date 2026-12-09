@@ -18,7 +18,7 @@
 package net.frozenblock.lib.commands.client;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.function.BiFunction;
@@ -37,7 +37,7 @@ public final class FrozenLibClientCommand {
 	public static void register(
 		CommandDispatcher<SuggestionContext> dispatcher,
 		Function<String, LiteralArgumentBuilder<SuggestionContext>> literal,
-		BiFunction<String, StringArgumentType, RequiredArgumentBuilder<SuggestionContext, ?>> argument,
+		BiFunction<String, ArgumentType<String>, RequiredArgumentBuilder<SuggestionContext, ?>> argument,
 		Consumer<Component> feedbackCallback
 	) {
 		dispatcher.register(

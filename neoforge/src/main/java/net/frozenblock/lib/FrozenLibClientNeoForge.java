@@ -25,13 +25,11 @@ import net.frozenblock.lib.config.frozenlib_config.gui.FrozenLibConfigGui;
 import net.frozenblock.lib.event.impl.NeoEventBridge;
 import net.frozenblock.lib.networking.impl.FrozenLibClientNetworking;
 import net.frozenblock.lib.particle.client.api.platform.ParticleProviderRegistryImpl;
+import net.frozenblock.lib.platform.client.platform.ClientRegistryHelperImpl;
 import net.frozenblock.lib.platform.client.platform.KeyMappingRegistryImpl;
 import net.frozenblock.lib.renderer.block.BuiltInBlockModelRegistry;
-import net.frozenblock.lib.renderer.blockentity.platform.BlockEntityRendererRegistryImpl;
-import net.frozenblock.lib.renderer.entity.platform.EntityRendererRegistryImpl;
 import net.frozenblock.lib.renderer.hud.platform.HudElementRegistryImpl;
 import net.frozenblock.lib.renderer.model.platform.ModelLayerRegistryImpl;
-import net.frozenblock.lib.renderer.special.platform.SpecialModelRendererRegistryImpl;
 import net.frozenblock.lib.resource.api.platform.ResourceLoaderHelperImpl;
 import net.frozenblock.lib.resource.client.api.pack.FrozenLibFolderRepositorySource;
 import net.frozenblock.lib.screenshake.api.client.ClientScreenShaker;
@@ -50,6 +48,8 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.registries.NewRegistryEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod(value = FrozenLibConstants.MOD_ID, dist = Dist.CLIENT)
 public final class FrozenLibClientNeoForge {
@@ -62,13 +62,11 @@ public final class FrozenLibClientNeoForge {
 
 		NeoEventBridge.initClientModStage();
 
+		modBus.addListener(NewRegistryEvent.class, ClientRegistryHelperImpl::flushRegistries);
 		modBus.addListener(AddClientReloadListenersEvent.class, ResourceLoaderHelperImpl::flushClientListeners);
 		modBus.addListener(RegisterGuiLayersEvent.class, HudElementRegistryImpl::flush);
 		modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, ModelLayerRegistryImpl::flush);
-		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, BlockEntityRendererRegistryImpl::flush);
-		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, EntityRendererRegistryImpl::flush);
-		modBus.addListener(RegisterSpecialModelRendererEvent.class, SpecialModelRendererRegistryImpl::flush);
-		modBus.addListener(RegisterParticleProvidersEvent.class, ParticleProviderRegistryImpl::flush);
+		modBus.addListener(RegisterEvent.class, ParticleProviderRegistryImpl::flush);
 		modBus.addListener(RegisterKeyMappingsEvent.class, KeyMappingRegistryImpl::flushKeyMappings);
 
 		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event ->

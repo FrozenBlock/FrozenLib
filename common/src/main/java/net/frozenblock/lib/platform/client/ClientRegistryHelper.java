@@ -18,6 +18,7 @@
 package net.frozenblock.lib.platform.client;
 
 import com.mojang.serialization.Lifecycle;
+import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.platform.RegistryHelper;
 import net.frozenblock.lib.platform.api.registry.DeferredRegister;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -27,6 +28,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import org.jetbrains.annotations.Nullable;
 
+@UtilityClass
 @ClientOnly
 public final class ClientRegistryHelper {
 

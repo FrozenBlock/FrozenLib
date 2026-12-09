@@ -41,11 +41,12 @@ public class HudMixin {
 	@Final
 	public static int NUM_AIR_BUBBLES;
 
+	// TODO: NeoForge plans to change this soon
 	@ModifyExpressionValue(
 		method = "extractAirBubbles",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/world/entity/EntityFluidInteraction;isEyeInFluidMatching(Lnet/minecraft/world/entity/Entity;Lnet/neoforged/neoforge/fluids/InFluidPredicate;)Z"
+			target = "Lnet/minecraft/world/entity/player/Player;isEyeInFluidMatching(Lnet/minecraft/world/entity/Entity;Lnet/neoforged/neoforge/fluids/InFluidPredicate;)Z"
 		)
 	)
 	private boolean frozenLib$countSuffocationAsUnderwaterAndCaptureGasOnly(

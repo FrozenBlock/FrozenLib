@@ -70,6 +70,6 @@ public class NeoAttachmentSyncMixin {
 		}
 
 		if (level == null || !level.isClientSide()) return;
-		WindManager.getOrCreate(level).trackOrUntrackDisturbanceHolder(target);
+		WindManager.getOrCreate(level).trackOrUntrackDisturbanceSource(target);
 	}
 }

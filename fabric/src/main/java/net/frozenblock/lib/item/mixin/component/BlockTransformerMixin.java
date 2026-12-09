@@ -22,8 +22,6 @@ import net.frozenblock.lib.item.api.component.BlockTransformerEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.BlockTransformer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,10 +45,8 @@ public class BlockTransformerMixin { // In common mixins.json
 		CallbackInfoReturnable<InteractionResult> info,
 		@Local(name = "pos") BlockPos pos,
 		@Local(name = "level") Level level,
-		@Local(name = "player") Player player,
-		@Local(name = "itemInHand") ItemStack itemInHand,
 		@Local(name = "updatedShape") BlockState updatedShape
 	) {
-		BlockTransformerEvents.ON_TRANSFORM.invoker().onTransform(context, player, level, pos, itemInHand, level.getBlockState(pos), updatedShape);
+		BlockTransformerEvents.ON_TRANSFORM.invoker().onTransform(context, context.getPlayer(), level, pos, context.getItemInHand(), level.getBlockState(pos), updatedShape);
 	}
 }

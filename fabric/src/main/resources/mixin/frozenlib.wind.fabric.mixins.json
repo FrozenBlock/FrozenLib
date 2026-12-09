@@ -7,7 +7,7 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "AttachmentChangeMixin"
+    "fabric.FabricAttachmentChangeMixin"
   ],
   "client": [
   ]

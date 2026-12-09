@@ -20,11 +20,13 @@ package net.frozenblock.lib.renderer.model.platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import lombok.experimental.UtilityClass;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
+@UtilityClass
 @ClientOnly
 public final class ModelLayerRegistryImpl {
 	private static final List<Entry> LAYERS = new ArrayList<>();

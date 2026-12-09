@@ -20,12 +20,13 @@ package net.frozenblock.lib.particle.client.api.platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import net.frozenblock.lib.platform.api.client.particle.PendingParticleProvider;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 @ClientOnly
 public final class ParticleProviderRegistryImpl {
@@ -36,23 +37,33 @@ public final class ParticleProviderRegistryImpl {
 		SPECIAL_ENTRIES.add(new SpecialEntry<>(type, provider));
 	}
 
-	public static <T extends ParticleOptions> void register(Supplier<ParticleType<T>> type, PendingParticleProvider<T> provider) {
+	public static <T extends ParticleOptions> void register(Supplier<ParticleType<T>> type, ParticleResources.SpriteParticleRegistration<T> provider) {
 		SPRITE_ENTRIES.add(new SpriteEntry<>(type, provider));
 	}
 
-	public static void flush(RegisterParticleProvidersEvent event) {
+	public static void flush(RegisterEvent event) {
 		for (SpecialEntry<?> entry : SPECIAL_ENTRIES) flushSpecial(event, entry);
 		for (SpriteEntry<?> entry : SPRITE_ENTRIES) flushSprite(event, entry);
 	}
 
-	private static <T extends ParticleOptions> void flushSpecial(RegisterParticleProvidersEvent event, SpecialEntry<T> entry) {
-		event.registerSpecial(entry.type().get(), entry.provider());
+	private static <T extends ParticleOptions> void flushSpecial(RegisterEvent event, SpecialEntry<T> entry) {
+		if (!event.getRegistryKey().equals(ClientRegistries.PARTICLE_PROVIDER)) return;
+		event.register(
+			ClientRegistries.PARTICLE_PROVIDER,
+			ParticleResources.particleTypeKey(entry.type().get()).identifier(),
+			() -> entry.provider()
+		);
 	}
 
-	private static <T extends ParticleOptions> void flushSprite(RegisterParticleProvidersEvent event, SpriteEntry<T> entry) {
-		event.registerSpriteSet(entry.type().get(), entry.provider()::create);
+	private static <T extends ParticleOptions> void flushSprite(RegisterEvent event, SpriteEntry<T> entry) {
+		if (!event.getRegistryKey().equals(ClientRegistries.PARTICLE_PROVIDER)) return;
+		event.register(
+			ClientRegistries.PARTICLE_PROVIDER,
+			ParticleResources.particleTypeKey(entry.type().get()).identifier(),
+			() -> ParticleResources.instantiateSpriteParticleRegistration(entry.type().get(), entry.provider())
+		);
 	}
 
 	private record SpecialEntry<T extends ParticleOptions>(Supplier<ParticleType<T>> type, ParticleProvider<T> provider) {}
-	private record SpriteEntry<T extends ParticleOptions>(Supplier<ParticleType<T>> type, PendingParticleProvider<T> provider) {}
+	private record SpriteEntry<T extends ParticleOptions>(Supplier<ParticleType<T>> type, ParticleResources.SpriteParticleRegistration<T> provider) {}
 }

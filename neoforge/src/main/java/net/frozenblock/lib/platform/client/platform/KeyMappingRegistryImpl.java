@@ -20,10 +20,12 @@ package net.frozenblock.lib.platform.client.platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import lombok.experimental.UtilityClass;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 
+@UtilityClass
 @ClientOnly
 public final class KeyMappingRegistryImpl {
 	private static final List<KeyMapping> PENDING_KEY_MAPPINGS = new ArrayList<>();

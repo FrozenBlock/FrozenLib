@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.wind.mixin;
+package net.frozenblock.lib.wind.mixin.fabric;
 
 import net.fabricmc.fabric.impl.attachment.sync.AttachmentChange;
 import net.frozenblock.lib.platform.api.attachment.DataAttachmentTarget;
@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AttachmentChange.class)
-public class AttachmentChangeMixin {
+public class FabricAttachmentChangeMixin {
 
 	/**
 	 * Is called to set the attachment on the client when it is synced.

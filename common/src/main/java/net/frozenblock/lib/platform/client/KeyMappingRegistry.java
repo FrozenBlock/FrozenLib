@@ -17,10 +17,12 @@
 
 package net.frozenblock.lib.platform.client;
 
+import lombok.experimental.UtilityClass;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.mehvahdjukaar.candlelight.api.PlatformImpl;
 import net.minecraft.client.KeyMapping;
 
+@UtilityClass
 @ClientOnly
 public final class KeyMappingRegistry {
 

@@ -31,9 +31,6 @@ import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.frozenblock.lib.resource.api.platform.ResourceLoaderHelperImpl;
 import net.frozenblock.lib.screenshake.api.ScreenShakes;
 import net.frozenblock.lib.transfer.api.platform.TransferApiImpl;
-import net.frozenblock.lib.wind.disturbance.WindDisturbanceType;
-import net.frozenblock.lib.wind.disturbance.WindDisturbances;
-import net.frozenblock.lib.wind.extension.WindManagerExtensionType;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
@@ -114,11 +111,6 @@ public final class FrozenLibNeoForge {
 					});
 			}
 		});
-
-		ScreenShakes.init();
-		WindManagerExtensionType.init();
-		WindDisturbances.init();
-		WindDisturbanceType.init();
 
 		// some events need to use the NeoForge event bus
 		NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event ->
