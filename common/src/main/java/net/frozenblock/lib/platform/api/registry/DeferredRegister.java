@@ -32,6 +32,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.frozenblock.lib.particle.api.ParticleTypeHelper;
+import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.platform.RegistryHelper;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -1202,6 +1203,7 @@ public interface DeferredRegister<T> {
 					name,
 					() -> new PoiType(builder.addAll(matchingStates.get()).build(), maxTickets, validRange),
 					poiType -> {
+						if (ModLoader.isNeoForge()) return;
 						final Holder<PoiType> holder = BuiltInRegistries.POINT_OF_INTEREST_TYPE.wrapAsHolder(poiType);
 						net.minecraft.world.entity.ai.village.poi.PoiTypes.registerBlockStates(holder, ImmutableSet.<BlockState>builder().addAll(matchingStates.get()).build());
 					}
