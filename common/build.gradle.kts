@@ -11,7 +11,6 @@ checkstyle {
     toolVersion = "10.20.2"
 }
 
-val mod_id: String by project
 val cloth_config_version: String by project
 val toml4j_version: String by project
 val xjs_data_version: String by project
@@ -69,8 +68,4 @@ configurations {
         isCanBeResolved = false
         isCanBeConsumed = true
     }
-}
-
-upload.maven {
-    name.set("$mod_id-common")
 }

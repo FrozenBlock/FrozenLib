@@ -24,15 +24,6 @@ pluginManagement {
     }
 }
 
-val neoforgeSnapshotMaven = settings.providers.gradleProperty("neoforge_snapshot_maven").orNull
-if (!neoforgeSnapshotMaven.isNullOrBlank()) {
-    pluginManagement {
-        repositories {
-            maven(neoforgeSnapshotMaven) { name = "NeoForge Snapshots" }
-        }
-    }
-}
-
 localPluginRepository(
     "GradleHelper",
     enabled = true
@@ -56,7 +47,7 @@ rootProject.name = "FrozenLib"
 
 object Constants {
     const val FABRIC: Boolean = true
-    const val NEOFORGE: Boolean = false
+    const val NEOFORGE: Boolean = true
 }
 
 include("flib-common")

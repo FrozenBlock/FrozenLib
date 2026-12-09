@@ -14,10 +14,7 @@ checkstyle {
 
 withKotlin()
 
-val mod_id: String by project
-val mod_version: String by project
 val subproject_prefix: String by project
-val minecraft_version: String by project
 val maven_group: String by project
 val archives_base_name: String by project
 
@@ -30,25 +27,10 @@ val fresult_version: String by project
 val cloth_config_version: String by project
 val kotlinforforge_version: String by project
 
-val neoforgeSnapshotMaven = findProperty("neoforge_snapshot_maven") as String?
-
-base {
-    archivesName.set(archives_base_name)
-}
-
-val release = findProperty("releaseType") == "stable"
-
 group = maven_group
-
-tasks.jar {
-    archiveClassifier.set("neoforge")
-}
 
 repositories {
     maven("https://maven.neoforged.net/releases") { name = "NeoForged" }
-    if (!neoforgeSnapshotMaven.isNullOrBlank()) {
-        maven(neoforgeSnapshotMaven) { name = "NeoForge Snapshots" }
-    }
     flatDir {
         dirs("libs")
     }
@@ -180,21 +162,7 @@ tasks {
     }
 }
 
-val changelogText = run {
-    val split = rootProject.file("CHANGELOG.md").readText().split("-----------------")
-    check(split.size == 2) { "Malformed changelog" }
-    split[1].trim()
-}
-
 upload {
-    maven {
-        name.set("$mod_id-neoforge")
-    }
-
-    forEach {
-        changelog.set(changelogText)
-    }
-
     curseforge {
         dependencies {
             optional("cloth-config")

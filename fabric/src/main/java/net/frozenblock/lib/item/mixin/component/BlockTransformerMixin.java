@@ -49,9 +49,8 @@ public class BlockTransformerMixin { // In common mixins.json
 		@Local(name = "level") Level level,
 		@Local(name = "player") Player player,
 		@Local(name = "itemInHand") ItemStack itemInHand,
-		@Local(name = "oldBlockState") BlockState oldBlockState,
 		@Local(name = "updatedShape") BlockState updatedShape
 	) {
-		BlockTransformerEvents.ON_TRANSFORM.invoker().onTransform(context, player, level, pos, itemInHand, oldBlockState, updatedShape);
+		BlockTransformerEvents.ON_TRANSFORM.invoker().onTransform(context, player, level, pos, itemInHand, level.getBlockState(pos), updatedShape);
 	}
 }
