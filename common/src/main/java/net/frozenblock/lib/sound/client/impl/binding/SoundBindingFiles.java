@@ -56,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class SoundBindingFiles {
-	public static final FileToIdConverter FILES = FileToIdConverter.json("frozenlib/sound_binding");
+	public static final FileToIdConverter SOUND_BINDING_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/sound_binding");
 	private static final TagEntry.Lookup<EntityType<?>> ENTITY_TYPES = lookup(
 		BuiltInRegistries.ENTITY_TYPE,
 		id -> BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null),
@@ -79,8 +79,8 @@ public final class SoundBindingFiles {
 
 	public static List<Entry> read(ResourceManager manager) {
 		final List<Entry> found = new ArrayList<>();
-		for (Map.Entry<Identifier, Resource> file : FILES.listMatchingResources(manager).entrySet()) {
-			final Identifier id = FILES.fileToId(file.getKey());
+		for (Map.Entry<Identifier, Resource> file : SOUND_BINDING_LISTER.listMatchingResources(manager).entrySet()) {
+			final Identifier id = SOUND_BINDING_LISTER.fileToId(file.getKey());
 			final String pack = file.getValue().sourcePackId();
 			try (Reader reader = file.getValue().openAsReader()) {
 				File.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))

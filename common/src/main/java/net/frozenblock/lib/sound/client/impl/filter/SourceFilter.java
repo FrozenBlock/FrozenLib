@@ -31,7 +31,7 @@ import org.jetbrains.annotations.ApiStatus;
 public final class SourceFilter {
 	final SoundInstance instance;
 	final ChannelAccess.ChannelHandle handle;
-	final List<AudioFilterFiles.Entry> entries;
+	final List<AudioFilterLoader.Entry> entries;
 	final SoundSource category;
 	final Identifier sound;
 	final int[] listener;
@@ -49,7 +49,7 @@ public final class SourceFilter {
 	long block;
 	private volatile long published;
 
-	SourceFilter(SoundInstance instance, ChannelAccess.ChannelHandle handle, AudioFilterFiles.Loaded files) {
+	SourceFilter(SoundInstance instance, ChannelAccess.ChannelHandle handle, AudioFilterLoader.Loaded files) {
 		this.instance = instance;
 		this.handle = handle;
 		this.entries = files.entries();

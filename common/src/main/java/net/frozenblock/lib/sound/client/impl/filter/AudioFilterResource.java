@@ -31,7 +31,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ClientOnly
 @ApiStatus.Internal
-public record AudioFilterFile(
+public record AudioFilterResource(
 	String slot,
 	int priority,
 	FilterCondition condition,
@@ -46,22 +46,22 @@ public record AudioFilterFile(
 	public static final int ALL_CATEGORIES = (1 << SoundSource.values().length) - 1;
 	private static final Codec<Float> GAIN = Codec.floatRange(0F, 1F).xmap(gain -> Math.max(gain, GainFade.MIN_GAIN), gain -> gain);
 	private static final Codec<Integer> TICKS = Codec.intRange(0, 1200);
-	private static final Codec<SoundSource> CATEGORY = Codec.STRING.comapFlatMap(AudioFilterFile::category, SoundSource::getName);
-	private static final Codec<Integer> CATEGORIES = CATEGORY.listOf().xmap(AudioFilterFile::mask, AudioFilterFile::categoryList);
-	public static final Codec<AudioFilterFile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-		ExtraCodecs.NON_EMPTY_STRING.optionalFieldOf("slot", DEFAULT_SLOT).forGetter(AudioFilterFile::slot),
-		Codec.INT.optionalFieldOf("priority", 0).forGetter(AudioFilterFile::priority),
-		FilterCondition.CODEC.fieldOf("condition").forGetter(AudioFilterFile::condition),
-		TestedAt.CODEC.optionalFieldOf("tested_at", TestedAt.EITHER).forGetter(AudioFilterFile::testedAt),
-		CATEGORIES.optionalFieldOf("categories", ALL_CATEGORIES).forGetter(AudioFilterFile::categories),
-		ExtraCodecs.TAG_OR_ELEMENT_ID.listOf().optionalFieldOf("except", List.of()).forGetter(AudioFilterFile::except),
+	private static final Codec<SoundSource> CATEGORY = Codec.STRING.comapFlatMap(AudioFilterResource::category, SoundSource::getName);
+	private static final Codec<Integer> CATEGORIES = CATEGORY.listOf().xmap(AudioFilterResource::mask, AudioFilterResource::categoryList);
+	public static final Codec<AudioFilterResource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		ExtraCodecs.NON_EMPTY_STRING.optionalFieldOf("slot", DEFAULT_SLOT).forGetter(AudioFilterResource::slot),
+		Codec.INT.optionalFieldOf("priority", 0).forGetter(AudioFilterResource::priority),
+		FilterCondition.CODEC.fieldOf("condition").forGetter(AudioFilterResource::condition),
+		TestedAt.CODEC.optionalFieldOf("tested_at", TestedAt.EITHER).forGetter(AudioFilterResource::testedAt),
+		CATEGORIES.optionalFieldOf("categories", ALL_CATEGORIES).forGetter(AudioFilterResource::categories),
+		ExtraCodecs.TAG_OR_ELEMENT_ID.listOf().optionalFieldOf("except", List.of()).forGetter(AudioFilterResource::except),
 		GAIN.optionalFieldOf("gain", 1F).forGetter(file -> file.gains().gain()),
 		GAIN.optionalFieldOf("gain_lf", 1F).forGetter(file -> file.gains().gainLf()),
 		GAIN.optionalFieldOf("gain_hf", 1F).forGetter(file -> file.gains().gainHf()),
-		TICKS.optionalFieldOf("fade_in", 5).forGetter(AudioFilterFile::fadeIn),
-		TICKS.optionalFieldOf("fade_out", 8).forGetter(AudioFilterFile::fadeOut)
+		TICKS.optionalFieldOf("fade_in", 5).forGetter(AudioFilterResource::fadeIn),
+		TICKS.optionalFieldOf("fade_out", 8).forGetter(AudioFilterResource::fadeOut)
 	).apply(instance, (slot, priority, condition, testedAt, categories, except, gain, gainLf, gainHf, fadeIn, fadeOut) ->
-		new AudioFilterFile(slot, priority, condition, testedAt, categories, except, new AudioFilter(gain, gainLf, gainHf), fadeIn, fadeOut)
+		new AudioFilterResource(slot, priority, condition, testedAt, categories, except, new AudioFilter(gain, gainLf, gainHf), fadeIn, fadeOut)
 	));
 
 	public boolean affects(SoundSource category) {

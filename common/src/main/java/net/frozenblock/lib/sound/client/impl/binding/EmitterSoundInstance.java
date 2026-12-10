@@ -77,6 +77,7 @@ public final class EmitterSoundInstance extends EntityBoundSoundInstance impleme
 	@Override
 	public void tick() {
 		if (this.released) return;
+
 		if (this.emitter.isRemoved()) {
 			this.released = true;
 		} else {
@@ -85,8 +86,7 @@ public final class EmitterSoundInstance extends EntityBoundSoundInstance impleme
 	}
 
 	@Override
-	@Nullable
-	public Entity emitter() {
+	public @Nullable Entity emitter() {
 		return this.released ? null : this.emitter;
 	}
 

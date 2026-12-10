@@ -47,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class EmbedFamilyLoader {
-	private static final FileToIdConverter FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/embed_family");
+	private static final FileToIdConverter EMBED_FAMILY_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/embed_family");
 	private static volatile List<EmbedFamilyData.Source> server = List.of();
 	@Nullable private static volatile List<EmbedFamilyData.Source> synced;
 	@Nullable private static volatile MinecraftServer running;
@@ -97,8 +97,8 @@ public final class EmbedFamilyLoader {
 		@Override
 		protected List<EmbedFamilyData.Source> prepare(ResourceManager manager, ProfilerFiller profiler) {
 			final List<EmbedFamilyData.Source> sources = new ArrayList<>();
-			for (Map.Entry<Identifier, List<Resource>> stack : FILES.listMatchingResourceStacks(manager).entrySet()) {
-				final Identifier id = FILES.fileToId(stack.getKey());
+			for (Map.Entry<Identifier, List<Resource>> stack : EMBED_FAMILY_LISTER.listMatchingResourceStacks(manager).entrySet()) {
+				final Identifier id = EMBED_FAMILY_LISTER.fileToId(stack.getKey());
 				for (Resource resource : stack.getValue()) {
 					try (Reader reader = resource.openAsReader()) {
 						final StringBuilder text = new StringBuilder();

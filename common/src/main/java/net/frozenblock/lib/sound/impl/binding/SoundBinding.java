@@ -43,11 +43,11 @@ public final class SoundBinding {
 	private static Entity[] emitters = new Entity[8];
 	private static Entity[] targets = new Entity[8];
 	private static int depth;
-	@Nullable
-	private static Broadcast broadcast;
+	@Nullable private static Broadcast broadcast;
 
 	public static boolean enter(Level level, Entity emitter, @Nullable Entity target) {
 		if (!(level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread()) return false;
+
 		if (depth == emitters.length) {
 			emitters = Arrays.copyOf(emitters, depth * 2);
 			targets = Arrays.copyOf(targets, depth * 2);
@@ -66,14 +66,17 @@ public final class SoundBinding {
 
 	public static boolean bindPositional(ServerLevel level, double x, double y, double z, Packet<?> packet) {
 		if (depth == 0 || !(packet instanceof ClientboundSoundPacket sound) || !level.getServer().isSameThread()) return false;
+
 		final Entity emitter = emitterAt(level, x, y, z);
 		if (emitter == null || sound.getSound().is(FrozenLibSoundEventTags.UNBOUND_SOUNDS)) return false;
+
 		broadcast = new Broadcast(broadcast, packet, emitter, seenBy(level, emitter), false);
 		return true;
 	}
 
 	public static boolean fallBackToPosition(ServerLevel level, Entity emitter, Packet<?> packet) {
 		if (emitter.level() != level || !level.getServer().isSameThread()) return false;
+
 		broadcast = new Broadcast(broadcast, packet, emitter, seenBy(level, emitter), true);
 		return true;
 	}
@@ -88,10 +91,10 @@ public final class SoundBinding {
 		return current == null || current.original != packet ? packet : current.packetFor(connection);
 	}
 
-	@Nullable
-	private static Entity emitterAt(ServerLevel level, double x, double y, double z) {
+	private static @Nullable Entity emitterAt(ServerLevel level, double x, double y, double z) {
 		final Entity emitter = emitters[depth - 1];
 		if (emits(level, emitter, x, y, z)) return emitter;
+
 		final Entity target = targets[depth - 1];
 		return target != null && emits(level, target, x, y, z) ? target : null;
 	}
@@ -104,22 +107,18 @@ public final class SoundBinding {
 			&& entity.is(FrozenLibEntityTypeTags.EMITS_BOUND_SOUNDS);
 	}
 
-	@Nullable
-	private static Set<ServerPlayerConnection> seenBy(ServerLevel level, Entity emitter) {
+	private static @Nullable Set<ServerPlayerConnection> seenBy(ServerLevel level, Entity emitter) {
 		final EntityTrackerAccessor tracker = ((ChunkMapAccessor) level.getChunkSource().chunkMap).getEntityMap().get(emitter.getId());
 		return tracker == null ? null : tracker.getSeenBy();
 	}
 
 	private static final class Broadcast {
-		@Nullable
-		private final Broadcast outer;
+		@Nullable private final Broadcast outer;
 		private final Packet<?> original;
 		private final Entity emitter;
-		@Nullable
-		private final Set<ServerPlayerConnection> seenBy;
+		@Nullable private final Set<ServerPlayerConnection> seenBy;
 		private final boolean entityBound;
-		@Nullable
-		private Packet<?> replacement;
+		@Nullable private Packet<?> replacement;
 
 		private Broadcast(@Nullable Broadcast outer, Packet<?> original, Entity emitter, @Nullable Set<ServerPlayerConnection> seenBy, boolean entityBound) {
 			this.outer = outer;

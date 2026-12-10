@@ -29,6 +29,5 @@ public interface EmitterSound {
 	/**
 	 * @return the entity the sound follows, or null once it stays where it is
 	 */
-	@Nullable
-	Entity emitter();
+	@Nullable Entity emitter();
 }

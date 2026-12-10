@@ -83,6 +83,7 @@ public final class BoundSoundsClient {
 	public static void receive(BoundSoundPacket packet, Minecraft minecraft) {
 		final ClientLevel level = minecraft.level;
 		if (level == null) return;
+
 		switch (packet.target()) {
 			case BoundSoundTarget.OfEntity(int id) -> {
 				final Entity emitter = level.getEntity(id);
@@ -95,6 +96,7 @@ public final class BoundSoundsClient {
 	public static void receiveStop(BoundSoundStopPacket packet, Minecraft minecraft) {
 		final ClientLevel level = minecraft.level;
 		if (level == null || ENTRIES.isEmpty()) return;
+
 		switch (packet.target()) {
 			case BoundSoundTarget.OfEntity(int id) -> {
 				final Entity emitter = level.getEntity(id);
@@ -127,6 +129,7 @@ public final class BoundSoundsClient {
 	public static void beforeEngineReload(SoundEngine engine) {
 		for (Entry entry : ENTRIES) {
 			if (entry.instance == null || !engine.isActive(entry.instance)) continue;
+
 			entry.restart = true;
 			restarting = true;
 		}
@@ -134,9 +137,11 @@ public final class BoundSoundsClient {
 
 	public static void beforeStopSounds(@Nullable Identifier sound, @Nullable SoundSource source) {
 		if (waiting == 0) return;
+
 		for (Entry entry : ENTRIES) {
 			if (!entry.waiting || source != null && entry.sound.source() != source) continue;
 			if (sound != null && !sound.equals(entry.sound.sound().value().location())) continue;
+
 			entry.waiting = false;
 			waiting--;
 		}
@@ -144,9 +149,7 @@ public final class BoundSoundsClient {
 
 	public static void clear() {
 		final SoundManager sounds = Minecraft.getInstance().getSoundManager();
-		for (Entry entry : ENTRIES) {
-			if (entry.instance != null) sounds.stop(entry.instance);
-		}
+		for (Entry entry : ENTRIES) if (entry.instance != null) sounds.stop(entry.instance);
 		ENTRIES.clear();
 		waiting = 0;
 		releasing = 0;
@@ -156,8 +159,10 @@ public final class BoundSoundsClient {
 	private static void tick(Minecraft minecraft) {
 		releasing = 0;
 		if (minecraft.isPaused()) return;
+
 		ticks++;
 		if (ENTRIES.isEmpty()) return;
+
 		if (restarting) restart(minecraft);
 		final boolean periodic = ticks % SWAP_INTERVAL == 0L;
 		if (waiting > 0 || periodic) balance(minecraft, periodic);
@@ -166,6 +171,7 @@ public final class BoundSoundsClient {
 	private static void add(Minecraft minecraft, Entry entry, boolean announce) {
 		remove(minecraft, find(entry.emitter, entry.pos, entry.sound.key()));
 		if (entry.sound.settings().lateJoin() == BoundSoundSettings.LateJoin.SKIP && entry.sound.elapsedTicks() > 0L) return;
+
 		ENTRIES.add(entry);
 		entry.announce = announce && entry.sound.elapsedTicks() == 0L;
 		if (entry.song && !claimSlot(minecraft, entry)) {
@@ -180,6 +186,7 @@ public final class BoundSoundsClient {
 		restarting = false;
 		for (Entry entry : ENTRIES) {
 			if (!entry.restart) continue;
+
 			entry.restart = false;
 			entry.instance = null;
 			if (entry.song) {
@@ -193,28 +200,31 @@ public final class BoundSoundsClient {
 
 	private static boolean claimSlot(Minecraft minecraft, Entry entry) {
 		final SoundManager sounds = minecraft.getSoundManager();
-		final Vec3 listener = listener(minecraft);
+		final Vec3 listener = getListenerPosition(minecraft);
 		if (entry.audible(sounds, listener)) {
 			int playing = 0;
 			Entry farthest = null;
 			for (Entry other : ENTRIES) {
 				if (!other.song || other.instance == null || !sounds.isActive(other.instance)) continue;
+
 				playing++;
 				if (farthest == null || other.distanceTo(listener) > farthest.distanceTo(listener)) farthest = other;
 			}
 			if (playing + releasing < SONG_LIMIT) return true;
+
 			if (listener != null && farthest != null && entry.distanceTo(listener) + SWAP_MARGIN < farthest.distanceTo(listener)) {
 				demote(sounds, farthest);
 				return false;
 			}
 		}
+
 		entry.announce = false;
 		return false;
 	}
 
 	private static void balance(Minecraft minecraft, boolean periodic) {
 		final SoundManager sounds = minecraft.getSoundManager();
-		final Vec3 listener = listener(minecraft);
+		final Vec3 listener = getListenerPosition(minecraft);
 		int playing = 0;
 		for (Entry entry : ENTRIES) {
 			if (!entry.song) continue;
@@ -250,6 +260,7 @@ public final class BoundSoundsClient {
 				NEAREST.add(entry);
 			}
 		}
+
 		PLAYING.sort(Comparator.comparingDouble(entry -> -entry.distanceTo(listener)));
 		NEAREST.sort(Comparator.comparingDouble(entry -> entry.distanceTo(listener)));
 		final int free = Math.max(SONG_LIMIT - PLAYING.size(), 0);
@@ -257,6 +268,7 @@ public final class BoundSoundsClient {
 			if (NEAREST.get(free + i).distanceTo(listener) + SWAP_MARGIN >= PLAYING.get(i).distanceTo(listener)) break;
 			demote(sounds, PLAYING.get(i));
 		}
+
 		PLAYING.clear();
 		NEAREST.clear();
 	}
@@ -276,6 +288,7 @@ public final class BoundSoundsClient {
 
 	private static void release(SoundManager sounds, Entry entry) {
 		if (entry.instance == null) return;
+
 		sounds.stop(entry.instance);
 		if (entry.song) releasing++;
 	}
@@ -284,24 +297,25 @@ public final class BoundSoundsClient {
 		final boolean announce = entry.announce;
 		entry.announce = false;
 		if (entry.over()) return false;
+
 		final long seekTicks = entry.song ? entry.seekTicks() : 0L;
 		final SoundInstance instance = entry.emitter != null
 			? BoundSoundInstances.entity(entry.sound, entry.emitter, seekTicks)
 			: BoundSoundInstances.block(entry.sound, Objects.requireNonNull(entry.pos), seekTicks);
 		if (minecraft.getSoundManager().play(instance) == SoundEngine.PlayResult.NOT_STARTED) return false;
+
 		entry.instance = instance;
 		if (announce) announce(minecraft, entry);
 		return true;
 	}
 
 	private static void announce(Minecraft minecraft, Entry entry) {
-		final Optional<Component> text = entry.sound.settings().nowPlaying();
-		final Vec3 listener = listener(minecraft);
+		final Optional<Component> text = entry.sound.settings().nowPlayingAnnouncement();
+		final Vec3 listener = getListenerPosition(minecraft);
 		if (text.isPresent() && listener != null && entry.distanceTo(listener) < NOW_PLAYING_RANGE) minecraft.gui.hud.setNowPlaying(text.get());
 	}
 
-	@Nullable
-	private static Entry nearestWaiting(SoundManager sounds, @Nullable Vec3 listener) {
+	private static @Nullable Entry nearestWaiting(SoundManager sounds, @Nullable Vec3 listener) {
 		Entry nearest = null;
 		for (Entry entry : ENTRIES) {
 			if (!entry.waiting || !entry.audible(sounds, listener)) continue;
@@ -310,8 +324,7 @@ public final class BoundSoundsClient {
 		return nearest;
 	}
 
-	@Nullable
-	private static Entry find(@Nullable Entity emitter, @Nullable BlockPos pos, Identifier key) {
+	private static @Nullable Entry find(@Nullable Entity emitter, @Nullable BlockPos pos, Identifier key) {
 		for (Entry entry : ENTRIES) {
 			if (entry.emitter == emitter && Objects.equals(entry.pos, pos) && entry.sound.key().equals(key)) return entry;
 		}
@@ -331,10 +344,12 @@ public final class BoundSoundsClient {
 
 	private static void forgetEntity(Entity entity) {
 		if (ENTRIES.isEmpty()) return;
+
 		final SoundManager sounds = Minecraft.getInstance().getSoundManager();
-		for (Iterator<Entry> iterator = ENTRIES.iterator(); iterator.hasNext(); ) {
+		for (Iterator<Entry> iterator = ENTRIES.iterator(); iterator.hasNext();) {
 			final Entry entry = iterator.next();
 			if (entry.emitter != entity) continue;
+
 			forget(sounds, entry);
 			iterator.remove();
 		}
@@ -342,20 +357,21 @@ public final class BoundSoundsClient {
 
 	private static void forgetChunk(ChunkPos chunk, boolean keepAudible) {
 		if (ENTRIES.isEmpty() || !ClientNetworkingHelper.canSendPlay(SoundBindingPacket.PACKET_TYPE)) return;
+
 		final Minecraft minecraft = Minecraft.getInstance();
 		final SoundManager sounds = minecraft.getSoundManager();
-		final Vec3 listener = keepAudible ? listener(minecraft) : null;
+		final Vec3 listenerPosition = keepAudible ? getListenerPosition(minecraft) : null;
 		final long packed = chunk.pack();
 		for (Iterator<Entry> iterator = ENTRIES.iterator(); iterator.hasNext(); ) {
 			final Entry entry = iterator.next();
-			if (entry.pos == null || ChunkPos.pack(entry.pos) != packed || listener != null && entry.audible(sounds, listener)) continue;
+			if (entry.pos == null || ChunkPos.pack(entry.pos) != packed || listenerPosition != null && entry.audible(sounds, listenerPosition)) continue;
+
 			forget(sounds, entry);
 			iterator.remove();
 		}
 	}
 
-	@Nullable
-	private static Vec3 listener(Minecraft minecraft) {
+	private static @Nullable Vec3 getListenerPosition(Minecraft minecraft) {
 		final Camera camera = minecraft.gameRenderer == null ? null : minecraft.gameRenderer.mainCamera();
 		if (camera != null && camera.isInitialized()) return camera.position();
 		return minecraft.player == null ? null : minecraft.player.position();
@@ -363,14 +379,11 @@ public final class BoundSoundsClient {
 
 	private static final class Entry {
 		private final BoundSoundPacket sound;
-		@Nullable
-		private final Entity emitter;
-		@Nullable
-		private final BlockPos pos;
+		@Nullable private final Entity emitter;
+		@Nullable private final BlockPos pos;
 		private final boolean song;
 		private final long zero;
-		@Nullable
-		private SoundInstance instance;
+		@Nullable private SoundInstance instance;
 		private boolean waiting;
 		private boolean restart;
 		private boolean announce;
@@ -393,8 +406,8 @@ public final class BoundSoundsClient {
 			return Math.round(Math.max(ticks - this.zero, 0L) * (double) Math.clamp(this.sound.pitch(), 0.5F, 2F));
 		}
 
-		private boolean audible(SoundManager sounds, @Nullable Vec3 listener) {
-			return listener == null || this.distanceTo(listener) <= this.range(sounds);
+		private boolean audible(SoundManager sounds, @Nullable Vec3 listenerPosition) {
+			return listenerPosition == null || this.distanceTo(listenerPosition) <= this.range(sounds);
 		}
 
 		private double range(SoundManager sounds) {
@@ -406,11 +419,12 @@ public final class BoundSoundsClient {
 			return this.range;
 		}
 
-		private double distanceTo(@Nullable Vec3 listener) {
-			if (listener == null) return 0D;
-			if (this.emitter != null) return this.emitter.position().distanceTo(listener);
+		private double distanceTo(@Nullable Vec3 pos) {
+			if (pos == null) return 0D;
+			if (this.emitter != null) return this.emitter.position().distanceTo(pos);
+
 			final BlockPos block = Objects.requireNonNull(this.pos);
-			return Math.sqrt(listener.distanceToSqr(block.getX() + 0.5D, block.getY() + 0.5D, block.getZ() + 0.5D));
+			return Math.sqrt(pos.distanceToSqr(block.getX() + 0.5D, block.getY() + 0.5D, block.getZ() + 0.5D));
 		}
 	}
 }

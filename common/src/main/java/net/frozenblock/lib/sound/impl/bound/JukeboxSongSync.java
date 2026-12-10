@@ -48,24 +48,28 @@ public final class JukeboxSongSync {
 		boolean receives = false;
 		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
 			if (!(blockEntity instanceof JukeboxBlockEntity jukebox)) continue;
+
 			final JukeboxSongPlayer songPlayer = jukebox.getSongPlayer();
 			final JukeboxSong song = songPlayer.getSong();
 			final long elapsed = songPlayer.getTicksSinceSongStarted();
 			if (song == null || elapsed >= song.lengthInTicks()) continue;
+
 			if (!receives) {
 				if (!BoundSoundServer.canReceive(player)) return;
 				receives = true;
 			}
-			NetworkingHelper.sendToPlayer(player, packet(jukebox.getBlockPos(), song, elapsed));
+			NetworkingHelper.sendToPlayer(player, createPacket(jukebox.getBlockPos(), song, elapsed));
 		}
 	}
 
 	public static void started(LevelAccessor level, BlockPos pos, JukeboxSongPlayer songPlayer, JukeboxSong song) {
 		if (!(level instanceof ServerLevel serverLevel) || !inLevel(serverLevel, pos, songPlayer)) return;
+
 		BoundSoundPacket packet = null;
 		for (ServerPlayer player : PlayerLookup.tracking(serverLevel, pos)) {
 			if (heardLevelEvent(player, pos) || !BoundSoundServer.canReceive(player)) continue;
-			if (packet == null) packet = packet(pos, song, 0L);
+
+			if (packet == null) packet = createPacket(pos, song, 0L);
 			NetworkingHelper.sendToPlayer(player, packet);
 		}
 	}
@@ -76,9 +80,11 @@ public final class JukeboxSongSync {
 
 	public static void removed(JukeboxBlockEntity jukebox) {
 		if (!(jukebox.getLevel() instanceof ServerLevel level) || !jukebox.getSongPlayer().isPlaying()) return;
+
 		final BlockPos pos = jukebox.getBlockPos();
-		final LevelChunk chunk = chunkNow(level, pos);
+		final LevelChunk chunk = getChunkNow(level, pos);
 		if (chunk == null || chunk.getBlockEntities().get(pos) instanceof JukeboxBlockEntity other && other != jukebox) return;
+
 		sendStop(level, pos);
 	}
 
@@ -92,12 +98,11 @@ public final class JukeboxSongSync {
 	}
 
 	private static boolean inLevel(ServerLevel level, BlockPos pos, JukeboxSongPlayer songPlayer) {
-		final LevelChunk chunk = chunkNow(level, pos);
+		final LevelChunk chunk = getChunkNow(level, pos);
 		return chunk != null && chunk.getBlockEntities().get(pos) instanceof JukeboxBlockEntity jukebox && jukebox.getSongPlayer() == songPlayer;
 	}
 
-	@Nullable
-	private static LevelChunk chunkNow(ServerLevel level, BlockPos pos) {
+	private static @Nullable LevelChunk getChunkNow(ServerLevel level, BlockPos pos) {
 		return level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
 	}
 
@@ -108,7 +113,7 @@ public final class JukeboxSongSync {
 		return x * x + y * y + z * z < LEVEL_EVENT_RANGE * LEVEL_EVENT_RANGE;
 	}
 
-	private static BoundSoundPacket packet(BlockPos pos, JukeboxSong song, long elapsed) {
+	private static BoundSoundPacket createPacket(BlockPos pos, JukeboxSong song, long elapsed) {
 		return new BoundSoundPacket(
 			BoundSoundTarget.of(pos),
 			EntitySongs.KEY,

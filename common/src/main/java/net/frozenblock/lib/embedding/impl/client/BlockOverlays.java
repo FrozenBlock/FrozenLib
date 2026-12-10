@@ -91,7 +91,7 @@ public final class BlockOverlays {
 	private static final int[][] RIGHT = {{1, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
 	private static final int[][] UP = {{0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}};
 	private static final Map<String, int[]> NEIGHBORS = neighbors();
-	private static final FileToIdConverter FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/overlays");
+	private static final FileToIdConverter OVERLAYS_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/overlays");
 	private static final Codec<List<ExtraCodecs.TagOrElementLocation>> BLOCKS = ExtraCodecs.TAG_OR_ELEMENT_ID.listOf();
 	private static final Codec<BlockSet> BLOCK_SET = BLOCKS.xmap(BlockSet::new, BlockSet::entries);
 	private static final Codec<Integer> DIRECTIONS = Codec.STRING.listOf().comapFlatMap(BlockOverlays::directions, mask -> List.of());
@@ -1027,8 +1027,8 @@ public final class BlockOverlays {
 		@Override
 		protected List<Overlay> prepare(ResourceManager manager, ProfilerFiller profiler) {
 			final List<Overlay> found = new ArrayList<>();
-			for (Map.Entry<Identifier, Resource> file : FILES.listMatchingResources(manager).entrySet()) {
-				final Identifier id = FILES.fileToId(file.getKey());
+			for (Map.Entry<Identifier, Resource> file : OVERLAYS_LISTER.listMatchingResources(manager).entrySet()) {
+				final Identifier id = OVERLAYS_LISTER.fileToId(file.getKey());
 				try (Reader reader = file.getValue().openAsReader()) {
 					final JsonElement json = JsonParser.parseReader(reader);
 					DEFINITION.parse(JsonOps.INSTANCE, json)

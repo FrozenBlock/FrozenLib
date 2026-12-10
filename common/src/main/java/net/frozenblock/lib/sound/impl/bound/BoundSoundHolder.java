@@ -24,8 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 public interface BoundSoundHolder {
-	@Nullable
-	Map<Identifier, BoundSoundServer.Entry> frozenLib$boundSounds();
+	@Nullable Map<Identifier, BoundSoundServer.Entry> frozenLib$boundSounds();
 
 	void frozenLib$setBoundSounds(@Nullable Map<Identifier, BoundSoundServer.Entry> sounds);
 }

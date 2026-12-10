@@ -30,13 +30,11 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class EntityMixin implements BoundSoundHolder {
 
 	@Unique
-	@Nullable
-	private Map<Identifier, BoundSoundServer.Entry> frozenLib$boundSounds;
+	@Nullable private Map<Identifier, BoundSoundServer.Entry> frozenLib$boundSounds;
 
 	@Unique
 	@Override
-	@Nullable
-	public Map<Identifier, BoundSoundServer.Entry> frozenLib$boundSounds() {
+	public @Nullable Map<Identifier, BoundSoundServer.Entry> frozenLib$boundSounds() {
 		return this.frozenLib$boundSounds;
 	}
 

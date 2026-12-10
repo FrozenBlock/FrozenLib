@@ -66,38 +66,39 @@ public final class AudioFilterEngine {
 	}
 
 	public static void tickListener(@Nullable Level level, BlockPos pos, Vec3 position, boolean initialized) {
-		LISTENER.tick(AudioFilterFiles.loaded(), level, pos, position, initialized);
+		LISTENER.tick(AudioFilterLoader.loaded(), level, pos, position, initialized);
 	}
 
 	public static void resetListener() {
-		LISTENER.reset(AudioFilterFiles.loaded());
+		LISTENER.reset(AudioFilterLoader.loaded());
 	}
 
-	@Nullable
-	public static SourceFilter play(SoundInstance instance, ChannelAccess.ChannelHandle handle) {
+	public static @Nullable SourceFilter play(SoundInstance instance, ChannelAccess.ChannelHandle handle) {
 		if (!FilterUploader.available() || instance.isRelative()) return null;
+
 		final Minecraft minecraft = Minecraft.getInstance();
 		if (!minecraft.isSameThread()) return null;
+
 		final Camera camera = camera(minecraft);
-		return open(instance, handle, AudioFilterFiles.loaded(), minecraft.level, listener(camera), camera == null ? null : camera.entity());
+		return open(instance, handle, AudioFilterLoader.loaded(), minecraft.level, listener(camera), camera == null ? null : camera.entity());
 	}
 
 	public static void tickSounds() {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final Camera camera = camera(minecraft);
-		if (tick(AudioFilterFiles.loaded(), minecraft.level, listener(camera), camera == null ? null : camera.entity())) FilterUploader.syncChannels();
+		if (tick(AudioFilterLoader.loaded(), minecraft.level, listener(camera), camera == null ? null : camera.entity())) FilterUploader.syncChannels();
 	}
 
-	@Nullable
-	static SourceFilter open(
+	static @Nullable SourceFilter open(
 		SoundInstance instance,
 		ChannelAccess.ChannelHandle handle,
-		AudioFilterFiles.Loaded files,
+		AudioFilterLoader.Loaded files,
 		@Nullable Level level,
 		@Nullable Vec3 listener,
 		@Nullable Entity viewer
 	) {
 		if (instance.isRelative() || files.isEmpty() || !files.affectsAny(instance.getSource(), instance.getIdentifier())) return null;
+
 		LISTENER.sync(files);
 		final SourceFilter filter = new SourceFilter(instance, handle, files);
 		if (level != null && instance.getAttenuation() == SoundInstance.Attenuation.LINEAR && files.testsSounds()) {
@@ -117,6 +118,7 @@ public final class AudioFilterEngine {
 				filter.inFluid = POINT.inFluid();
 			}
 		}
+
 		for (int slot = 0; slot < files.slots(); slot++) filter.listener[slot] = LISTENER.winner(slot, filter.category, filter.sound);
 		final int ticks = start(files, filter, START);
 		target(files, filter, TARGET);
@@ -128,9 +130,10 @@ public final class AudioFilterEngine {
 		return filter;
 	}
 
-	static boolean tick(AudioFilterFiles.Loaded files, @Nullable Level level, @Nullable Vec3 listener, @Nullable Entity viewer) {
+	static boolean tick(AudioFilterLoader.Loaded files, @Nullable Level level, @Nullable Vec3 listener, @Nullable Entity viewer) {
 		LISTENER.clearAhead();
 		if (SOUNDS.isEmpty()) return false;
+
 		LISTENER.sync(files);
 		final boolean relisten = LISTENER.version() != seenVersion;
 		seenVersion = LISTENER.version();
@@ -140,6 +143,7 @@ public final class AudioFilterEngine {
 		for (int i = 0; i < SOUNDS.size(); i++) {
 			final SourceFilter filter = SOUNDS.get(i);
 			if (filter.handle.isStopped()) continue;
+
 			SOUNDS.set(kept++, filter);
 			int ticks = 0;
 			if (filter.entries == files.entries()) {
@@ -150,10 +154,12 @@ public final class AudioFilterEngine {
 					filter.fade.retarget(TARGET, ticks);
 				}
 			}
+
 			final boolean moved = !filter.fresh && filter.fade.step();
 			filter.fresh = false;
 			if (moved || ticks > 0) dirty |= filter.publish();
 		}
+
 		SOUNDS.subList(kept, SOUNDS.size()).clear();
 		return dirty;
 	}
@@ -162,7 +168,7 @@ public final class AudioFilterEngine {
 		SOUNDS.clear();
 	}
 
-	private static int relisten(AudioFilterFiles.Loaded files, SourceFilter filter) {
+	private static int relisten(AudioFilterLoader.Loaded files, SourceFilter filter) {
 		int ticks = 0;
 		for (int slot = 0; slot < files.slots(); slot++) {
 			final int next = LISTENER.winner(slot, filter.category, filter.sound);
@@ -183,7 +189,7 @@ public final class AudioFilterEngine {
 	}
 
 	private static int retest(
-		AudioFilterFiles.Loaded files,
+		AudioFilterLoader.Loaded files,
 		SourceFilter filter,
 		Level level,
 		@Nullable Vec3 listener,
@@ -201,7 +207,7 @@ public final class AudioFilterEngine {
 	}
 
 	private static int follow(
-		AudioFilterFiles.Loaded files,
+		AudioFilterLoader.Loaded files,
 		SourceFilter filter,
 		Level level,
 		@Nullable Entity emitter,
@@ -235,7 +241,7 @@ public final class AudioFilterEngine {
 		return settle(files, filter, filter.fromViewer || close(instance, listener), measured, inFluid);
 	}
 
-	private static int settle(AudioFilterFiles.Loaded files, SourceFilter filter, boolean near, int[] winners, boolean inFluid) {
+	private static int settle(AudioFilterLoader.Loaded files, SourceFilter filter, boolean near, int[] winners, boolean inFluid) {
 		final int slots = files.slots();
 		if (near == filter.near && Arrays.equals(winners, 0, slots, filter.source, 0, slots)) {
 			filter.inFluid = inFluid;
@@ -261,11 +267,11 @@ public final class AudioFilterEngine {
 		return ticks;
 	}
 
-	private static void measure(AudioFilterFiles.Loaded files, SourceFilter filter, int[] out) {
+	private static void measure(AudioFilterLoader.Loaded files, SourceFilter filter, int[] out) {
 		for (int slot = 0; slot < files.slots(); slot++) {
 			out[slot] = -1;
 			for (int file = files.start(slot); file < files.end(slot); file++) {
-				final AudioFilterFile data = files.file(file);
+				final AudioFilterResource data = files.file(file);
 				if (data.testedAt().atSound() && files.affects(file, filter.category, filter.sound) && data.condition().test(POINT)) {
 					out[slot] = file;
 					break;
@@ -274,7 +280,7 @@ public final class AudioFilterEngine {
 		}
 	}
 
-	private static int start(AudioFilterFiles.Loaded files, SourceFilter filter, float[] out) {
+	private static int start(AudioFilterLoader.Loaded files, SourceFilter filter, float[] out) {
 		Arrays.fill(out, 1F);
 		int ticks = 0;
 		for (int slot = 0; slot < files.slots(); slot++) {
@@ -307,7 +313,7 @@ public final class AudioFilterEngine {
 		return ticks;
 	}
 
-	private static void target(AudioFilterFiles.Loaded files, SourceFilter filter, float[] out) {
+	private static void target(AudioFilterLoader.Loaded files, SourceFilter filter, float[] out) {
 		Arrays.fill(out, 1F);
 		for (int slot = 0; slot < files.slots(); slot++) {
 			final int heard = filter.listener[slot];

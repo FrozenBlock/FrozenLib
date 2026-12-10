@@ -44,8 +44,7 @@ public final class FilterUploader {
 	private static int filterGain;
 	private static int filterGainLf;
 	private static int filterGainHf;
-	@Nullable
-	private static String filteringMod;
+	@Nullable private static String filteringMod;
 	private static boolean checkedMods;
 	private static boolean reportedError;
 
@@ -56,6 +55,7 @@ public final class FilterUploader {
 	public static void start(long device) {
 		filter = 0;
 		if (filteringMod() != null) return;
+
 		final ALCapabilities capabilities = AL.getCapabilities();
 		if (!ALC10.alcIsExtensionPresent(device, "ALC_EXT_EFX")
 			|| capabilities.alGenFilters == 0L
@@ -63,9 +63,10 @@ public final class FilterUploader {
 			|| capabilities.alFilteri == 0L
 			|| capabilities.alFilterf == 0L
 		) {
-			FrozenLibConstants.LOGGER.info("Audio filters are off: this sound device has no OpenAL effects extension");
+			FrozenLibConstants.LOGGER.info("Audio filters are disabled: this sound device has no OpenAL effects extension");
 			return;
 		}
+
 		available = true;
 	}
 
@@ -79,17 +80,17 @@ public final class FilterUploader {
 		}
 	}
 
-	@Nullable
-	private static String filteringMod() {
+	private static @Nullable String filteringMod() {
 		if (!checkedMods) {
 			checkedMods = true;
 			for (String mod : FILTERING_MODS) {
 				if (!ModLoader.isModLoaded(mod)) continue;
 				filteringMod = mod;
-				FrozenLibConstants.LOGGER.info("Audio filters are off: {} filters sounds itself", mod);
+				FrozenLibConstants.LOGGER.info("Audio filters are disabled: mod {} filters sounds itself", mod);
 				break;
 			}
 		}
+
 		return filteringMod;
 	}
 
@@ -99,6 +100,7 @@ public final class FilterUploader {
 
 	private static void sync(Stream<Channel> channels) {
 		if (!available) return;
+
 		boolean uploaded = false;
 		final Iterator<Channel> iterator = channels.iterator();
 		while (iterator.hasNext()) uploaded |= ((FilteredChannel) iterator.next()).frozenLib$sync();
@@ -110,31 +112,37 @@ public final class FilterUploader {
 			AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, EXTEfx.AL_FILTER_NULL);
 			return;
 		}
+
 		int id = filter;
 		if (id == 0) {
 			id = EXTEfx.alGenFilters();
 			if (id == 0) return;
+
 			EXTEfx.alFilteri(id, EXTEfx.AL_FILTER_TYPE, EXTEfx.AL_FILTER_BANDPASS);
 			filterGain = GainFade.STEPS;
 			filterGainLf = GainFade.STEPS;
 			filterGainHf = GainFade.STEPS;
 			filter = id;
 		}
+
 		final int gain = (int) (packed >>> 32 & 0xFFFFL);
-		final int gainLf = (int) (packed >>> 16 & 0xFFFFL);
-		final int gainHf = (int) (packed & 0xFFFFL);
 		if (gain != filterGain) {
 			EXTEfx.alFilterf(id, EXTEfx.AL_BANDPASS_GAIN, GainFade.unpack(packed, 32));
 			filterGain = gain;
 		}
+
+		final int gainLf = (int) (packed >>> 16 & 0xFFFFL);
 		if (gainLf != filterGainLf) {
 			EXTEfx.alFilterf(id, EXTEfx.AL_BANDPASS_GAINLF, GainFade.unpack(packed, 16));
 			filterGainLf = gainLf;
 		}
+
+		final int gainHf = (int) (packed & 0xFFFFL);
 		if (gainHf != filterGainHf) {
 			EXTEfx.alFilterf(id, EXTEfx.AL_BANDPASS_GAINHF, GainFade.unpack(packed, 0));
 			filterGainHf = gainHf;
 		}
+
 		AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, id);
 	}
 

@@ -47,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockShapeLoader {
-	public static final FileToIdConverter DATA_FILES = FileToIdConverter.json("frozenlib/block_shape");
+	public static final FileToIdConverter BLOCK_SHAPE_LISTER = FileToIdConverter.json("frozenlib/block_shape");
 	private static volatile List<BlockShapeData.RawFile> server = List.of();
 	private static volatile List<BlockShapeData.RawFile> built = List.of();
 	@Nullable
@@ -132,7 +132,7 @@ public final class BlockShapeLoader {
 	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.RawFile>> {
 		@Override
 		protected List<BlockShapeData.RawFile> prepare(ResourceManager manager, ProfilerFiller profiler) {
-			return read(manager, DATA_FILES);
+			return read(manager, BLOCK_SHAPE_LISTER);
 		}
 
 		@Override

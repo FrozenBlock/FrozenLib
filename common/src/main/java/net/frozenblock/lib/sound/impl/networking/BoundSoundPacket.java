@@ -21,7 +21,6 @@ import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.sound.api.bound.BoundSoundSettings;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -53,13 +52,7 @@ public record BoundSoundPacket(
 			buf.readFloat(),
 			buf.readFloat(),
 			buf.readLong(),
-			new BoundSoundSettings(
-				buf.readBoolean(),
-				buf.readVarInt(),
-				buf.readEnum(BoundSoundSettings.LateJoin.class),
-				buf.readIdentifier(),
-				ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.decode(buf)
-			),
+			BoundSoundSettings.STREAM_CODEC.decode(buf),
 			buf.readVarLong()
 		);
 	}
@@ -72,11 +65,7 @@ public record BoundSoundPacket(
 		buf.writeFloat(this.volume);
 		buf.writeFloat(this.pitch);
 		buf.writeLong(this.seed);
-		buf.writeBoolean(this.settings.looping());
-		buf.writeVarInt(this.settings.lengthTicks());
-		buf.writeEnum(this.settings.lateJoin());
-		buf.writeIdentifier(this.settings.keepWhile());
-		ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.encode(buf, this.settings.nowPlaying());
+		BoundSoundSettings.STREAM_CODEC.encode(buf, this.settings);
 		buf.writeVarLong(this.elapsedTicks);
 	}
 

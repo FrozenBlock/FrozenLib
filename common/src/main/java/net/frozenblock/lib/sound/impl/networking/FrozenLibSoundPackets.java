@@ -25,9 +25,7 @@ import net.minecraft.sounds.SoundEvent;
 
 @UtilityClass
 public final class FrozenLibSoundPackets {
-
 	public static void createAndSendLocalPlayerSound(ServerPlayer player, Holder<SoundEvent> sound, float volume, float pitch) {
 		NetworkingHelper.sendToPlayer(player, new LocalPlayerSoundPacket(sound, volume, pitch));
 	}
-
 }

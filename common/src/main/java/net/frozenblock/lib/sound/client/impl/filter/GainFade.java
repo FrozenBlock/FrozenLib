@@ -52,11 +52,13 @@ public final class GainFade {
 			this.clearing = false;
 			return;
 		}
+
 		final int length = Math.max(ticks, 1);
 		for (int i = 0; i < 3; i++) {
 			this.destination[i] = this.clearing ? Math.max(this.current[i], NEAR_NEUTRAL) : target[i];
 			this.step[i] = Math.min(Math.abs(this.destination[i] - this.current[i]) / length, CAPS[i]);
 		}
+
 		if (!this.clearing) this.filtered = true;
 	}
 
@@ -65,10 +67,13 @@ public final class GainFade {
 		for (int i = 0; i < 3; i++) {
 			final float distance = this.destination[i] - this.current[i];
 			if (distance == 0F) continue;
+
 			this.current[i] = Math.abs(distance) <= this.step[i] + 1.0E-6F ? this.destination[i] : this.current[i] + Math.copySign(this.step[i], distance);
 			moved = true;
 		}
+
 		if (moved || !this.clearing) return moved;
+
 		this.clearing = false;
 		this.filtered = false;
 		Arrays.fill(this.current, 1F);

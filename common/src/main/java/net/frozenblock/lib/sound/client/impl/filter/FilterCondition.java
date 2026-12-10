@@ -156,7 +156,7 @@ public sealed interface FilterCondition {
 
 		@Override
 		public boolean test(FilterPoint point) {
-			final BlockState state = point.block();
+			final BlockState state = point.blockState();
 			return this.block.map(tag -> state.is(tag), block -> state.is(block));
 		}
 

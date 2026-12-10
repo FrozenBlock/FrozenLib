@@ -51,8 +51,7 @@ public final class FilterPoint {
 	private static final int SKY_LIGHT = 32;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private final BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
-	@Nullable
-	private Level level;
+	@Nullable private Level level;
 	private double x;
 	private double y;
 	private double z;
@@ -62,10 +61,8 @@ public final class FilterPoint {
 	private FluidState fluid = NO_FLUID;
 	@Nullable
 	private ResourceKey<WaterLikeType> waterLike;
-	@Nullable
-	private BlockState block;
-	@Nullable
-	private Holder<Biome> biome;
+	@Nullable private BlockState blockState;
+	@Nullable private Holder<Biome> biome;
 	private Biome.Precipitation precipitation = Biome.Precipitation.NONE;
 	private int skyLight;
 
@@ -78,6 +75,7 @@ public final class FilterPoint {
 		this.place(level, x, y, z, false, wasInFluid);
 		this.pos.set(x, y, z);
 		if (!raise) return;
+
 		BlockState state = level.getBlockState(this.pos);
 		if (closed(state)) {
 			for (Direction side : OPEN_SIDES) {
@@ -91,7 +89,7 @@ public final class FilterPoint {
 				break;
 			}
 		}
-		this.block = state;
+		this.blockState = state;
 		this.sampled = BLOCK;
 	}
 
@@ -139,24 +137,23 @@ public final class FilterPoint {
 		return (this.sampled & FLUID) != 0 ? !this.fluid.isEmpty() : this.wasInFluid;
 	}
 
-	@Nullable
-	public ResourceKey<WaterLikeType> waterLike() {
+	public @Nullable ResourceKey<WaterLikeType> waterLike() {
 		if ((this.sampled & WATER_LIKE) == 0) {
 			this.sampled |= WATER_LIKE;
 			this.waterLike = !this.fluid().isEmpty()
-				&& EmbeddedBlocksImpl.waterLikeState(this.level, this.pos, this.block()).getBlock() instanceof WaterLikeBlock waterLikeBlock
+				&& EmbeddedBlocksImpl.waterLikeState(this.level, this.pos, this.blockState()).getBlock() instanceof WaterLikeBlock waterLikeBlock
 				? waterLikeBlock.myWaterLikeType()
 				: null;
 		}
 		return this.waterLike;
 	}
 
-	public BlockState block() {
+	public BlockState blockState() {
 		if ((this.sampled & BLOCK) == 0) {
 			this.sampled |= BLOCK;
-			this.block = this.level.getBlockState(this.pos);
+			this.blockState = this.level.getBlockState(this.pos);
 		}
-		return this.block;
+		return this.blockState;
 	}
 
 	public Holder<Biome> biome() {

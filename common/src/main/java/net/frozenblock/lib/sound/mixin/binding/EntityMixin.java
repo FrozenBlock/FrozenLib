@@ -38,7 +38,7 @@ public abstract class EntityMixin {
 			target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"
 		)
 	)
-	private void frozenLib$emitSound(
+	private void frozenLib$playAndBindSound(
 		Level level,
 		@Nullable Entity except,
 		double x,
@@ -51,6 +51,7 @@ public abstract class EntityMixin {
 		Operation<Void> original
 	) {
 		final boolean entered = SoundBinding.enter(level, Entity.class.cast(this), null);
+
 		try {
 			original.call(level, except, x, y, z, sound, source, volume, pitch);
 		} finally {

@@ -48,8 +48,8 @@ import org.jetbrains.annotations.ApiStatus;
 @ClientOnly
 @ApiStatus.Internal
 @UtilityClass
-public final class AudioFilterFiles {
-	public static final FileToIdConverter FILES = FileToIdConverter.json("frozenlib/audio_filter");
+public final class AudioFilterLoader {
+	public static final FileToIdConverter AUDIO_FILTER_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/audio_filter");
 	private static volatile Loaded loaded = Loaded.EMPTY;
 
 	public static void init() {
@@ -65,20 +65,25 @@ public final class AudioFilterFiles {
 
 	public static List<Entry> read(ResourceManager manager) {
 		final List<Entry> found = new ArrayList<>();
-		for (Map.Entry<Identifier, Resource> file : FILES.listMatchingResources(manager).entrySet()) {
-			final Identifier id = FILES.fileToId(file.getKey());
-			try (Reader reader = file.getValue().openAsReader()) {
-				AudioFilterFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+		for (Map.Entry<Identifier, Resource> resource : AUDIO_FILTER_LISTER.listMatchingResources(manager).entrySet()) {
+			final Identifier id = AUDIO_FILTER_LISTER.fileToId(resource.getKey());
+			try (Reader reader = resource.getValue().openAsReader()) {
+				AudioFilterResource.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
 					.ifSuccess(data -> found.add(new Entry(id, data)))
-					.ifError(error -> FrozenLibConstants.LOGGER.error("Could not read audio filter {} from {}: {}", id, file.getValue().sourcePackId(), error.message()));
+					.ifError(error -> FrozenLibConstants.LOGGER.error(
+						"Could not read audio filter {} from {}: {}",
+						id,
+						resource.getValue().sourcePackId(),
+						error.message())
+					);
 			} catch (Exception exception) {
-				FrozenLibConstants.LOGGER.error("Could not read audio filter {} from {}", id, file.getValue().sourcePackId(), exception);
+				FrozenLibConstants.LOGGER.error("Could not read audio filter {} from {}", id, resource.getValue().sourcePackId(), exception);
 			}
 		}
 		return found;
 	}
 
-	public record Entry(Identifier id, AudioFilterFile file) {}
+	public record Entry(Identifier id, AudioFilterResource file) {}
 
 	public static final class Loaded {
 		private static final Comparator<Entry> ORDER = Comparator.<Entry, String>comparing(entry -> entry.file().slot())
@@ -102,7 +107,7 @@ public final class AudioFilterFiles {
 			int categories = 0;
 			int soundKinds = 0;
 			for (int i = 0; i < entries.size(); i++) {
-				final AudioFilterFile file = entries.get(i).file();
+				final AudioFilterResource file = entries.get(i).file();
 				if (slots.isEmpty() || !slots.getLast().equals(file.slot())) {
 					slots.add(file.slot());
 					starts.add(i);
@@ -158,7 +163,7 @@ public final class AudioFilterFiles {
 			return this.entries.get(file).id();
 		}
 
-		public AudioFilterFile file(int file) {
+		public AudioFilterResource file(int file) {
 			return this.entries.get(file).file();
 		}
 

@@ -38,7 +38,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockOutlineLoader {
-	public static final FileToIdConverter OUTLINE_FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/block_outline");
+	public static final FileToIdConverter BLOCK_OUTLINE_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/block_outline");
 	private static volatile List<BlockShapeData.RawFile> files = List.of();
 
 	public static void init() {
@@ -54,7 +54,7 @@ public final class BlockOutlineLoader {
 	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.RawFile>> {
 		@Override
 		protected List<BlockShapeData.RawFile> prepare(ResourceManager manager, ProfilerFiller profiler) {
-			return BlockShapeLoader.read(manager, OUTLINE_FILES);
+			return BlockShapeLoader.read(manager, BLOCK_OUTLINE_LISTER);
 		}
 
 		@Override

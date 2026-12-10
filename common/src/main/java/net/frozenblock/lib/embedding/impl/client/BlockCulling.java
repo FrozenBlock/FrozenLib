@@ -50,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockCulling {
-	private static final FileToIdConverter FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/culling");
+	private static final FileToIdConverter CULLING_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/culling");
 	private static final Codec<Merge> MERGE = Codec.STRING.comapFlatMap(Merge::parse, merge -> merge.name().toLowerCase(Locale.ROOT));
 	private static final Codec<Edges> EDGES = Codec.STRING.comapFlatMap(Edges::parse, edges -> edges.name().toLowerCase(Locale.ROOT));
 	private static final Codec<Rule> RULE = RecordCodecBuilder.<Rule>create(instance -> instance.group(
@@ -166,8 +166,8 @@ public final class BlockCulling {
 		@Override
 		protected List<Rule> prepare(ResourceManager manager, ProfilerFiller profiler) {
 			final List<Rule> found = new ArrayList<>();
-			for (Map.Entry<Identifier, List<Resource>> file : FILES.listMatchingResourceStacks(manager).entrySet()) {
-				final Identifier id = FILES.fileToId(file.getKey());
+			for (Map.Entry<Identifier, List<Resource>> file : CULLING_LISTER.listMatchingResourceStacks(manager).entrySet()) {
+				final Identifier id = CULLING_LISTER.fileToId(file.getKey());
 				for (Resource resource : file.getValue()) {
 					try (Reader reader = resource.openAsReader()) {
 						final JsonElement json = JsonParser.parseReader(reader);

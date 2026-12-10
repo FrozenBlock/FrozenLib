@@ -21,6 +21,11 @@ import net.mehvahdjukaar.candlelight.api.ClientOnly;
 
 /**
  * The gains a filter puts on world sounds, each from 0.001 to 1: overall, at 250 Hz, and at 5 kHz.
+ *
+ * Controls the gain of certain frequencies in audio.
+ *
+ * @param gain The overall gain.
+ * @param gainLf The gain at 5kHz
  */
 @ClientOnly
 public record AudioFilter(float gain, float gainLf, float gainHf) {

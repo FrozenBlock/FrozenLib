@@ -50,7 +50,7 @@ import net.frozenblock.lib.screenshake.api.client.ClientScreenShaker;
 import net.frozenblock.lib.sound.client.impl.binding.EmitterMatcher;
 import net.frozenblock.lib.sound.client.impl.binding.SoundBindingFiles;
 import net.frozenblock.lib.sound.client.impl.bound.BoundSoundsClient;
-import net.frozenblock.lib.sound.client.impl.filter.AudioFilterFiles;
+import net.frozenblock.lib.sound.client.impl.filter.AudioFilterLoader;
 import net.frozenblock.lib.wind.WindManager;
 import net.frozenblock.lib.wind.client.ClientWindUtil;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -84,7 +84,7 @@ public final class FrozenLibClient {
 		BlockOverlays.init();
 		BlockCulling.init();
 		BlockOutlineLoader.init();
-		AudioFilterFiles.init();
+		AudioFilterLoader.init();
 		SoundBindingFiles.init();
 		BoundSoundsClient.init();
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.execute(() -> EmbedThreadLocal.bind(Thread.currentThread())));

@@ -66,6 +66,7 @@ public final class BoundSoundServer {
 		long elapsedTicks
 	) {
 		if (!(emitter.level() instanceof ServerLevel level) || emitter.isRemoved()) return;
+
 		final long elapsed = Math.max(elapsedTicks, 0L);
 		if (settings.lengthTicks() > 0 && elapsed >= settings.lengthTicks()) {
 			stop(emitter, key);
@@ -85,15 +86,18 @@ public final class BoundSoundServer {
 
 	public static void stop(Entity emitter, Identifier key) {
 		if (!(emitter.level() instanceof ServerLevel level)) return;
+
 		final BoundSoundHolder holder = (BoundSoundHolder) emitter;
 		final Map<Identifier, Entry> sounds = holder.frozenLib$boundSounds();
 		if (sounds == null || sounds.remove(key) == null) return;
+
 		if (sounds.isEmpty()) holder.frozenLib$setBoundSounds(null);
 		sendToWatchers(level, emitter, new BoundSoundStopPacket(BoundSoundTarget.of(emitter), key));
 	}
 
 	public static boolean isPlaying(Entity emitter, Identifier key) {
 		if (!(emitter.level() instanceof ServerLevel level)) return false;
+
 		final Map<Identifier, Entry> sounds = ((BoundSoundHolder) emitter).frozenLib$boundSounds();
 		final Entry entry = sounds == null ? null : sounds.get(key);
 		return entry != null && !entry.over(entry.elapsed(level, emitter));
@@ -121,6 +125,7 @@ public final class BoundSoundServer {
 				NetworkingHelper.sendToPlayer(player, entry.packet(target, sound.getKey(), elapsed));
 			}
 		}
+
 		if (sounds.isEmpty()) holder.frozenLib$setBoundSounds(null);
 	}
 
@@ -132,6 +137,7 @@ public final class BoundSoundServer {
 
 		final BoundSoundHolder to = (BoundSoundHolder) entity;
 		if (to.frozenLib$boundSounds() != null || !(entity.level() instanceof ServerLevel level)) return;
+
 		final Map<Identifier, Entry> moved = new Object2ObjectArrayMap<>(sounds.size());
 		final int shift = entity.tickCount - original.tickCount;
 		sounds.forEach((key, entry) -> moved.put(key, ownClock(entry.settings()) ? entry.shifted(shift) : entry));
@@ -154,8 +160,7 @@ public final class BoundSoundServer {
 		if (canReceive(player)) NetworkingHelper.sendToPlayer(player, packet);
 	}
 
-	@Nullable
-	private static Set<ServerPlayerConnection> seenBy(ServerLevel level, Entity entity) {
+	private static @Nullable Set<ServerPlayerConnection> seenBy(ServerLevel level, Entity entity) {
 		final EntityTrackerAccessor tracker = ((ChunkMapAccessor) level.getChunkSource().chunkMap).getEntityMap().get(entity.getId());
 		return tracker == null ? null : tracker.getSeenBy();
 	}

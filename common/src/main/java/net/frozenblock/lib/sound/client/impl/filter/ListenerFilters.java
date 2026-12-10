@@ -37,7 +37,7 @@ public final class ListenerFilters {
 	private static final float[] NEUTRAL = {1F, 1F, 1F};
 	private final FilterPoint point = new FilterPoint();
 	private final float[] gains = new float[3];
-	private AudioFilterFiles.Loaded files = AudioFilterFiles.Loaded.EMPTY;
+	private AudioFilterLoader.Loaded files = AudioFilterLoader.Loaded.EMPTY;
 	private int[][] matched = new int[0][];
 	private int[][] effective = new int[0][];
 	private int[] effectiveCount = new int[0];
@@ -50,7 +50,7 @@ public final class ListenerFilters {
 	private volatile AudioFilter current = AudioFilter.NEUTRAL;
 	private volatile Map<String, Identifier> activeIds = Map.of();
 
-	public void sync(AudioFilterFiles.Loaded files) {
+	public void sync(AudioFilterLoader.Loaded files) {
 		if (files.entries() == this.files.entries()) {
 			this.files = files;
 			return;
@@ -76,7 +76,7 @@ public final class ListenerFilters {
 		this.activeIds = Map.of();
 	}
 
-	public void tick(AudioFilterFiles.Loaded files, @Nullable Level level, BlockPos pos, Vec3 position, boolean initialized) {
+	public void tick(AudioFilterLoader.Loaded files, @Nullable Level level, BlockPos pos, Vec3 position, boolean initialized) {
 		this.sync(files);
 		this.ahead = true;
 		if (this.files.isEmpty()) return;
@@ -87,7 +87,7 @@ public final class ListenerFilters {
 			int count = 0;
 			if (sample) {
 				for (int file = this.files.start(slot); file < this.files.end(slot); file++) {
-					final AudioFilterFile data = this.files.file(file);
+					final AudioFilterResource data = this.files.file(file);
 					if (data.testedAt().atListener() && data.condition().test(this.point)) this.matched[slot][count++] = file;
 				}
 			}
@@ -110,7 +110,7 @@ public final class ListenerFilters {
 		this.fade();
 	}
 
-	public void reset(AudioFilterFiles.Loaded files) {
+	public void reset(AudioFilterLoader.Loaded files) {
 		this.sync(files);
 		boolean changed = false;
 		for (int slot = 0; slot < this.files.slots(); slot++) {
@@ -209,7 +209,7 @@ public final class ListenerFilters {
 		return this.activeIds;
 	}
 
-	public static void gains(AudioFilterFiles.Loaded files, int file, float[] out) {
+	public static void gains(AudioFilterLoader.Loaded files, int file, float[] out) {
 		if (file < 0) {
 			Arrays.fill(out, 1F);
 			return;
@@ -220,7 +220,7 @@ public final class ListenerFilters {
 		out[2] = gains.gainHf();
 	}
 
-	public static int fadeTicks(AudioFilterFiles.Loaded files, int previous, int next) {
+	public static int fadeTicks(AudioFilterLoader.Loaded files, int previous, int next) {
 		if (next >= 0) return Math.max(files.file(next).fadeIn(), 1);
 		return previous >= 0 ? Math.max(files.file(previous).fadeOut(), 1) : 1;
 	}
