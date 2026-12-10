@@ -21,6 +21,7 @@ import lombok.experimental.UtilityClass;
 import net.fabricmc.frozenblock.datafixer.impl.ServerFreezer;
 import net.frozenblock.lib.advancement.impl.predicates.entity.FrozenLibEntitySubPredicateTypes;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
+import net.frozenblock.lib.block.api.registry.OxidizableBlocksRegistry;
 import net.frozenblock.lib.block.api.sound.BlockSoundSetOverrides;
 import net.frozenblock.lib.block.impl.fire.FireData;
 import net.frozenblock.lib.block.impl.piston.PistonPushUtil;
@@ -105,6 +106,7 @@ public final class FrozenLibMain {
 		StructureStatus.init();
 		SoundPredicateTypes.init();
 		MovingSoundTypes.init();
+		OxidizableBlocksRegistry.init();
 		FrozenLibParticleTypes.init();
 		FrozenLibEnvironmentAttributes.init();
 		FrozenLibRuleBlockEntityModifiers.init();
