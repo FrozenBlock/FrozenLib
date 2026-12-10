@@ -50,8 +50,7 @@ public final class SeekingStreams {
 		return CompletableFuture.supplyAsync(() -> stream(resources, path, looping, seekTicks), Util.nonCriticalIoPool());
 	}
 
-	@Nullable
-	public static Sound streamed(@Nullable Sound sound, long seekTicks) {
+	public static @Nullable Sound streamed(@Nullable Sound sound, long seekTicks) {
 		if (seekTicks <= 0L || sound == null || sound.shouldStream()) {
 			return sound;
 		}

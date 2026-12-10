@@ -78,7 +78,7 @@ public final class ClientSoundBinding {
 		if (packet && instance.getX() == packetX && instance.getY() == packetY && instance.getZ() == packetZ) {
 			return EmitterMatcher.bind(minecraft.level, instance, sound, volume, pitch, seed, tickingSounds());
 		}
-		final BindingRules rules = serverBindsSounds() ? BindingRules.TAGS : SoundBindingFiles.rules();
+		final BindingRules rules = serverBindsSounds() ? BindingRules.TAGS : SoundBindingLoader.rules();
 		return bind(instance, sound, volume, pitch, seed, depth == 0 ? null : emitters[depth - 1], minecraft.player, tickingSounds(), rules);
 	}
 

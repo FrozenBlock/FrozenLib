@@ -37,10 +37,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @ClientOnly
 @Mixin(Camera.class)
 public class CameraMixin {
-
 	@Shadow
-	@Nullable
-	private Level level;
+	@Nullable private Level level;
 	@Shadow
 	private Vec3 position;
 	@Shadow

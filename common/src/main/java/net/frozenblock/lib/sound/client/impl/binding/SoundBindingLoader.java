@@ -40,7 +40,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.sounds.SoundEvent;
@@ -55,14 +54,14 @@ import org.jetbrains.annotations.Nullable;
 @ClientOnly
 @ApiStatus.Internal
 @UtilityClass
-public final class SoundBindingFiles {
+public final class SoundBindingLoader {
 	public static final FileToIdConverter SOUND_BINDING_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/sound_binding");
 	private static final TagEntry.Lookup<EntityType<?>> ENTITY_TYPES = lookup(
 		BuiltInRegistries.ENTITY_TYPE,
 		id -> BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null),
 		Holder::value
 	);
-	private static final TagEntry.Lookup<Identifier> SOUNDS = lookup(BuiltInRegistries.SOUND_EVENT, id -> id, sound -> sound.value().location());
+	private static final TagEntry.Lookup<Identifier> SOUND_LOOKUP = lookup(BuiltInRegistries.SOUND_EVENT, id -> id, sound -> sound.value().location());
 	private static volatile List<Entry> entries = List.of();
 	private static volatile Rules rules = Rules.NONE;
 
@@ -79,11 +78,11 @@ public final class SoundBindingFiles {
 
 	public static List<Entry> read(ResourceManager manager) {
 		final List<Entry> found = new ArrayList<>();
-		for (Map.Entry<Identifier, Resource> file : SOUND_BINDING_LISTER.listMatchingResources(manager).entrySet()) {
-			final Identifier id = SOUND_BINDING_LISTER.fileToId(file.getKey());
-			final String pack = file.getValue().sourcePackId();
-			try (Reader reader = file.getValue().openAsReader()) {
-				File.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+		for (Map.Entry<Identifier, net.minecraft.server.packs.resources.Resource> resource : SOUND_BINDING_LISTER.listMatchingResources(manager).entrySet()) {
+			final Identifier id = SOUND_BINDING_LISTER.fileToId(resource.getKey());
+			final String pack = resource.getValue().sourcePackId();
+			try (Reader reader = resource.getValue().openAsReader()) {
+				Resource.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
 					.ifSuccess(data -> found.add(new Entry(id, pack, data)))
 					.ifError(error -> FrozenLibConstants.LOGGER.error("Could not read sound binding {} from {}: {}", id, pack, error.message()));
 			} catch (Exception exception) {
@@ -97,10 +96,10 @@ public final class SoundBindingFiles {
 		final Set<EntityType<?>> entities = new HashSet<>();
 		final Set<Identifier> unboundSounds = new HashSet<>();
 		for (Entry file : files) {
-			for (TagEntry entry : file.file().entities()) {
+			for (TagEntry entry : file.resource().entities()) {
 				if (!entry.build(ENTITY_TYPES, entities::add)) problems.add(file.id() + " (" + file.pack() + "): unknown entity type " + entry);
 			}
-			for (TagEntry entry : file.file().unboundSounds()) entry.build(SOUNDS, unboundSounds::add);
+			for (TagEntry entry : file.resource().unboundSounds()) entry.build(SOUND_LOOKUP, unboundSounds::add);
 		}
 		return new Rules(Set.copyOf(entities), Set.copyOf(unboundSounds));
 	}
@@ -108,8 +107,7 @@ public final class SoundBindingFiles {
 	private static <T, R> TagEntry.Lookup<R> lookup(Registry<T> registry, Function<Identifier, R> element, Function<Holder<T>, R> member) {
 		return new TagEntry.Lookup<>() {
 			@Override
-			@Nullable
-			public R element(Identifier id, boolean required) {
+			public @Nullable R element(Identifier id, boolean required) {
 				return element.apply(id);
 			}
 
@@ -120,14 +118,14 @@ public final class SoundBindingFiles {
 		};
 	}
 
-	public record File(List<TagEntry> entities, List<TagEntry> unboundSounds) {
-		public static final Codec<File> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			TagEntry.CODEC.listOf().optionalFieldOf("entities", List.of()).forGetter(File::entities),
-			TagEntry.CODEC.listOf().optionalFieldOf("unbound_sounds", List.of()).forGetter(File::unboundSounds)
-		).apply(instance, File::new));
+	public record Resource(List<TagEntry> entities, List<TagEntry> unboundSounds) {
+		public static final Codec<Resource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			TagEntry.CODEC.listOf().optionalFieldOf("entities", List.of()).forGetter(Resource::entities),
+			TagEntry.CODEC.listOf().optionalFieldOf("unbound_sounds", List.of()).forGetter(Resource::unboundSounds)
+		).apply(instance, Resource::new));
 	}
 
-	public record Entry(Identifier id, String pack, File file) {}
+	public record Entry(Identifier id, String pack, Resource resource) {}
 
 	public record Rules(Set<EntityType<?>> entities, Set<Identifier> unboundSounds) implements BindingRules {
 		public static final Rules NONE = new Rules(Set.of(), Set.of());

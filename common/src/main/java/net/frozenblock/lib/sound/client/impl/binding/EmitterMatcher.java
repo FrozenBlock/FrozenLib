@@ -67,7 +67,7 @@ public final class EmitterMatcher {
 	public static void tick(Minecraft minecraft) {
 		final LocalPlayer player = minecraft.player;
 		final Entity root = player == null ? null : player.getRootVehicle();
-		if (root == null || !root.isLocalInstanceAuthoritative() || !SoundBindingFiles.rules().binds() || ClientSoundBinding.serverBindsSounds()) {
+		if (root == null || !root.isLocalInstanceAuthoritative() || !SoundBindingLoader.rules().binds() || ClientSoundBinding.serverBindsSounds()) {
 			reset();
 		} else {
 			final PlayerInfo info = player.connection.getPlayerInfo(player.getUUID());
@@ -96,14 +96,14 @@ public final class EmitterMatcher {
 	}
 
 	static SoundInstance bind(@Nullable ClientLevel level, SoundInstance instance, SoundEvent sound, float volume, float pitch, long seed, int tickingSounds) {
-		final SoundBindingFiles.Rules rules = SoundBindingFiles.rules();
+		final SoundBindingLoader.Rules rules = SoundBindingLoader.rules();
 		if (level == null || !matches(instance, sound, rules, tickingSounds) || ClientSoundBinding.serverBindsSounds()) return instance;
 		final SoundSource source = instance.getSource();
 		final AABB area = AABB.ofSize(new Vec3(instance.getX(), instance.getY(), instance.getZ()), SEARCH, SEARCH, SEARCH);
 		return bind(instance, sound, volume, pitch, seed, rules, level.getEntities((Entity) null, area, entity -> entity.getSoundSource() == source));
 	}
 
-	static boolean matches(SoundInstance instance, SoundEvent sound, SoundBindingFiles.Rules rules, int tickingSounds) {
+	static boolean matches(SoundInstance instance, SoundEvent sound, SoundBindingLoader.Rules rules, int tickingSounds) {
 		return rules.binds() && SOURCES.contains(instance.getSource()) && tickingSounds < ClientSoundBinding.TICKING_SOUND_CAP && !rules.unbound(sound);
 	}
 

@@ -164,6 +164,7 @@ public final class BoundSoundsClient {
 		if (ENTRIES.isEmpty()) return;
 
 		if (restarting) restart(minecraft);
+
 		final boolean periodic = ticks % SWAP_INTERVAL == 0L;
 		if (waiting > 0 || periodic) balance(minecraft, periodic);
 	}
@@ -179,6 +180,7 @@ public final class BoundSoundsClient {
 			waiting++;
 			return;
 		}
+
 		start(minecraft, entry);
 	}
 
@@ -228,6 +230,7 @@ public final class BoundSoundsClient {
 		int playing = 0;
 		for (Entry entry : ENTRIES) {
 			if (!entry.song) continue;
+
 			if (entry.waiting && entry.over()) {
 				entry.waiting = false;
 				waiting--;

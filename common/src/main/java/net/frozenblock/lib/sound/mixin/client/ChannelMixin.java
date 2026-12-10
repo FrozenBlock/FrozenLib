@@ -34,13 +34,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @ClientOnly
 @Mixin(Channel.class)
 public class ChannelMixin implements FilteredChannel {
-
 	@Shadow
 	@Final
 	private int source;
+
 	@Unique
-	@Nullable
-	private SourceFilter frozenLib$filter;
+	@Nullable private SourceFilter frozenLib$filter;
 	@Unique
 	private long frozenLib$uploaded;
 
@@ -60,8 +59,10 @@ public class ChannelMixin implements FilteredChannel {
 	public boolean frozenLib$sync() {
 		final SourceFilter filter = this.frozenLib$filter;
 		if (filter == null) return false;
+
 		final long wanted = filter.published();
 		if (wanted == this.frozenLib$uploaded) return false;
+
 		this.frozenLib$uploaded = wanted;
 		FilterUploader.upload(this.source, wanted);
 		return true;

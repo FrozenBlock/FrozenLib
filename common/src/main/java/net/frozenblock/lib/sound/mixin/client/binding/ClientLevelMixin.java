@@ -49,7 +49,7 @@ public abstract class ClientLevelMixin {
 		)
 	)
 	private EntityBoundSoundInstance frozenLib$playOutWhenRemoved(
-		SoundEvent sound,
+		SoundEvent event,
 		SoundSource source,
 		float volume,
 		float pitch,
@@ -57,7 +57,7 @@ public abstract class ClientLevelMixin {
 		long seed,
 		Operation<EntityBoundSoundInstance> original
 	) {
-		return new EmitterSoundInstance(sound, source, volume, pitch, entity, seed);
+		return new EmitterSoundInstance(event, source, volume, pitch, entity, seed);
 	}
 
 	@ModifyArg(

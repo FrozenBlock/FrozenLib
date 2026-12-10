@@ -39,6 +39,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class SoundEngineMixin {
 
 	@WrapOperation(
+		// FIXME: no method named this..?
 		method = {"play", "playWithoutEvent"},
 		at = @At(
 			value = "INVOKE",
@@ -47,12 +48,12 @@ public class SoundEngineMixin {
 	)
 	private void frozenLib$bindAudioFilter(
 		ChannelAccess.ChannelHandle handle,
-		Consumer<Channel> setup,
+		Consumer<Channel> action,
 		Operation<Void> original,
 		@Local(argsOnly = true) SoundInstance instance
 	) {
 		final SourceFilter filter = AudioFilterEngine.play(instance, handle);
-		original.call(handle, filter == null ? setup : setup.andThen(channel -> ((FilteredChannel) channel).frozenLib$bind(filter)));
+		original.call(handle, filter == null ? action : action.andThen(channel -> ((FilteredChannel) channel).frozenLib$bind(filter)));
 	}
 
 	@Inject(method = "tickInGameSound", at = @At("TAIL"))

@@ -48,7 +48,7 @@ import net.frozenblock.lib.renderer.pipeline.variant.FrozenLibEntityRenderPipeli
 import net.frozenblock.lib.resource.client.api.pack.ModResourcePackApi;
 import net.frozenblock.lib.screenshake.api.client.ClientScreenShaker;
 import net.frozenblock.lib.sound.client.impl.binding.EmitterMatcher;
-import net.frozenblock.lib.sound.client.impl.binding.SoundBindingFiles;
+import net.frozenblock.lib.sound.client.impl.binding.SoundBindingLoader;
 import net.frozenblock.lib.sound.client.impl.bound.BoundSoundsClient;
 import net.frozenblock.lib.sound.client.impl.filter.AudioFilterLoader;
 import net.frozenblock.lib.wind.WindManager;
@@ -85,7 +85,7 @@ public final class FrozenLibClient {
 		BlockCulling.init();
 		BlockOutlineLoader.init();
 		AudioFilterLoader.init();
-		SoundBindingFiles.init();
+		SoundBindingLoader.init();
 		BoundSoundsClient.init();
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.execute(() -> EmbedThreadLocal.bind(Thread.currentThread())));
 		ClientTickEvents.START_CLIENT_TICK.register(client -> EmbedViews.closeLeaked());

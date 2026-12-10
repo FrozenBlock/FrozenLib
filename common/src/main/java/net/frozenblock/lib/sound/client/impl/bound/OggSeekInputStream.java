@@ -21,8 +21,8 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
-import net.minecraft.SharedConstants;
 import org.jetbrains.annotations.ApiStatus;
+import net.minecraft.SharedConstants;
 
 @ClientOnly
 @ApiStatus.Internal
@@ -75,6 +75,7 @@ final class OggSeekInputStream extends InputStream {
 	public int read(byte[] buffer, int offset, int count) throws IOException {
 		if (count <= 0) return 0;
 		if (this.position >= this.length && !this.nextPage()) return -1;
+
 		final int read = Math.min(count, this.length - this.position);
 		System.arraycopy(this.page, this.position, buffer, offset, read);
 		this.position += read;
@@ -89,14 +90,22 @@ final class OggSeekInputStream extends InputStream {
 	private boolean nextPage() throws IOException {
 		while (true) {
 			if (!this.readFully(this.header, HEADER_SIZE)) return false;
-			if (this.header[0] != 'O' || this.header[1] != 'g' || this.header[2] != 'g' || this.header[3] != 'S') throw new IOException("Lost Ogg page sync");
+
+			if (this.header[0] != 'O'
+				|| this.header[1] != 'g'
+				|| this.header[2] != 'g'
+				|| this.header[3] != 'S'
+			) throw new IOException("Lost Ogg page sync");
+
 			final int segments = this.header[26] & 0xFF;
 			if (!this.readFully(this.lacing, segments)) return false;
+
 			int body = 0;
 			for (int i = 0; i < segments; i++) body += this.lacing[i] & 0xFF;
 
 			if (this.headerPackets < HEADER_PACKETS) {
 				if (!this.readPage(segments, body)) return false;
+
 				if (this.headerPackets == 0) this.readIdentification(segments, body);
 				for (int i = 0; i < segments; i++) {
 					if ((this.lacing[i] & 0xFF) < 255) this.headerPackets++;
@@ -110,16 +119,19 @@ final class OggSeekInputStream extends InputStream {
 			if (this.seeking) {
 				if (granule == -1L || granule < this.target - OVERLAP - LEAD) {
 					if (!this.skipBody(body)) return false;
+
 					if (granule != -1L) this.previousGranule = granule;
 					this.skipped = true;
 					continue;
 				}
+
 				this.seeking = false;
 				first = this.skipped;
 				this.drop = this.skipped ? Math.max(OVERLAP, this.target - this.previousGranule - LEAD) : this.target;
 			}
 
 			if (!this.readPage(segments, body)) return false;
+
 			if (first && (this.header[5] & 1) != 0) this.trim(segments);
 			this.renumber();
 			return true;
@@ -128,13 +140,21 @@ final class OggSeekInputStream extends InputStream {
 
 	private void readIdentification(int segments, int body) throws IOException {
 		final int start = HEADER_SIZE + segments;
-		if (body < 16 || this.page[start] != 1 || this.page[start + 1] != 'v' || this.page[start + 2] != 'o' || this.page[start + 3] != 'r'
-			|| this.page[start + 4] != 'b' || this.page[start + 5] != 'i' || this.page[start + 6] != 's'
+		if (body < 16
+			|| this.page[start] != 1
+			|| this.page[start + 1] != 'v'
+			|| this.page[start + 2] != 'o'
+			|| this.page[start + 3] != 'r'
+			|| this.page[start + 4] != 'b'
+			|| this.page[start + 5] != 'i'
+			|| this.page[start + 6] != 's'
 		) {
 			throw new IOException("Not a Vorbis stream");
 		}
+
 		final long rate = (this.page[start + 12] & 0xFFL) | (this.page[start + 13] & 0xFFL) << 8 | (this.page[start + 14] & 0xFFL) << 16 | (this.page[start + 15] & 0xFFL) << 24;
 		if (rate <= 0L) throw new IOException("Invalid Vorbis sample rate");
+
 		this.target = this.seekTicks * rate / SharedConstants.TICKS_PER_SECOND;
 		this.seeking = this.target >= OVERLAP + LEAD;
 		if (!this.seeking) this.drop = this.target;
@@ -160,6 +180,7 @@ final class OggSeekInputStream extends InputStream {
 			dropped++;
 			if (value < 255) break;
 		}
+
 		final int kept = segments - dropped;
 		System.arraycopy(this.page, HEADER_SIZE + dropped, this.page, HEADER_SIZE, kept);
 		System.arraycopy(this.page, HEADER_SIZE + segments + bytes, this.page, HEADER_SIZE + kept, this.length - HEADER_SIZE - segments - bytes);
@@ -204,6 +225,7 @@ final class OggSeekInputStream extends InputStream {
 		while (count > 0) {
 			final int read = this.in.read(buffer, offset, count);
 			if (read < 0) return false;
+
 			offset += read;
 			count -= read;
 		}

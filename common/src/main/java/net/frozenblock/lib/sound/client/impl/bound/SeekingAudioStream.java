@@ -34,8 +34,7 @@ final class SeekingAudioStream implements FloatSampleSource {
 	private final OggSeekInputStream input;
 	private final JOrbisAudioStream decoder;
 	private final int channels;
-	@Nullable
-	private FloatArrayList pending = new FloatArrayList();
+	@Nullable private FloatArrayList pending = new FloatArrayList();
 	private long dropping = -1L;
 
 	SeekingAudioStream(InputStream input, long seekTicks) throws IOException {
@@ -43,6 +42,7 @@ final class SeekingAudioStream implements FloatSampleSource {
 		this.decoder = new JOrbisAudioStream(this.input);
 		this.channels = this.decoder.getFormat().getChannels();
 		final FloatConsumer preRoll = this::preRoll;
+		// TODO: this is empty bruh
 		while (this.pending.isEmpty() && this.decoder.readChunk(preRoll)) {}
 	}
 
