@@ -104,6 +104,10 @@ public final class NetworkingHelperImpl {
 		return ServerConfigurationNetworking.canSend(handler, type);
 	}
 
+	public static boolean canSendPlay(ServerPlayer player, CustomPacketPayload.Type<?> type) {
+		return ServerPlayNetworking.canSend(player, type);
+	}
+
 	public static ConfigPacketSender getServerConfigSender(ServerConfigurationPacketListenerImpl handler) {
 		return wrapFabricSender(ServerConfigurationNetworking.getSender(handler));
 	}

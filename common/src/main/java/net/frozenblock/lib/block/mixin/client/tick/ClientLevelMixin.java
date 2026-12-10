@@ -17,8 +17,7 @@
 
 package net.frozenblock.lib.block.mixin.client.tick;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.frozenblock.lib.block.api.tick.BlockTickEvents;
 import net.frozenblock.lib.block.api.tick.BlockTickRegistry;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -35,16 +34,16 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ClientLevel.class)
 public class ClientLevelMixin {
 
-	@WrapOperation(
+	@WrapWithCondition(
 		method = "doAnimateTick",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/world/level/block/Block;animateTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"
 		)
 	)
-	public void frozenLib$doAnimateTick(Block instance, BlockState state, Level level, BlockPos pos, RandomSource random, Operation<Void> original) {
+	public boolean frozenLib$doAnimateTick(Block instance, BlockState state, Level level, BlockPos pos, RandomSource random) {
 		BlockTickEvents.ANIMATE_TICK.invoker().onAnimateTick(state, level, pos, random);
 		BlockTickRegistry.onAnimateTick(state, level, pos, random);
-		original.call(instance, state, level, pos, random);
+		return true;
 	}
 }

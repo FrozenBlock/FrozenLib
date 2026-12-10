@@ -20,6 +20,7 @@ package net.frozenblock.lib.commands;
 import com.mojang.brigadier.CommandDispatcher;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.config.v2.impl.ConfigCommand;
+import net.frozenblock.lib.embedding.impl.EmbedCommand;
 import net.frozenblock.lib.entity.api.spottingicon.command.SpottingIconCommand;
 import net.frozenblock.lib.levelgen.structure.impl.StructureUpgradeCommand;
 import net.frozenblock.lib.screenshake.api.command.ScreenShakeCommand;
@@ -38,6 +39,7 @@ public final class FrozenLibCommand {
 		dispatcher.register(Commands.literal("frozenlib")
 			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 			.then(ConfigCommand.buildSubCommand())
+			.then(EmbedCommand.buildSubCommand())
 			.then(ScreenShakeCommand.buildSubCommand())
 			.then(SpottingIconCommand.buildSubCommand())
 			.then(StructureUpgradeCommand.buildSubCommand())

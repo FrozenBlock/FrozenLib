@@ -17,8 +17,7 @@
 
 package net.frozenblock.lib.block.mixin.tick;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.frozenblock.lib.block.api.tick.BlockTickEvents;
 import net.frozenblock.lib.block.api.tick.BlockTickRegistry;
 import net.minecraft.core.BlockPos;
@@ -33,29 +32,29 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public class BlockStateBaseMixin {
 
-	@WrapOperation(
+	@WrapWithCondition(
 		method = "tick",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/world/level/block/Block;tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"
 		)
 	)
-	public void frozenLib$invokeTick(Block instance, BlockState state, ServerLevel level, BlockPos pos, RandomSource random, Operation<Void> original) {
+	public boolean frozenLib$invokeTick(Block instance, BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		BlockTickEvents.TICK.invoker().onTick(state, level, pos, random);
 		BlockTickRegistry.onTick(state, level, pos, random);
-		original.call(instance, state, level, pos, random);
+		return true;
 	}
 
-	@WrapOperation(
+	@WrapWithCondition(
 		method = "randomTick",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/world/level/block/Block;randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V"
 		)
 	)
-	public void frozenLib$invokeRandomTick(Block instance, BlockState state, ServerLevel level, BlockPos pos, RandomSource random, Operation<Void> original) {
+	public boolean frozenLib$invokeRandomTick(Block instance, BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		BlockTickEvents.RANDOM_TICK.invoker().onRandomTick(state, level, pos, random);
 		BlockTickRegistry.onRandomTick(state, level, pos, random);
-		original.call(instance, state, level, pos, random);
+		return true;
 	}
 }

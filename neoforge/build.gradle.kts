@@ -25,6 +25,8 @@ val xjs_compat_version: String by project
 val fresult_version: String by project
 
 val cloth_config_version: String by project
+val sodium_version: String by project
+val subpacks_version: String by project
 val kotlinforforge_version: String by project
 
 group = maven_group
@@ -57,6 +59,9 @@ dependencies {
     // Toml
     api("com.moandjiezana.toml:toml4j:$toml4j_version")
 
+    // SubPacks
+    api("net.frozenblock:subpacks-neoforge:$subpacks_version")
+
     // Jankson
     relocApi("blue.endless:jankson:1.2.3-mod-SNAPSHOT")
 
@@ -74,6 +79,9 @@ dependencies {
     implementation("me.shedaniel.cloth:cloth-config-neoforge:$cloth_config_version") {
         exclude(group = "net.neoforged")
     }
+
+    // Sodium
+    compileOnly("net.caffeinemc:sodium-neoforge-mod:$sodium_version")
 
     implementation(project(":neoforge-locator"))
     "jarJar"(project(":neoforge-locator"))
@@ -165,12 +173,14 @@ tasks {
 upload {
     curseforge {
         dependencies {
+            required("subpacks")
             optional("cloth-config")
         }
     }
 
     modrinth {
         dependencies {
+            required("subpacks")
             optional("cloth-config")
         }
     }

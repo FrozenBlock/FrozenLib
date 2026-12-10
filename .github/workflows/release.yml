@@ -27,6 +27,12 @@ jobs:
     steps:
       - name: Checking Out the Repository
         uses: actions/checkout@v4
+      - name: Checking out SubPacks
+        uses: actions/checkout@v4
+        with:
+          repository: FrozenBlock/SubPacks
+          ref: main
+          path: SubPacks
       - name: Validating the Gradle Wrapper
         uses: gradle/wrapper-validation-action@v1
       - name: Setting up Java ${{ matrix.java }}

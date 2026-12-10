@@ -18,7 +18,7 @@
 package net.frozenblock.lib.registry;
 
 import com.mojang.serialization.MapCodec;
-import java.util.function.Supplier;
+import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.impl.clipgroup.ClipGroup;
@@ -37,26 +37,24 @@ import net.frozenblock.lib.levelgen.music.pitch.provider.PitchProvider;
 import net.frozenblock.lib.levelgen.music.structure.api.StructureMusic;
 import net.frozenblock.lib.levelgen.structure.impl.processor.StructureProcessorListAddition;
 import net.frozenblock.lib.platform.RegistryHelper;
-import net.frozenblock.lib.sound.api.predicate.SoundPredicate;
-import net.frozenblock.lib.sound.api.type.MovingSoundType;
 import net.frozenblock.lib.sound.impl.damage.PlayerDamageTypeSound;
 import net.frozenblock.lib.wind.disturbance.WindDisturbanceType;
 import net.frozenblock.lib.wind.extension.WindManagerExtensionType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 
 @UtilityClass
 public final class FrozenLibRegistries {
 	public static final ResourceKey<Registry<ModIntegrationSupplier<?>>> MOD_INTEGRATION = createRegistryKey("mod_integration");
-	public static final ResourceKey<Registry<Supplier<SoundPredicate<?>>>> SOUND_PREDICATE_TYPE = createRegistryKey("sound_predicate_type");
 	public static final ResourceKey<Registry<WindManagerExtensionType<?>>> WIND_MANAGER_EXTENSION_TYPE = createRegistryKey("wind_manager_extension_type");
 	public static final ResourceKey<Registry<WindDisturbanceType<?>>> WIND_DISTURBANCE_TYPE = createRegistryKey("wind_disturbance_type");
 	public static final ResourceKey<Registry<MapCodec<? extends ConfigPredicate>>> CONFIG_PREDICATE_TYPE = createRegistryKey("config_predicate_type");
 	public static final ResourceKey<Registry<MapCodec<? extends PitchProvider>>> PITCH_PROVIDER_TYPE = createRegistryKey("pitch_provider_type");
-	public static final ResourceKey<Registry<MovingSoundType<?>>> MOVING_SOUND_TYPE = createRegistryKey("moving_sound_type");
 	public static final ResourceKey<Registry<MapCodec<? extends BiomeSelector>>> BIOME_SELECTOR_TYPE = createRegistryKey("biome_selector_type");
 	public static final ResourceKey<Registry<BiomeModificationType<?>>> BIOME_MODIFICATION_TYPE = createRegistryKey("biome_modification_type");
+	public static final ResourceKey<Registry<Predicate<Entity>>> BOUND_SOUND_CONDITION = createRegistryKey("bound_sound_condition");
 
 	// DYNAMIC REGISTRIES
 	public static final ResourceKey<Registry<ConfigPredicate>> CONFIG_PREDICATE = createRegistryKey("config_predicate");

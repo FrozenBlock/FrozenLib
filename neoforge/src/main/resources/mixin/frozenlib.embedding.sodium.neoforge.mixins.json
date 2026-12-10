@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.frozenblock.lib.embedding.mixin.neoforge",
+  "plugin": "net.frozenblock.lib.embedding.mixin.neoforge.EmbeddingSodiumNeoForgeMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "client": [
+    "SodiumBlockRenderContextMixin"
+  ]
+}

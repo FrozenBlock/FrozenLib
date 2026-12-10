@@ -18,6 +18,8 @@
 package net.frozenblock.lib.config.v2.config;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Map;
 import net.frozenblock.lib.FrozenLibEarlyConstants;
 import net.frozenblock.lib.config.v2.ConfigSerializer;
@@ -26,9 +28,9 @@ import net.frozenblock.lib.config.v2.entry.EntryType;
 import net.frozenblock.lib.config.v2.entry.property.EntryProperties;
 import net.frozenblock.lib.config.v2.registry.ConfigV2Registry;
 import net.frozenblock.lib.config.v2.registry.ID;
-import net.frozenblock.lib.event.api.events.client.ClientLifecycleEvents;
 import net.frozenblock.lib.event.api.events.LifecycleEvents;
 import net.frozenblock.lib.event.api.events.RegistryFreezeEvents;
+import net.frozenblock.lib.event.api.events.client.ClientLifecycleEvents;
 import net.frozenblock.lib.platform.ModLoader;
 
 public class ConfigData<T> {
@@ -38,6 +40,7 @@ public class ConfigData<T> {
 	private final Map<String, ConfigEntry<?>> entries = new Object2ObjectLinkedOpenHashMap<>();
 	private final Map<String, T> unoptimizedConfigMap = new Object2ObjectLinkedOpenHashMap<>();
 	private final Map<ID, T> optimizedConfigMap = new Object2ObjectLinkedOpenHashMap<>();
+	private long fileTime = -1L;
 	public boolean loaded;
 	public boolean optimizedMap;
 
@@ -152,6 +155,7 @@ public class ConfigData<T> {
 			});
 
 		this.loaded = true;
+		this.fileTime = this.lastModified();
 		if (this.optimizedMap) this.optimizeConfigMap();
 	}
 
@@ -164,6 +168,25 @@ public class ConfigData<T> {
 
 		for (ConfigEntry<?> entry : this.entries.values()) {
 			this.loadEntry(entry, true);
+		}
+	}
+
+	public synchronized boolean reloadIfEdited() {
+		if (this.lastModified() == this.fileTime) return false;
+
+		this.reload();
+		return true;
+	}
+
+	public synchronized void noteFileWritten() {
+		this.fileTime = this.lastModified();
+	}
+
+	private long lastModified() {
+		try {
+			return Files.getLastModifiedTime(ConfigSerializer.path(this)).toMillis();
+		} catch (IOException missing) {
+			return -1L;
 		}
 	}
 }

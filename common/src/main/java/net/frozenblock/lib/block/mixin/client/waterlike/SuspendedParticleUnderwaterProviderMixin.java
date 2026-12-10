@@ -20,6 +20,7 @@ package net.frozenblock.lib.block.mixin.client.waterlike;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
+import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SuspendedParticle;
@@ -45,7 +46,8 @@ public class SuspendedParticleUnderwaterProviderMixin {
 		SuspendedParticle instance, float r, float g, float b, Operation<Void> original,
 		SimpleParticleType options, ClientLevel level, double x, double y, double z
 	) {
-		final BlockState state = level.getBlockState(BlockPos.containing(x, y, z));
+		final BlockPos pos = BlockPos.containing(x, y, z);
+		final BlockState state = EmbeddedBlocksImpl.waterLikeState(level, pos, level.getBlockState(pos));
 		if (state.getBlock() instanceof WaterLikeBlock waterLikeBlock) {
 			final int waterLikeColor = waterLikeBlock.waterLikeColor().rgba();
 			r = ARGB.red(waterLikeColor) / 255F;

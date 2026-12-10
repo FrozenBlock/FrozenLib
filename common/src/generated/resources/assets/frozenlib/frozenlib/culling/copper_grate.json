@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "minecraft:copper_grate",
+    "minecraft:waxed_copper_grate"
+  ],
+  "merge": "group"
+}

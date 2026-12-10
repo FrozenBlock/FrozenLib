@@ -40,9 +40,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedStateProvider;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Allows for the modification of {@link BlockTransformer}s as they're loaded from resources.
+ * Allows for the modification of {@link BlockTransformer}s as they're loaded from resources, and for running custom logic when they transform a {@link Block}.
  */
 @UtilityClass
 public final class BlockTransformerEvents {
@@ -90,7 +91,9 @@ public final class BlockTransformerEvents {
 		});
 
 	/**
-	 * An event used to run custom logic upon a {@link BlockTransformer} transforming a {@link Block}.
+	 * The event that is triggered when a {@link BlockTransformer} transforms a {@link Block}, before the item is used and the block changes.
+	 * <p>
+	 * Runs on both sides; dispensers run it on the server only, with a {@code null} player.
 	 */
 	public static final Event<OnTransform> ON_TRANSFORM = EventRegistry.createEnvironmentEvent(OnTransform.class,
 		callbacks -> (context, player, level, pos, itemInHand, oldState, newState) -> {
@@ -128,7 +131,7 @@ public final class BlockTransformerEvents {
 
 	@FunctionalInterface
 	public interface OnTransform extends CommonEventEntrypoint {
-		void onTransform(UseOnContext context, Player player, Level level, BlockPos pos, ItemStack itemInHand, BlockState oldState, BlockState newState);
+		void onTransform(UseOnContext context, @Nullable Player player, Level level, BlockPos pos, ItemStack itemInHand, BlockState oldState, BlockState newState);
 	}
 
 	public static Context createContext(BlockTransformer blockTransformer) {

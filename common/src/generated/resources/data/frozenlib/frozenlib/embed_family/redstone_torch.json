@@ -1,0 +1,16 @@
+{
+  "type": "block",
+  "embeds": {
+    "inside": [
+      "@frozenlib:torch",
+      "@frozenlib:redstone_torch"
+    ],
+    "on_side": [
+      "#minecraft:fences",
+      "#minecraft:walls"
+    ],
+    "on_top": [
+      "#minecraft:slabs"
+    ]
+  }
+}

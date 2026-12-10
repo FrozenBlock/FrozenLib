@@ -39,8 +39,9 @@ public class BlockTransformerMixin { // In common mixins.json
 		method = "transformBlock(Lnet/minecraft/world/item/context/UseOnContext;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/InteractionResult;",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"
-		)
+			target = "Lnet/minecraft/world/item/ItemStack;isStackable()Z"
+		),
+		allow = 1
 	)
 	private void frozenLib$invokeOnTransformEvent(
 		UseOnContext context,

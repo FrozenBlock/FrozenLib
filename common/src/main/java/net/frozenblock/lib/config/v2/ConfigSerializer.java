@@ -43,6 +43,10 @@ import org.jetbrains.annotations.Nullable;
 public final class ConfigSerializer {
 	private static final Path CONFIG_PATH = ModLoader.getConfigDir();
 
+	public static Path path(ConfigData<?> data) {
+		return CONFIG_PATH.resolve(data.id().toString().replace(':', '/') + "." + data.settings().fileExtension());
+	}
+
 	public static <T> void saveConfig(ConfigData<T> data) {
 		final ID configId = data.id();
 		final List<ConfigEntry<?>> entries = List.copyOf(data.entries().values());
@@ -54,6 +58,7 @@ public final class ConfigSerializer {
 		final SerializationContext<T> context = SerializationContext.createForSaving(configId, entries);
 		try {
 			context.saveConfig();
+			data.noteFileWritten();
 		} catch (Exception e) {
 			FrozenLibEarlyConstants.LOGGER.error("Error saving config {}", configId, e);
 		}
@@ -78,6 +83,7 @@ public final class ConfigSerializer {
 		final SerializationContext<T> context = SerializationContext.createForSaving(data.id(), entries);
 		try {
 			context.saveConfig();
+			data.noteFileWritten();
 		} catch (Exception e) {
 			FrozenLibEarlyConstants.LOGGER.error("Error saving config {}", data.id(), e);
 		}

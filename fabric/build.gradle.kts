@@ -27,6 +27,9 @@ val xjs_compat_version: String by project
 val fresult_version: String by project
 
 val modmenu_version: String by project
+val sodium_version: String by project
+val subpacks_version: String by project
+val run_sodium: String by project
 val cloth_config_version: String by project
 
 group = maven_group
@@ -147,8 +150,17 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:$fabric_api_version")
     implementation("net.fabricmc:fabric-language-kotlin:$fabric_kotlin_version")
 
+    // SubPacks
+    api("net.frozenblock:subpacks-fabric:$subpacks_version")
+
     // Mod Menu
     implementation("com.terraformersmc:modmenu:$modmenu_version")
+
+    // Sodium
+    if (run_sodium == "true")
+        implementation("net.caffeinemc:sodium-fabric:$sodium_version")
+    else
+        compileOnly("net.caffeinemc:sodium-fabric:$sodium_version")
 
     // Cloth Config
     implementation("me.shedaniel.cloth:cloth-config-fabric:$cloth_config_version") {
@@ -272,6 +284,7 @@ upload {
     curseforge {
         dependencies {
             required("fabric-api")
+            required("subpacks")
             optional("modmenu")
             optional("cloth-config")
         }
@@ -280,6 +293,7 @@ upload {
     modrinth {
         dependencies {
             required("fabric-api")
+            required("subpacks")
             optional("modmenu")
             optional("cloth-config")
         }

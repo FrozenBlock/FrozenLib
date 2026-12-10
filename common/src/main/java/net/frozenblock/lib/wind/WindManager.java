@@ -93,6 +93,7 @@ public class WindManager {
 		FrozenLibConstants.id("wind"),
 		builder -> builder.persistent(CODEC).syncWith(STREAM_CODEC)
 	);
+	private static final Pair<Double, Vec3> NO_DISTURBANCE = Pair.of(0D, Vec3.ZERO);
 
 	private Level level;
 	public final List<WindManagerExtension> extensions = new CopyOnWriteArrayList<>();
@@ -238,7 +239,10 @@ public class WindManager {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends WindManagerExtension> Optional<T> getExtension(WindManagerExtensionType<T> type) {
-		return (Optional<T>) this.extensions.stream().filter(extension -> extension.type() == type).findFirst();
+		for (WindManagerExtension extension : this.extensions) {
+			if (extension.type() == type) return Optional.of((T) extension);
+		}
+		return Optional.empty();
 	}
 
 	/**
@@ -545,6 +549,7 @@ public class WindManager {
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private Pair<Double, Vec3> calculateWindDisturbance(Vec3 target) {
+		if (this.windDisturbanceSourcesAndHolders.isEmpty()) return NO_DISTURBANCE;
 		final ArrayList<WindDisturbanceResult.Success> successes = new ArrayList<>();
 		double maxStrength = 0D;
 

@@ -29,11 +29,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 public final class GravityAPI {
     public static final Vec3 DEFAULT_GRAVITY = new Vec3(0D, 1D, 0D);
+	private static final GravityModification NO_MODIFICATIONS = context -> {};
     public static final Event<GravityModification> MODIFICATIONS = EventRegistry.createEnvironmentEvent(
-		GravityModification.class, callbacks -> context -> {
+		GravityModification.class, NO_MODIFICATIONS, callbacks -> context -> {
 			for (GravityModification callback : callbacks) callback.modifyGravity(context);
 		});
 	@ApiStatus.Internal
@@ -51,19 +53,11 @@ public final class GravityAPI {
         return getAllBelts(level.dimension());
     }
 
-    static {
-        MODIFICATIONS.register(context -> {
-            if (!GRAVITY_BELTS.containsKey(context.dimension)) return;
-			for (GravityBelt<?> belt : getAffectingGravityBelts(GRAVITY_BELTS.get(context.dimension), context.y)) {
-				context.gravity = belt.getGravity(null, context.y);
-			}
-        });
-    }
-
     public static Vec3 calculateGravity(ResourceKey<Level> dimension, double y) {
-        final GravityContext context = new GravityContext(dimension, y, null, null);
-        MODIFICATIONS.invoker().modifyGravity(context);
-        return context.gravity;
+		final List<GravityBelt<?>> belts = GRAVITY_BELTS.get(dimension);
+		final GravityModification modifications = MODIFICATIONS.invoker();
+		if (modifications == NO_MODIFICATIONS && (belts == null || belts.isEmpty())) return DEFAULT_GRAVITY;
+		return calculate(new GravityContext(dimension, y, null, null), belts, modifications);
     }
 
     public static Vec3 calculateGravity(Level level, double y) {
@@ -72,10 +66,22 @@ public final class GravityAPI {
 
     public static Vec3 calculateGravity(Entity entity) {
 		final ResourceKey<Level> dimension = entity.level().dimension();
-		final GravityContext context = new GravityContext(dimension, entity.getY(), entity, entity.getInBlockState());
-        MODIFICATIONS.invoker().modifyGravity(context);
-        return context.gravity;
+		final List<GravityBelt<?>> belts = GRAVITY_BELTS.get(dimension);
+		final GravityModification modifications = MODIFICATIONS.invoker();
+		if (modifications == NO_MODIFICATIONS && (belts == null || belts.isEmpty())) return DEFAULT_GRAVITY;
+		return calculate(new GravityContext(dimension, entity.getY(), entity, entity.getInBlockState()), belts, modifications);
     }
+
+	private static Vec3 calculate(GravityContext context, @Nullable List<GravityBelt<?>> belts, GravityModification modifications) {
+		if (belts != null) {
+			for (int i = 0, size = belts.size(); i < size; i++) {
+				final GravityBelt<?> belt = belts.get(i);
+				if (belt.affectsPosition(context.y)) context.gravity = belt.getGravity(null, context.y);
+			}
+		}
+		modifications.modifyGravity(context);
+		return context.gravity;
+	}
 
     public static List<GravityBelt<?>> getAffectingGravityBelts(List<GravityBelt<?>> belts, double y) {
 		final List<GravityBelt<?>> gravityBelts = new ArrayList<>();

@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.frozenblock.lib.embedding.mixin.platform",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "EntityStepSoundsMixin",
+    "FluidInteractionRegistryMixin",
+    "IdMapperAccessor",
+    "LevelFluidFacingMixin",
+    "ServerGameModeBreakMixin"
+  ],
+  "client": [
+    "ClientGameModeBreakMixin"
+  ]
+}

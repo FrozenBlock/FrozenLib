@@ -25,11 +25,22 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibEarlyConstants;
+import net.frozenblock.lib.block.impl.shape.BlockShapePacket;
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.cape.impl.networking.CapeCustomizePacket;
 import net.frozenblock.lib.cape.impl.networking.LoadCapeRepoPacket;
 import net.frozenblock.lib.config.frozenlib_config.FrozenLibConfig;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncPacket;
+import net.frozenblock.lib.embedding.impl.networking.CellContentsChunkPacket;
+import net.frozenblock.lib.embedding.impl.networking.CellContentsUpdatePacket;
+import net.frozenblock.lib.embedding.impl.networking.CellPartBreakingPacket;
+import net.frozenblock.lib.embedding.impl.networking.CellPartEventPacket;
+import net.frozenblock.lib.embedding.impl.networking.CellPartTargetPacket;
+import net.frozenblock.lib.embedding.impl.networking.EmbedBlockEntityPacket;
+import net.frozenblock.lib.embedding.impl.networking.EmbedBlockEventPacket;
+import net.frozenblock.lib.embedding.impl.networking.EmbedFamiliesPacket;
+import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsChunkPacket;
+import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsUpdatePacket;
 import net.frozenblock.lib.event.api.events.ServerPlayerEvents;
 import net.frozenblock.lib.file.transfer.FileTransferEvents;
 import net.frozenblock.lib.file.transfer.FileTransferFailPacket;
@@ -39,14 +50,10 @@ import net.frozenblock.lib.item.impl.cooldown.CooldownChangePacket;
 import net.frozenblock.lib.item.impl.cooldown.ForcedCooldownPacket;
 import net.frozenblock.lib.item.impl.cooldown.SerializableItemCooldownsSyncPacket;
 import net.frozenblock.lib.networking.api.NetworkingHelper;
-import net.frozenblock.lib.sound.impl.networking.FadingDistanceSwitchingSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.FlyBySoundPacket;
+import net.frozenblock.lib.sound.impl.networking.BoundSoundPacket;
+import net.frozenblock.lib.sound.impl.networking.BoundSoundStopPacket;
 import net.frozenblock.lib.sound.impl.networking.LocalPlayerSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.LocalSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.MovingFadingDistanceSwitchingRestrictionSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.MovingRestrictionSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.RelativeMovingSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.StartingMovingRestrictionSoundLoopPacket;
+import net.frozenblock.lib.sound.impl.networking.SoundBindingPacket;
 import net.frozenblock.lib.wind.impl.networking.WindAccessPacket;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -85,21 +92,32 @@ public final class FrozenLibNetworking {
 		NetworkingHelper.registerS2CPayloadType(SerializableItemCooldownsSyncPacket.PACKET_TYPE, SerializableItemCooldownsSyncPacket.CODEC);
 
 		NetworkingHelper.registerS2CPayloadType(LocalPlayerSoundPacket.PACKET_TYPE, LocalPlayerSoundPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(LocalSoundPacket.PACKET_TYPE, LocalSoundPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(RelativeMovingSoundPacket.PACKET_TYPE, RelativeMovingSoundPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(StartingMovingRestrictionSoundLoopPacket.PACKET_TYPE, StartingMovingRestrictionSoundLoopPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(MovingRestrictionSoundPacket.PACKET_TYPE, MovingRestrictionSoundPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(FlyBySoundPacket.PACKET_TYPE, FlyBySoundPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(FadingDistanceSwitchingSoundPacket.PACKET_TYPE, FadingDistanceSwitchingSoundPacket.CODEC);
-		NetworkingHelper.registerS2CPayloadType(MovingFadingDistanceSwitchingRestrictionSoundPacket.PACKET_TYPE, MovingFadingDistanceSwitchingRestrictionSoundPacket.CODEC);
+		NetworkingHelper.registerS2CPayloadType(SoundBindingPacket.PACKET_TYPE, SoundBindingPacket.STREAM_CODEC);
+		NetworkingHelper.registerC2SPayloadType(SoundBindingPacket.PACKET_TYPE, SoundBindingPacket.STREAM_CODEC);
+		NetworkingHelper.registerGlobalServerReceiver(SoundBindingPacket.PACKET_TYPE, (packet, server, player) -> {});
+		NetworkingHelper.registerS2CPayloadType(BoundSoundPacket.PACKET_TYPE, BoundSoundPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(BoundSoundStopPacket.PACKET_TYPE, BoundSoundStopPacket.STREAM_CODEC);
 
 		// CAPE
-		NetworkingHelper.registerC2SPayloadType(CapeCustomizePacket.TYPE, CapeCustomizePacket.CODEC);
-		NetworkingHelper.registerGlobalServerReceiver(CapeCustomizePacket.TYPE, (packet, server, player) -> CapeCustomizePacket.handle(packet, player));
+		NetworkingHelper.registerC2SPayloadType(CapeCustomizePacket.PACKET_TYPE, CapeCustomizePacket.CODEC);
+		NetworkingHelper.registerGlobalServerReceiver(CapeCustomizePacket.PACKET_TYPE, (packet, server, player) -> CapeCustomizePacket.handle(packet, player));
 		NetworkingHelper.registerS2CPayloadType(LoadCapeRepoPacket.PACKET_TYPE, LoadCapeRepoPacket.CODEC);
 
 		// WIND
-		NetworkingHelper.registerS2CPayloadType(WindAccessPacket.TYPE, WindAccessPacket.CODEC);
+		NetworkingHelper.registerS2CPayloadType(WindAccessPacket.PACKET_TYPE, WindAccessPacket.CODEC);
+
+		NetworkingHelper.registerS2CPayloadType(EmbedFamiliesPacket.PACKET_TYPE, EmbedFamiliesPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(BlockShapePacket.PACKET_TYPE, BlockShapePacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(LoggedFluidsChunkPacket.PACKET_TYPE, LoggedFluidsChunkPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(LoggedFluidsUpdatePacket.PACKET_TYPE, LoggedFluidsUpdatePacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(CellContentsChunkPacket.PACKET_TYPE, CellContentsChunkPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(CellContentsUpdatePacket.PACKET_TYPE, CellContentsUpdatePacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(CellPartBreakingPacket.PACKET_TYPE, CellPartBreakingPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(CellPartEventPacket.PACKET_TYPE, CellPartEventPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(EmbedBlockEntityPacket.PACKET_TYPE, EmbedBlockEntityPacket.STREAM_CODEC);
+		NetworkingHelper.registerS2CPayloadType(EmbedBlockEventPacket.PACKET_TYPE, EmbedBlockEventPacket.STREAM_CODEC);
+		NetworkingHelper.registerC2SPayloadType(CellPartTargetPacket.PACKET_TYPE, CellPartTargetPacket.STREAM_CODEC);
+		NetworkingHelper.registerGlobalServerReceiver(CellPartTargetPacket.PACKET_TYPE, (packet, server, player) -> CellPartTargetPacket.handle(packet, player));
 	}
 
 	private static void receiveFileTransferPacket() {

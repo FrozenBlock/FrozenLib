@@ -48,8 +48,7 @@ public abstract class EntityMixin implements EntityGravityInterface {
 	@Inject(method = "checkFallDamage", at = @At("TAIL"))
 	private void frozenLib$checkFallDamage(boolean onGround, BlockState onState, BlockPos pos, CallbackInfo info) {
 		final Vec3 gravity = GravityAPI.calculateGravity(Entity.class.cast(this));
-		final double gravityDistance = gravity.length();
-		this.fallDistance *= gravityDistance;
+		if (gravity != GravityAPI.DEFAULT_GRAVITY) this.fallDistance *= gravity.length();
 	}
 
 	@WrapOperation(
@@ -63,10 +62,13 @@ public abstract class EntityMixin implements EntityGravityInterface {
 		Entity instance, double xd, double yd, double zd, Operation<Void> original,
 		@Local(name = "gravity") double gravity
 	) {
-		final Vec3 gravityVec = GravityAPI.calculateGravity(Entity.class.cast(this)).scale(gravity);
-		final Vec3 directional = new Vec3(xd, yd + gravity, zd).subtract(gravityVec);
+		final Vec3 direction = GravityAPI.calculateGravity(Entity.class.cast(this));
+		if (direction == GravityAPI.DEFAULT_GRAVITY) {
+			original.call(instance, xd, yd, zd);
+			return;
+		}
 
-		original.call(instance, directional.x, directional.y, directional.z);
+		original.call(instance, xd - direction.x * gravity, yd + gravity - direction.y * gravity, zd - direction.z * gravity);
 	}
 
 	@Unique

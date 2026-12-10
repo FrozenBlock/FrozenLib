@@ -22,6 +22,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import net.frozenblock.lib.commands.client.FrozenLibClientCommand;
 import net.frozenblock.lib.config.frozenlib_config.gui.FrozenLibConfigGui;
+import net.frozenblock.lib.config.v2.ConfigSerializer;
+import net.frozenblock.lib.event.api.events.client.ClientLifecycleEvents;
 import net.frozenblock.lib.event.impl.NeoEventBridge;
 import net.frozenblock.lib.networking.impl.FrozenLibClientNetworking;
 import net.frozenblock.lib.particle.client.api.platform.ParticleProviderRegistryImpl;
@@ -55,6 +57,8 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class FrozenLibClientNeoForge {
 
 	public FrozenLibClientNeoForge(IEventBus modBus) {
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> ConfigSerializer.saveConfigs(true));
+
 		FrozenLibClient.quiltSetup();
 		FrozenLibClient.init();
 

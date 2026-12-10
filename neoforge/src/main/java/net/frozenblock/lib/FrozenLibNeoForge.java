@@ -19,9 +19,11 @@ package net.frozenblock.lib;
 
 import java.util.function.Consumer;
 import net.frozenblock.lib.commands.FrozenLibCommand;
+import net.frozenblock.lib.embedding.impl.FluidStateIds;
 import net.frozenblock.lib.entity.api.attribute.platform.DefaultAttributeRegistryImpl;
 import net.frozenblock.lib.event.api.events.ConfigurationConnectionEvents;
 import net.frozenblock.lib.event.impl.NeoEventBridge;
+import net.frozenblock.lib.integration.api.ModIntegrations;
 import net.frozenblock.lib.item.api.component.platform.TooltipAdditionRegistryImpl;
 import net.frozenblock.lib.networking.api.platform.NetworkingHelperImpl;
 import net.frozenblock.lib.platform.api.attachment.platform.DataAttachmentHelperImpl;
@@ -38,6 +40,7 @@ import net.minecraft.server.network.ConfigurationTask;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -63,7 +66,9 @@ public final class FrozenLibNeoForge {
 
 	public FrozenLibNeoForge(IEventBus modBus) {
 		DelayedRegistry.setFactory(NeoForgeDelayedRegistry::new);
+		FluidStateIds.register();
 
+		modBus.addListener(EventPriority.HIGHEST, NewRegistryEvent.class, event -> ModIntegrations.initializePreFreeze());
 		modBus.addListener(NewRegistryEvent.class, RegistryHelperImpl::flushRegistries);
 		modBus.addListener(NewDatapackRegistryEvent.class,event -> {
 			FrozenLibRegistries.setup();

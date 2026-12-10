@@ -26,6 +26,8 @@ import net.frozenblock.lib.data.frozenlib.tag.FrozenLibBlockTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibDimensionTypeTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibEntityTypeTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibFireTypeTagsProvider;
+import net.frozenblock.lib.data.frozenlib.tag.FrozenLibFluidTagsProvider;
+import net.frozenblock.lib.data.frozenlib.tag.FrozenLibSoundEventTagsProvider;
 import net.frozenblock.lib.entity.api.suffocation.SuffocationTypes;
 import net.frozenblock.lib.levelgen.biome.api.modifications.data.selector.FrozenLibBiomeSelectors;
 import net.frozenblock.lib.levelgen.material.api.FrozenLibMaterialConditions;
@@ -43,9 +45,14 @@ public final class FrozenLibDataGenerator implements DataGeneratorEntrypoint {
 
 		pack.addProvider(FrozenLibRegistryProvider::new);
 		pack.addProvider(FrozenLibBlockTagsProvider::new);
+		pack.addProvider(FrozenLibFluidTagsProvider::new);
 		pack.addProvider(FrozenLibEntityTypeTagsProvider::new);
 		pack.addProvider(FrozenLibDimensionTypeTagsProvider::new);
 		pack.addProvider(FrozenLibFireTypeTagsProvider::new);
+		pack.addProvider(FrozenLibSoundEventTagsProvider::new);
+		pack.addProvider(FrozenLibSoundBindingProvider::new);
+		pack.addProvider(FrozenLibEmbedFamilyProvider::new);
+		pack.addProvider(FrozenLibBlockCullingProvider::new);
 	}
 
 	@Override

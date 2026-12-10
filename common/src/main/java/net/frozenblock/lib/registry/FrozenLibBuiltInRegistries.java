@@ -19,7 +19,7 @@ package net.frozenblock.lib.registry;
 
 import com.mojang.serialization.Lifecycle;
 import com.mojang.serialization.MapCodec;
-import java.util.function.Supplier;
+import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicate;
@@ -29,8 +29,7 @@ import net.frozenblock.lib.levelgen.biome.api.modifications.data.BiomeModificati
 import net.frozenblock.lib.levelgen.biome.api.modifications.data.selector.BiomeSelector;
 import net.frozenblock.lib.levelgen.music.pitch.provider.PitchProvider;
 import net.frozenblock.lib.platform.RegistryHelper;
-import net.frozenblock.lib.sound.api.predicate.SoundPredicate;
-import net.frozenblock.lib.sound.api.type.MovingSoundType;
+import net.frozenblock.lib.sound.api.bound.BoundSoundConditions;
 import net.frozenblock.lib.wind.disturbance.WindDisturbanceType;
 import net.frozenblock.lib.wind.extension.WindManagerExtensionType;
 import net.minecraft.core.MappedRegistry;
@@ -56,17 +55,6 @@ public final class FrozenLibBuiltInRegistries {
 			)
 		)
 	);
-	public static final MappedRegistry<Supplier<SoundPredicate<?>>> SOUND_PREDICATE_TYPE = RegistryHelper.createSimple(
-		FrozenLibRegistries.SOUND_PREDICATE_TYPE,
-		Lifecycle.stable(),
-		true,
-		registry -> Registry.register(registry, FrozenLibConstants.id("always_true"), () -> new SoundPredicate<>() {
-			@Override
-			public boolean test(Entity entity) {
-				return true;
-			}
-		})
-	);
 	public static final MappedRegistry<WindManagerExtensionType<?>> WIND_MANAGER_EXTENSION_TYPE = RegistryHelper.createSimple(
 		FrozenLibRegistries.WIND_MANAGER_EXTENSION_TYPE,
 		Lifecycle.stable(),
@@ -85,10 +73,6 @@ public final class FrozenLibBuiltInRegistries {
 		FrozenLibRegistries.PITCH_PROVIDER_TYPE,
 		Lifecycle.stable()
 	);
-	public static final MappedRegistry<MovingSoundType<?>> MOVING_SOUND_TYPE = RegistryHelper.createSimple(
-		FrozenLibRegistries.MOVING_SOUND_TYPE,
-		Lifecycle.stable()
-	);
 	public static final MappedRegistry<MapCodec<? extends BiomeSelector>> BIOME_SELECTOR_TYPE = RegistryHelper.createSimple(
 		FrozenLibRegistries.BIOME_SELECTOR_TYPE,
 		Lifecycle.stable()
@@ -96,6 +80,12 @@ public final class FrozenLibBuiltInRegistries {
 	public static final MappedRegistry<BiomeModificationType<?>> BIOME_MODIFICATION_TYPE = RegistryHelper.createSimple(
 		FrozenLibRegistries.BIOME_MODIFICATION_TYPE,
 		Lifecycle.stable()
+	);
+	public static final MappedRegistry<Predicate<Entity>> BOUND_SOUND_CONDITION = RegistryHelper.createSimple(
+		FrozenLibRegistries.BOUND_SOUND_CONDITION,
+		Lifecycle.stable(),
+		false,
+		BoundSoundConditions::bootstrap
 	);
 
 	@ApiStatus.Internal

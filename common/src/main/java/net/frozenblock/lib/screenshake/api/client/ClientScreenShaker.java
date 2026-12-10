@@ -20,6 +20,7 @@ package net.frozenblock.lib.screenshake.api.client;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.screenshake.api.ScreenShake;
 import net.frozenblock.lib.screenshake.api.ScreenShakes;
@@ -60,8 +61,9 @@ public final class ClientScreenShaker {
 		float totalIntensity = 0;
 		int count = 0;
 
-		for (ScreenShake screenShake : ScreenShakes.get(level).screenShakes()) {
-			final float shakeIntensity = screenShake.calculateIntensityAt(cameraPos, gameTime);
+		final List<ScreenShake> levelShakes = ScreenShakes.get(level).screenShakes();
+		for (int i = 0; i < levelShakes.size(); i++) {
+			final float shakeIntensity = levelShakes.get(i).calculateIntensityAt(cameraPos, gameTime);
 			if (shakeIntensity <= 0) continue;
 			totalIntensity += shakeIntensity;
 			highestIntensity = Math.max(shakeIntensity, highestIntensity);
@@ -69,8 +71,9 @@ public final class ClientScreenShaker {
 		}
 
 		for (Entity entity : level.entitiesForRendering()) {
-			for (ScreenShake screenShake : ScreenShakes.get(entity).screenShakes()) {
-				final float shakeIntensity = screenShake.calculateIntensityAt(cameraPos, gameTime, entity);
+			final List<ScreenShake> entityShakes = ScreenShakes.get(entity).screenShakes();
+			for (int i = 0; i < entityShakes.size(); i++) {
+				final float shakeIntensity = entityShakes.get(i).calculateIntensityAt(cameraPos, gameTime, entity);
 				if (shakeIntensity <= 0) continue;
 				totalIntensity += shakeIntensity;
 				highestIntensity = Math.max(shakeIntensity, highestIntensity);

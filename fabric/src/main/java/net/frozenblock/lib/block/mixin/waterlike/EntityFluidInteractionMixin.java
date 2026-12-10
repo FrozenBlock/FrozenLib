@@ -25,6 +25,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
+import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityFluidInteraction;
@@ -63,7 +64,7 @@ public class EntityFluidInteractionMixin {
 		BlockGetter instance, BlockPos pos, Operation<FluidState> original,
 		@Share("frozenLib$blockState") LocalRef<BlockState> blockStateRef
 	) {
-		final BlockState state = instance.getBlockState(pos);
+		final BlockState state = EmbeddedBlocksImpl.waterLikeState(instance, pos, instance.getBlockState(pos));
 		blockStateRef.set(state);
 		return original.call(instance, pos);
 	}

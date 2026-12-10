@@ -21,17 +21,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.menu.api.SplashTextEvents;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
-import net.frozenblock.lib.sound.client.impl.FlyBySoundHub;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EntityTypes;
 
 @ClientOnly
 public final class FrozenTestClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        FlyBySoundHub.AUTO_ENTITIES_AND_SOUNDS.put(EntityTypes.ARROW, new FlyBySoundHub.FlyBySound(1F, 1F, SoundSource.NEUTRAL, SoundEvents.AXE_SCRAPE.value()));
 		SplashTextEvents.ADD_SOURCE_FILES.register(sourceFiles -> sourceFiles.add(FrozenLibConstants.id("texts/splashes.txt")));
     }
 }

@@ -1,4 +1,6 @@
 {
+  "block.frozenlib.empty_tile": "Empty Tile",
+
   "tooltip.frozenlib.locked_due_to_server": "Entry cannot be modified while connected to this server.\nRequires operator permissions to modify.\nYou can leave the server to modify this entry, and rejoin afterwards.",
   "tooltip.frozenlib.locked_due_to_sync": "Entry is overriden by this server.\nRequires operator permissions to modify.",
   "tooltip.frozenlib.locked_due_to_server_lan": "Entry cannot be modified while connected to this world.\nMust be host or have operator permissions to modify.\nYou can leave the world to modify this entry, and rejoin afterwards.",

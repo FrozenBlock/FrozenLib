@@ -17,9 +17,7 @@
 
 package net.frozenblock.lib.gravity.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.frozenblock.lib.gravity.api.GravityAPI;
 import net.frozenblock.lib.gravity.impl.EntityGravityInterface;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,7 +32,7 @@ public abstract class LivingEntityMixin implements EntityGravityInterface {
 	@Shadow
 	protected abstract double getEffectiveGravity();
 
-	@WrapOperation(
+	@WrapWithCondition(
 		method = "travelInAir",
 		at = @At(
 			value = "INVOKE",
@@ -42,18 +40,12 @@ public abstract class LivingEntityMixin implements EntityGravityInterface {
 			ordinal = 1
 		)
 	)
-	private void frozenLib$newGravity(
-		LivingEntity instance, double x, double y, double z, Operation<Void> original,
-		@Local(name = "movementY") double movementY
-	) {
-		final LivingEntity entity = LivingEntity.class.cast(this);
-		final Vec3 gravityVec = GravityAPI.calculateGravity(entity);
+	private boolean frozenLib$newGravity(LivingEntity instance, double x, double y, double z) {
+		final Vec3 direction = GravityAPI.calculateGravity(instance);
+		if (direction == GravityAPI.DEFAULT_GRAVITY) return true;
+
 		final double gravity = this.getEffectiveGravity();
-
-		final double newX = x - gravityVec.x * gravity;
-		final double newY = y + gravity - gravity * gravityVec.y;
-		final double newZ = z - gravityVec.z * gravity;
-
-		original.call(instance, newX, newY, newZ);
+		instance.setDeltaMovement(x - direction.x * gravity, y + gravity - gravity * direction.y, z - direction.z * gravity);
+		return false;
 	}
 }

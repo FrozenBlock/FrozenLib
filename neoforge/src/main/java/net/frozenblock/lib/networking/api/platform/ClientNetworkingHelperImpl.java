@@ -20,6 +20,7 @@ package net.frozenblock.lib.networking.api.platform;
 import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
@@ -37,6 +38,11 @@ public final class ClientNetworkingHelperImpl {
 
 	public static void sendToServer(CustomPacketPayload payload) {
 		Minecraft.getInstance().getConnection().send(payload);
+	}
+
+	public static boolean canSendPlay(CustomPacketPayload.Type<?> type) {
+		final ClientPacketListener connection = Minecraft.getInstance().getConnection();
+		return connection != null && connection.hasChannel(type);
 	}
 
 	public static <P extends CustomPacketPayload> void registerGlobalClientConfigReceiver(

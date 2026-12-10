@@ -16,6 +16,8 @@ val toml4j_version: String by project
 val xjs_data_version: String by project
 val xjs_compat_version: String by project
 val fresult_version: String by project
+val sodium_version: String by project
+val subpacks_version: String by project
 
 common {
     accessWidener()
@@ -30,6 +32,9 @@ dependencies {
     // Cloth Config
     compileOnly("me.shedaniel.cloth:cloth-config:$cloth_config_version")
 
+    // SubPacks
+    compileOnly("net.frozenblock:subpacks-common:$subpacks_version")
+
     // Toml
     api("com.moandjiezana.toml:toml4j:$toml4j_version")
 
@@ -42,6 +47,9 @@ dependencies {
 
     // Fresult
     compileOnlyApi("com.personthecat:fresult:$fresult_version")
+
+    // Sodium
+    compileOnly("net.caffeinemc:sodium-fabric:$sodium_version")
 }
 
 val githubActions: Boolean = System.getenv("GITHUB_ACTIONS") == "true"

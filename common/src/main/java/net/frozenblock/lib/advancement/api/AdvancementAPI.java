@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.FrozenLibConstants;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
@@ -98,7 +99,14 @@ public final class AdvancementAPI {
 		var lootTables = registries.lookupOrThrow(Registries.LOOT_TABLE);
 
 		final List<Holder<LootTable>> finalLootTables = new ArrayList<>(advancement.frozenLib$getRewards().frozenLib$getLoot().stream().toList());
-		finalLootTables.addAll(newLootTables.stream().map(lootTables::getOrThrow).toList());
+		for (ResourceKey<LootTable> key : newLootTables) {
+			final Optional<Holder.Reference<LootTable>> lootTable = lootTables.get(key);
+			if (lootTable.isPresent()) {
+				finalLootTables.add(lootTable.get());
+			} else {
+				FrozenLibConstants.LOGGER.warn("Advancement reward loot table {} does not exist", key.identifier());
+			}
+		}
 		advancement.frozenLib$getRewards().frozenLib$setLoot(HolderSet.direct(Collections.unmodifiableList(finalLootTables)));
 	}
 

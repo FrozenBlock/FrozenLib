@@ -36,6 +36,7 @@ val minecraft_base_version_override: String by project
 val fabric_api_version: String by project
 val fabric_kotlin_version: String by project
 val frozenlib_version: String by project
+val subpacks_version: String by project
 
 val lombok_version: String by project
 
@@ -55,6 +56,8 @@ mod {
     } else {
         additional.add("minecraft_version", "~$minecraft_version-")
     }
+    additional.add("subpacks_version", subpacks_version.substringBefore("-mc").let { ">=$it <${it.substringBefore('.').toInt() + 1}.0.0-" })
+    additional.add("subpacks_version_range", subpacks_version.substringBefore("-mc").let { "[$it,${it.substringBefore('.').toInt() + 1}.0.0-alpha)" })
 }
 
 setupGithubRelease()
@@ -119,6 +122,12 @@ subprojects {
         }
         maven("https://maven.frozenblock.net/snapshot") { // Candlelight & Triangle
             name = "FrozenBlock Snapshot"
+        }
+        maven("https://maven.frozenblock.net/caffeinemc") {
+            name = "CaffeineMC"
+            content {
+                includeGroup("net.caffeinemc")
+            }
         }
     }
 

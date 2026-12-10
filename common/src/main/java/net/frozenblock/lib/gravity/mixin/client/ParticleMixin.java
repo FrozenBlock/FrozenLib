@@ -17,8 +17,6 @@
 
 package net.frozenblock.lib.gravity.mixin.client;
 
-import com.llamalad7.mixinextras.sugar.Share;
-import com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef;
 import net.frozenblock.lib.gravity.api.GravityAPI;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -51,18 +49,6 @@ public class ParticleMixin {
 	@Shadow
 	protected float gravity;
 
-	@Inject(method = "tick", at = @At("HEAD"))
-	private void frozenLib$storeY(
-		CallbackInfo info,
-		@Share("oldX") LocalDoubleRef oldX,
-		@Share("oldY") LocalDoubleRef oldY,
-		@Share("oldZ") LocalDoubleRef oldZ
-	) {
-		oldX.set(this.xd);
-		oldY.set(this.yd);
-		oldZ.set(this.zd);
-	}
-
 	@Inject(
 		method = "tick",
 		at = @At(
@@ -71,15 +57,13 @@ public class ParticleMixin {
 			ordinal = 0
 		)
 	)
-	private void frozenLib$useGravity(
-		CallbackInfo info,
-		@Share("oldX") LocalDoubleRef oldX,
-		@Share("oldY") LocalDoubleRef oldY,
-		@Share("oldZ") LocalDoubleRef oldZ
-	) {
-		final Vec3 gravity = GravityAPI.calculateGravity(this.level, this.y).scale(this.gravity).scale(BASE_GRAVITY);
-		this.xd = oldX.get() - gravity.x;
-		this.yd = oldY.get() - gravity.y;
-		this.zd = oldZ.get() - gravity.z;
+	private void frozenLib$useGravity(CallbackInfo info) {
+		final Vec3 direction = GravityAPI.calculateGravity(this.level, this.y);
+		if (direction == GravityAPI.DEFAULT_GRAVITY) return;
+
+		final double gravity = this.gravity * BASE_GRAVITY;
+		this.xd -= direction.x * gravity;
+		this.yd += gravity - direction.y * gravity;
+		this.zd -= direction.z * gravity;
 	}
 }

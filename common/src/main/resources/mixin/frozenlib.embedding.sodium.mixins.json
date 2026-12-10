@@ -1,0 +1,22 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  },
+  "package": "net.frozenblock.lib.embedding.mixin.client.sodium",
+  "plugin": "net.frozenblock.lib.embedding.mixin.client.sodium.EmbeddingSodiumMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "client": [
+    "AbstractBlockRenderContextMixin",
+    "ArrayLightDataCacheMixin",
+    "BlockRendererMixin",
+    "ChunkBuilderMeshingTaskMixin",
+    "ClonedChunkSectionMixin",
+    "DefaultFluidRendererMixin",
+    "LevelSliceMixin"
+  ]
+}

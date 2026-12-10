@@ -25,8 +25,6 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -113,6 +111,14 @@ public final class NetworkingHelper {
 		throw new AssertionError();
 	}
 
+	/**
+	 * @return whether the player's client has registered the play payload type, so it can receive it
+	 */
+	@PlatformImpl
+	public static boolean canSendPlay(ServerPlayer player, CustomPacketPayload.Type<?> type) {
+		throw new AssertionError();
+	}
+
 	@PlatformImpl
 	public static ConfigPacketSender getServerConfigSender(ServerConfigurationPacketListenerImpl handler) {
 		throw new AssertionError();
@@ -124,8 +130,7 @@ public final class NetworkingHelper {
 	}
 
 	public static void sendPacketToAllPlayers(ServerLevel level, CustomPacketPayload payload) {
-		final Packet<?> packet = new ClientboundCustomPayloadPacket(payload);
-		for (ServerPlayer serverPlayer : level.players()) serverPlayer.connection.send(packet);
+		for (ServerPlayer serverPlayer : level.players()) sendToPlayer(serverPlayer, payload);
 	}
 
 	public static boolean isLocalPlayer(Player player) {

@@ -79,5 +79,7 @@ public final class FrozenLibEntityTypeTagsProvider extends FabricTagsProvider.En
 
 		this.tag(EntityTypeTags.FALL_DAMAGE_IMMUNE)
 			.addOptionalTag(FrozenLibEntityTypeTags.BLAZES);
+
+		this.tag(FrozenLibEntityTypeTags.EMITS_BOUND_SOUNDS);
 	}
 }

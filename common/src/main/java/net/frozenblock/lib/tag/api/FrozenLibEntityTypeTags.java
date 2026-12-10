@@ -39,6 +39,7 @@ public final class FrozenLibEntityTypeTags {
 	public static final TagKey<EntityType<?>> NAUTILI = bind("nautili");
 	public static final TagKey<EntityType<?>> GOLEMS = bind("golems");
 	public static final TagKey<EntityType<?>> ON_FIRE = bind("on_fire");
+	public static final TagKey<EntityType<?>> EMITS_BOUND_SOUNDS = bind("emits_bound_sounds");
 
     private static TagKey<EntityType<?>> bind(String path) {
         return TagKey.create(Registries.ENTITY_TYPE, FrozenLibConstants.id(path));

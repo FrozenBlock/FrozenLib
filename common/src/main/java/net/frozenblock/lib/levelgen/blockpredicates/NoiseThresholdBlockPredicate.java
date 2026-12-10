@@ -53,7 +53,6 @@ public record NoiseThresholdBlockPredicate(ResourceKey<NormalNoise> noise, Optio
 		return new NoiseThresholdBlockPredicate(noise, Optional.empty(), Optional.of(maxThreshold), is3d);
 	}
 
-
 	public static NoiseThresholdBlockPredicate of(ResourceKey<NormalNoise> noise, double minThreshold, double maxThreshold, boolean is3d) {
 		return new NoiseThresholdBlockPredicate(noise, Optional.of(minThreshold), Optional.of(maxThreshold), is3d);
 	}

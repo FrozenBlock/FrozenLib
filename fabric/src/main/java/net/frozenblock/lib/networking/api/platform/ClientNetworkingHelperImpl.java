@@ -39,6 +39,10 @@ public final class ClientNetworkingHelperImpl {
 		ClientPlayNetworking.send(payload);
 	}
 
+	public static boolean canSendPlay(CustomPacketPayload.Type<?> type) {
+		return ClientPlayNetworking.canSend(type);
+	}
+
 	public static <P extends CustomPacketPayload> void registerGlobalClientConfigReceiver(
 		CustomPacketPayload.Type<P> type,
 		ClientNetworkingHelper.ClientConfigPayloadHandler<P> handler

@@ -42,7 +42,7 @@ public class ServerPlayerGameModeMixin { // In common mixins.json
 		ServerLevel instance, BlockPos pos, boolean movedByPiston, Operation<Boolean> original,
 		@Local(name = "adjustedState") BlockState adjustedState
 	) {
-		if (adjustedState.getBlock() instanceof WaterLikeBlock waterLikeBlock) {
+		if (adjustedState.getBlock() instanceof WaterLikeBlock waterLikeBlock && instance.getChunkAt(pos).getBlockState(pos).is(adjustedState.getBlock())) {
 			instance.setBlockAndUpdate(pos, waterLikeBlock.postDestroyState());
 			return true;
 		}

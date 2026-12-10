@@ -32,7 +32,7 @@ public class RavagerMixin {
 		method = "aiStep",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/world/entity/monster/Ravager;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"
+			target = "Lnet/minecraft/world/entity/monster/Ravager;playSound(Lnet/minecraft/sounds/SoundEvent;)V"
 		)
 	)
 	private void startShaking(CallbackInfo info) {

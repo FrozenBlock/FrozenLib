@@ -21,7 +21,7 @@ package net.frozenblock.lib.event.api;
  * A cross-platform event, analogous to Fabric's {@code Event<T>}.
  *
  * <p>On Fabric this is backed directly by Fabric's array-backed event system.
- * On NeoForge this is backed by a real {@code IEventBus} dispatch.
+ * On NeoForge it is an array of its listeners, invoked the same way.
  *
  * @param <T> the listener callback type
  */

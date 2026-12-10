@@ -45,6 +45,16 @@
     "mixin/frozenlib.advancement.mixins.json",
     "mixin/frozenlib.block.mixins.json",
     "mixin/frozenlib.block.fabric.mixins.json",
+    "mixin/frozenlib.embedding.mixins.json",
+    "mixin/frozenlib.embedding.fabric.mixins.json",
+    "mixin/frozenlib.embedding.sodium.mixins.json",
+    "mixin/frozenlib.embedding.bobby.mixins.json",
+    "mixin/frozenlib.embedding.c2me.mixins.json",
+    "mixin/frozenlib.embedding.iris.mixins.json",
+    "mixin/frozenlib.embedding.lithium.mixins.json",
+    "mixin/frozenlib.embedding.lod.mixins.json",
+    "mixin/frozenlib.embedding.starlight.mixins.json",
+    "mixin/frozenlib.embedding.moonrise.mixins.json",
     "mixin/frozenlib.cape.mixins.json",
     "mixin/frozenlib.clothconfig.mixins.json",
     "mixin/frozenlib.core.mixins.json",
@@ -86,6 +96,7 @@
   "depends": {
     "fabricloader": "${fabric_loader_version}",
     "fabric-api": "*",
+    "subpacks": "${subpacks_version}",
     "minecraft": "${minecraft_version}",
     "java": ">=25"
   },
@@ -113,7 +124,9 @@
       ]
     },
     "lithium:options": {
-      "mixin.world.raycast": false
+      "mixin.world.raycast": false,
+      "mixin.world.chunk_ticking.precipitation": false,
+      "mixin.ai.pathing": false
     }
   }
 }

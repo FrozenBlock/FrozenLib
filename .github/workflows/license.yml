@@ -32,6 +32,13 @@ jobs:
           ref: v26.1
           submodules: recursive
           path: cloth-config
+      - name: Checkout SubPacks
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          repository: FrozenBlock/SubPacks
+          ref: main
+          path: SubPacks
       - name: Validating the Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v5
       - name: Setting up Java ${{ matrix.java }}

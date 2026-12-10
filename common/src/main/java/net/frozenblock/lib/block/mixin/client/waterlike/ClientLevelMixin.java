@@ -18,23 +18,20 @@
 package net.frozenblock.lib.block.mixin.client.waterlike;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
+import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Slice;
 
 @ClientOnly
@@ -51,17 +48,16 @@ public class ClientLevelMixin {
 	public ParticleOptions frozenLib$useWaterLikeDripParticle(
 		ParticleOptions original,
 		@Local(name = "state") BlockState state,
+		@Local(argsOnly = true) BlockPos.MutableBlockPos pos,
 		@Share("frozenLib$waterLikeBlock") LocalRef<WaterLikeBlock> waterLikeRef
 	) {
-		if (state.getBlock() instanceof WaterLikeBlock waterLikeBlock) {
-			waterLikeRef.set(waterLikeBlock);
-			return waterLikeBlock.dripParticle();
-		}
-		waterLikeRef.set(null);
-		return original;
+		final BlockState waterLikeState = EmbeddedBlocksImpl.waterLikeState(ClientLevel.class.cast(this), pos, state);
+		final WaterLikeBlock waterLikeBlock = waterLikeState.getBlock() instanceof WaterLikeBlock block ? block : null;
+		waterLikeRef.set(waterLikeBlock);
+		return waterLikeBlock != null ? waterLikeBlock.dripParticle() : original;
 	}
 
-	@WrapOperation(
+	@ModifyArg(
 		method = "doAnimateTick",
 		at = @At(
 			value = "INVOKE",
@@ -75,32 +71,27 @@ public class ClientLevelMixin {
 			)
 		)
 	)
-	public int frozenLib$useWaterLikeDripParticleChance(
-		RandomSource instance, int i, Operation<Integer> original,
-		@Share("frozenLib$waterLikeBlock") LocalRef<WaterLikeBlock> waterLikeRef
-	) {
-		return original.call(instance, waterLikeRef.get() != null ? waterLikeRef.get().dripParticleChance() : i);
+	public int frozenLib$useWaterLikeDripParticleChance(int chance, @Share("frozenLib$waterLikeBlock") LocalRef<WaterLikeBlock> waterLikeRef) {
+		final WaterLikeBlock waterLikeBlock = waterLikeRef.get();
+		return waterLikeBlock != null ? waterLikeBlock.dripParticleChance() : chance;
 	}
 
-	@WrapOperation(
+	@ModifyArg(
 		method = "doAddParticle(Lnet/minecraft/core/particles/ParticleOptions;ZZDDDDDD)V",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/particle/ParticleEngine;createParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;"
-		)
+		),
+		index = 0
 	)
-	private Particle frozenLib$replaceWithWaterLikeParticles(
-		ParticleEngine instance, ParticleOptions options, double x, double y, double z, double xa, double ya, double za, Operation<Particle> original
-	) {
-		final ClientLevel level = ClientLevel.class.cast(this);
-		if (options.equals(ParticleTypes.BUBBLE)) {
-			final BlockState state = level.getBlockState(BlockPos.containing(x, y, z));
-			if (state.getBlock() instanceof WaterLikeBlock waterLikeBlock) options = waterLikeBlock.bubbleParticle();
-		} else if (options.equals(ParticleTypes.SPLASH)) {
-			final BlockState state = level.getBlockState(BlockPos.containing(x, y, z));
-			if (state.getBlock() instanceof WaterLikeBlock waterLikeBlock) options = waterLikeBlock.splashParticle();
-		}
+	private ParticleOptions frozenLib$replaceWithWaterLikeParticles(ParticleOptions options, double x, double y, double z, double xa, double ya, double za) {
+		final boolean bubble = options == ParticleTypes.BUBBLE;
+		if (!bubble && options != ParticleTypes.SPLASH) return options;
 
-		return original.call(instance, options, x, y, z, xa, ya, za);
+		final ClientLevel level = ClientLevel.class.cast(this);
+		final BlockPos pos = BlockPos.containing(x, y, z);
+		final BlockState state = EmbeddedBlocksImpl.waterLikeState(level, pos, level.getBlockState(pos));
+		if (!(state.getBlock() instanceof WaterLikeBlock waterLikeBlock)) return options;
+		return bubble ? waterLikeBlock.bubbleParticle() : waterLikeBlock.splashParticle();
 	}
 }

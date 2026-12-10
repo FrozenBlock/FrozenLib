@@ -42,6 +42,14 @@ public final class ClientNetworkingHelper {
 		throw new AssertionError();
 	}
 
+	/**
+	 * @return whether the connected server has registered the play payload type, so it can receive it
+	 */
+	@PlatformImpl
+	public static boolean canSendPlay(CustomPacketPayload.Type<?> type) {
+		throw new AssertionError();
+	}
+
 	@PlatformImpl
 	public static <P extends CustomPacketPayload> void registerGlobalClientConfigReceiver(
 		CustomPacketPayload.Type<P> type,

@@ -17,10 +17,8 @@
 
 package net.frozenblock.lib.renderer.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import java.util.Map;
-import java.util.stream.Collectors;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.renderer.FrozenLibRenderState;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -29,29 +27,30 @@ import net.minecraft.client.renderer.state.MapRenderState;
 import net.minecraft.util.context.ContextKey;
 import net.neoforged.neoforge.client.renderstate.BaseRenderState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @ClientOnly
 @Mixin(BaseRenderState.class)
 public abstract class BaseRenderStateMixin implements FrozenLibRenderState {
 
-	@WrapOperation(
+	@WrapWithCondition(
 		method = "resetRenderData",
 		at = @At(
 			value = "INVOKE",
 			target = "Ljava/util/Map;clear()V"
 		)
 	)
-	private void frozenLib$keepFrozenLibData(Map<ContextKey<?>, Object> extensions, Operation<Void> original) {
+	private boolean frozenLib$keepFrozenLibData(Map<ContextKey<?>, Object> extensions) {
 		final BaseRenderState state = BaseRenderState.class.cast(this);
 		// These three RenderStates are manually reset by NeoForge at a strange time.
-		if (!(state instanceof EntityRenderState || state instanceof MapRenderState || state instanceof MapRenderState.MapDecorationRenderState)) return;
+		if (!(state instanceof EntityRenderState || state instanceof MapRenderState || state instanceof MapRenderState.MapDecorationRenderState)) return false;
+		if (!extensions.isEmpty()) extensions.keySet().removeIf(BaseRenderStateMixin::frozenLib$isForeign);
+		return false;
+	}
 
-		final var frozenLibData = extensions.entrySet()
-			.stream().filter(key -> key.getKey().name().getNamespace().equals(FrozenLibConstants.MOD_ID))
-			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-
-		original.call(extensions);
-		extensions.putAll(frozenLibData);
+	@Unique
+	private static boolean frozenLib$isForeign(ContextKey<?> key) {
+		return !FrozenLibConstants.MOD_ID.equals(key.name().getNamespace());
 	}
 }

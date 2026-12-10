@@ -1,0 +1,12 @@
+{
+  "type": "fluid",
+  "embeds": {
+    "flows_through": [
+      "#frozenlib:water_flows_through"
+    ],
+    "in": [
+      "#frozenlib:embeds_water",
+      "#frozenlib:divides_fluids"
+    ]
+  }
+}

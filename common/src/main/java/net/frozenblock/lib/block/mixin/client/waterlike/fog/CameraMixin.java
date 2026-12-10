@@ -19,9 +19,12 @@ package net.frozenblock.lib.block.mixin.client.waterlike.fog;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import net.frozenblock.lib.block.client.impl.waterlike.WaterLikeFogUtil;
+import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,7 +66,7 @@ public abstract class CameraMixin {
 		)
 	)
 	private void frozenLib$tickWaterLikeFogHandler(CallbackInfo info) {
-		WaterLikeFogUtil.tick(this.frozenLib$fluidFogBlockState, this.fogType, false);
+		if (this.frozenLib$isMainCamera()) WaterLikeFogUtil.tick(this.frozenLib$fluidFogBlockState, this.fogType, false);
 	}
 
 	@Inject(
@@ -92,7 +95,7 @@ public abstract class CameraMixin {
 		)
 	)
 	private void frozenLib$captureFluidFogBlockStateAtCameraPosition(CallbackInfoReturnable<FogType> info) {
-		this.frozenLib$fluidFogBlockState = this.level.getBlockState(this.blockPosition);
+		this.frozenLib$fluidFogBlockState = EmbeddedBlocksImpl.waterLikeState(this.level, this.blockPosition, this.level.getBlockState(this.blockPosition));
 	}
 
 	@Inject(
@@ -113,11 +116,13 @@ public abstract class CameraMixin {
 		CallbackInfoReturnable<FogType> info,
 		@Local(name = "checkPos") BlockPos checkPos
 	) {
-		this.frozenLib$fluidFogBlockState = this.level.getBlockState(checkPos);
+		this.frozenLib$fluidFogBlockState = EmbeddedBlocksImpl.waterLikeState(this.level, checkPos, this.level.getBlockState(checkPos));
 	}
 
 	@Inject(method = "update", at = @At("RETURN"))
 	public void frozenLib$resetOrInitializeWaterLikeFog(DeltaTracker deltaTracker, CallbackInfo info) {
+		if (!this.frozenLib$isMainCamera()) return;
+
 		if (this.fogType != FogType.WATER || this.frozenLib$fluidFogBlockState == null) {
 			WaterLikeFogUtil.reset(true);
 		} else if (this.frozenLib$previousFogType != FogType.WATER) {
@@ -129,6 +134,12 @@ public abstract class CameraMixin {
 
 	@Inject(method = "reset", at = @At("HEAD"))
 	private void frozenLib$resetWaterLikeFog(CallbackInfo info) {
-		WaterLikeFogUtil.reset(true);
+		if (this.frozenLib$isMainCamera()) WaterLikeFogUtil.reset(true);
+	}
+
+	@Unique
+	private boolean frozenLib$isMainCamera() {
+		final GameRenderer renderer = Minecraft.getInstance().gameRenderer;
+		return renderer != null && renderer.mainCamera() == (Object) this;
 	}
 }

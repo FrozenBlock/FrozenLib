@@ -9,6 +9,12 @@
   "mixins": [
     "BootstrapMixin",
     "BootstrappedRegistryStateMixin",
+    "BuiltinRegistryBuilderMixin",
+    "ConfigReloadMixin",
     "VanillaRegistriesMixin"
+  ],
+  "client": [
+    "client.BuiltinRegistryBuilderMixin",
+    "client.ConfigReloadClientMixin"
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.frozenblock.lib.embedding.mixin.bobby",
+  "plugin": "net.frozenblock.lib.embedding.mixin.bobby.EmbeddingBobbyMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "client": [
+    "BobbyChunkSerializerMixin"
+  ]
+}

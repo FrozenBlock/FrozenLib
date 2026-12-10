@@ -201,9 +201,6 @@ transitive-accessible method net/minecraft/client/renderer/block/BuiltInBlockMod
 # Rendering
 transitive-accessible field net/minecraft/client/color/block/BlockColors BLANK_LAYER Lnet/minecraft/client/color/block/BlockTintSource;
 
-# Clip Group
-transitive-inject-interface net/minecraft/world/entity/Entity net/frozenblock/lib/block/impl/clipgroup/ClipGroupInterface
-
 # Block Entity
 transitive-inject-interface net/minecraft/world/level/block/entity/PotentSulfurBlockEntity net/frozenblock/lib/wind/disturbance/geyser/PotentSulfurWindAccess
 
@@ -233,6 +230,10 @@ transitive-accessible field net/minecraft/world/level/ClipContext collisionConte
 
 # Fluid
 ####################################################################################
+
+# Spread
+transitive-accessible class net/minecraft/world/level/material/FlowingFluid$SpreadContext
+transitive-accessible method net/minecraft/world/level/material/FlowingFluid$SpreadContext <init> (Lnet/minecraft/world/level/material/FlowingFluid;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)V
 
 # Bubble Column
 transitive-accessible field net/minecraft/world/level/block/BubbleColumnBlock CHECK_PERIOD I
@@ -545,7 +546,6 @@ transitive-accessible field net/minecraft/client/sounds/SoundEngine tickCount I
 transitive-accessible field net/minecraft/client/sounds/SoundEngine instanceToChannel Ljava/util/Map;
 transitive-accessible field net/minecraft/client/sounds/SoundEngine channelAccess Lnet/minecraft/client/sounds/ChannelAccess;
 transitive-mutable field net/minecraft/client/resources/sounds/AbstractSoundInstance identifier Lnet/minecraft/resources/Identifier;
-transitive-extendable method net/minecraft/client/resources/sounds/AbstractTickableSoundInstance stop ()V
 transitive-accessible field net/minecraft/client/resources/sounds/AbstractSoundInstance pitch F
 
 transitive-inject-interface net/minecraft/client/sounds/SoundEngine net/frozenblock/lib/levelgen/music/pitch/impl/client/SoundEnginePitchInterface

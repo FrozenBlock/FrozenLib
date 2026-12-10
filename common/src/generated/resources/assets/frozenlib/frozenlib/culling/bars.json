@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "#minecraft:bars"
+  ],
+  "merge": "same_block"
+}

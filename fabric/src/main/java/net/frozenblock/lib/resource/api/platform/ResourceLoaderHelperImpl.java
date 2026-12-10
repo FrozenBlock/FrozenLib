@@ -47,7 +47,7 @@ public final class ResourceLoaderHelperImpl {
 		@Nullable PackType packType,
 		Identifier id,
 		String modId,
-		Component displayName,
+		@Nullable Component displayName,
 		PackSource source,
 		PackActivationType activationType
 	) {
@@ -70,9 +70,10 @@ public final class ResourceLoaderHelperImpl {
 
 		final ModContainer modContainer = getModContainer(modId);
 		final net.fabricmc.fabric.api.resource.v1.pack.PackActivationType fabricActivationType = toFabric(activationType);
+		final Component title = displayName == null ? Component.literal(id.getNamespace() + "/" + id.getPath()) : displayName;
 		return StringUtil.isNullOrEmpty(path)
-			? ResourceLoader.registerBuiltinPack(id, modContainer, displayName, fabricActivationType)
-			: ResourceLoader.registerBuiltinPack(id, path, modContainer, displayName, fabricActivationType);
+			? ResourceLoader.registerBuiltinPack(id, modContainer, title, fabricActivationType)
+			: ResourceLoader.registerBuiltinPack(id, path, modContainer, title, fabricActivationType);
 	}
 
 	public static Optional<PackSource> getPackSourceOverride(String packId) {

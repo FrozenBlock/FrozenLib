@@ -24,7 +24,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 
 public record WindAccessPacket(Vec3 accessPos) implements CustomPacketPayload {
-	public static final Type<WindAccessPacket> TYPE = new Type<>(FrozenLibConstants.id("wind_access"));
+	public static final Type<WindAccessPacket> PACKET_TYPE = new Type<>(FrozenLibConstants.id("wind_access"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, WindAccessPacket> CODEC = StreamCodec.composite(
 		Vec3.STREAM_CODEC, WindAccessPacket::accessPos,
 		WindAccessPacket::new
@@ -32,6 +32,6 @@ public record WindAccessPacket(Vec3 accessPos) implements CustomPacketPayload {
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
-		return TYPE;
+		return PACKET_TYPE;
 	}
 }

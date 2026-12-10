@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "minecraft:light_blue_stained_glass",
+    "minecraft:light_blue_stained_glass_pane"
+  ],
+  "merge": "group"
+}

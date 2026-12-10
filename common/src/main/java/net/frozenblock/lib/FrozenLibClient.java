@@ -19,9 +19,17 @@ package net.frozenblock.lib;
 
 import lombok.experimental.UtilityClass;
 import net.fabricmc.frozenblock.datafixer.impl.client.ClientFreezer;
+import net.frozenblock.lib.block.client.impl.shape.BlockOutlineFiles;
 import net.frozenblock.lib.cape.client.api.ClientCapeUtil;
 import net.frozenblock.lib.config.v2.ConfigSerializer;
 import net.frozenblock.lib.debug.client.gui.FrozenLibDebugScreenEntries;
+import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
+import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
+import net.frozenblock.lib.embedding.impl.EmbedViews;
+import net.frozenblock.lib.embedding.impl.client.BlockCulling;
+import net.frozenblock.lib.embedding.impl.client.BlockOverlays;
+import net.frozenblock.lib.embedding.impl.client.EncasedDisplays;
+import net.frozenblock.lib.embedding.impl.client.PartDisplays;
 import net.frozenblock.lib.entity.client.impl.spottingicon.SpottingIconHudElement;
 import net.frozenblock.lib.entity.client.impl.suffocation.ClientSuffocationState;
 import net.frozenblock.lib.entity.client.impl.suffocation.SuffocationOverlayRenderer;
@@ -39,7 +47,10 @@ import net.frozenblock.lib.renderer.model.FrozenLibModelLayers;
 import net.frozenblock.lib.renderer.pipeline.variant.FrozenLibEntityRenderPipelineVariants;
 import net.frozenblock.lib.resource.client.api.pack.ModResourcePackApi;
 import net.frozenblock.lib.screenshake.api.client.ClientScreenShaker;
-import net.frozenblock.lib.sound.client.impl.FlyBySoundHub;
+import net.frozenblock.lib.sound.client.impl.binding.EmitterMatcher;
+import net.frozenblock.lib.sound.client.impl.binding.SoundBindingFiles;
+import net.frozenblock.lib.sound.client.impl.bound.BoundSoundsClient;
+import net.frozenblock.lib.sound.client.impl.filter.AudioFilterFiles;
 import net.frozenblock.lib.wind.WindManager;
 import net.frozenblock.lib.wind.client.ClientWindUtil;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -70,6 +81,15 @@ public final class FrozenLibClient {
 		ClientWindUtil.init();
 		FrozenLibDebugScreenEntries.init();
 		FileTransferEventListenerClient.init();
+		BlockOverlays.init();
+		BlockCulling.init();
+		BlockOutlineFiles.init();
+		AudioFilterFiles.init();
+		SoundBindingFiles.init();
+		BoundSoundsClient.init();
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.execute(() -> EmbedThreadLocal.bind(Thread.currentThread())));
+		ClientTickEvents.START_CLIENT_TICK.register(client -> EmbedViews.closeLeaked());
+		ClientTickEvents.END_CLIENT_TICK.register(EmitterMatcher::tick);
 
 		HudElementRegistry.attachElementAfter(
 			VanillaHudAnchor.MISC_OVERLAYS,
@@ -96,7 +116,6 @@ public final class FrozenLibClient {
 				final Minecraft minecraft = Minecraft.getInstance();
 				WindManager.getOrCreate(level).tick(level);
 				ClientScreenShaker.tick(minecraft, level);
-				FlyBySoundHub.tick(minecraft, minecraft.getCameraEntity(), true);
 
 				if (minecraft.player != null) ClientSuffocationState.clientTick(minecraft.player);
 				SuffocationPostEffectManager.tick(minecraft);
@@ -113,8 +132,13 @@ public final class FrozenLibClient {
 	}
 
 	private static void clearStaticClientData() {
+		PartDisplays.clear();
+		EmbedBlockEntities.forgetClient();
+		EncasedDisplays.clear();
 		ClientScreenShaker.reset();
 		ClientSuffocationState.reset();
 		SuffocationPostEffectManager.reset();
+		EmitterMatcher.reset();
+		BoundSoundsClient.clear();
 	}
 }

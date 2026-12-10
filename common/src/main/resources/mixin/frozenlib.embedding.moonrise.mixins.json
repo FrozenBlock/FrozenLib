@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.frozenblock.lib.embedding.mixin.moonrise",
+  "plugin": "net.frozenblock.lib.embedding.mixin.moonrise.EmbeddingMoonriseMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixins": [
+    "CollisionUtilMixin",
+    "MoonriseEntityMixin",
+    "MoonriseLevelChunkMixin",
+    "MoonriseLevelMixin"
+  ]
+}

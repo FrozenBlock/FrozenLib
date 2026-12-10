@@ -33,7 +33,7 @@ public final class EventRegistryImpl{
 	}
 
 	public static <T> Event<T> createEnvironmentEvent(Class<T> type, T emptyInvoker, Function<T[], T> invokerFactory) {
-		final NeoForgeEvent<T> event = new NeoForgeEvent<>(type, invokerFactory);
+		final NeoForgeEvent<T> event = new NeoForgeEvent<>(type, emptyInvoker, invokerFactory);
 		autoRegister(event, type);
 		return event;
 	}

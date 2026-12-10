@@ -28,7 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 public record CapeCustomizePacket(Optional<Cape> cape) implements CustomPacketPayload {
-	public static final Type<CapeCustomizePacket> TYPE = new Type<>(FrozenLibConstants.id("customize_cape"));
+	public static final Type<CapeCustomizePacket> PACKET_TYPE = new Type<>(FrozenLibConstants.id("customize_cape"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, CapeCustomizePacket> CODEC = StreamCodec.composite(
 		Cape.NETWORK_CODEC, CapeCustomizePacket::cape,
 		CapeCustomizePacket::new
@@ -44,7 +44,7 @@ public record CapeCustomizePacket(Optional<Cape> cape) implements CustomPacketPa
 
 	@Override
 	public Type<?> type() {
-		return TYPE;
+		return PACKET_TYPE;
 	}
 
 	public static void handle(CapeCustomizePacket packet, ServerPlayer player) {

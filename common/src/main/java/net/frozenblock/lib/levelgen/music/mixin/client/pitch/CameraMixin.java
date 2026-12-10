@@ -20,7 +20,10 @@ package net.frozenblock.lib.levelgen.music.mixin.client.pitch;
 import net.frozenblock.lib.levelgen.music.pitch.api.MusicPitchApi;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -31,6 +34,12 @@ public class CameraMixin {
 
 	@Inject(method = "reset", at = @At("HEAD"))
 	public void frozenLib$resetPitch(CallbackInfo info) {
-		MusicPitchApi.resetCurrentPitch();
+		if (this.frozenLib$isMainCamera()) MusicPitchApi.resetCurrentPitch();
+	}
+
+	@Unique
+	private boolean frozenLib$isMainCamera() {
+		final GameRenderer renderer = Minecraft.getInstance().gameRenderer;
+		return renderer != null && renderer.mainCamera() == (Object) this;
 	}
 }

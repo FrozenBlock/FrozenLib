@@ -87,7 +87,7 @@ public final class NetworkingHelperImpl {
 	}
 
 	public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
-		player.connection.send(payload);
+		if (player.connection.hasChannel(payload.type())) player.connection.send(payload);
 	}
 
 	public static <P extends CustomPacketPayload> void registerClientboundConfigPayloadType(
@@ -116,6 +116,10 @@ public final class NetworkingHelperImpl {
 
 	public static boolean canSendConfigPacket(ServerConfigurationPacketListenerImpl handler, CustomPacketPayload.Type<?> type) {
 		return handler.hasChannel(type);
+	}
+
+	public static boolean canSendPlay(ServerPlayer player, CustomPacketPayload.Type<?> type) {
+		return player.connection.hasChannel(type);
 	}
 
 	public static ConfigPacketSender getServerConfigSender(ServerConfigurationPacketListenerImpl handler) {

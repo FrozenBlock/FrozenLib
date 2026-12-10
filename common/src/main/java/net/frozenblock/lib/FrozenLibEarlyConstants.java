@@ -43,11 +43,10 @@ public final class FrozenLibEarlyConstants {
 	public static final boolean IS_DATAGEN = isDatagen();
 
 	private static boolean isDatagen() {
+		if (!ModLoader.isDevelopmentEnvironment()) return false;
 		final boolean isDatagen = Arrays.stream(ModLoader.getLaunchArgs())
-			.toList()
-			.stream()
-			.anyMatch(string -> string.contains("run/data"));
-		if (ModLoader.isDevelopmentEnvironment()) LOGGER.info("Datagen {}!", isDatagen ? "enabled" : "disabled");
+			.anyMatch(string -> string.replace('\\', '/').contains("run/data"));
+		LOGGER.info("Datagen {}!", isDatagen ? "enabled" : "disabled");
 		return isDatagen;
 	}
 

@@ -1,0 +1,12 @@
+{
+  "type": "block",
+  "embeds": {
+    "layer": [
+      "#minecraft:fences",
+      "#minecraft:walls"
+    ],
+    "on_top": [
+      "#minecraft:slabs"
+    ]
+  }
+}

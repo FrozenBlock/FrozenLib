@@ -21,6 +21,7 @@ import java.util.Optional;
 import net.frozenblock.lib.block.api.shape.ShapeUtil;
 import net.frozenblock.lib.block.impl.waterlike.BubbleColumnDirection;
 import net.frozenblock.lib.block.impl.waterlike.WaterLikeType;
+import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -190,6 +191,13 @@ public interface WaterLikeBlock {
 		return occupyState.setValue(BUBBLE_COLUMN_DIRECTION, BubbleColumnDirection.NONE);
 	}
 
+	/**
+	 * @return whether the state is the tile's own block, not one sharing the tile with it, which takes no part in columns
+	 */
+	static boolean isTileBlock(LevelReader level, BlockPos pos, BlockState state) {
+		return level.getChunk(pos).getBlockState(pos) == state;
+	}
+
 	static boolean canOccupyAsBubbleColumn(BlockState occupyState) {
 		if (!supportsBubbleColumns(occupyState)) return false;
 		final FluidState occupyFluid = occupyState.getFluidState();
@@ -261,7 +269,7 @@ public interface WaterLikeBlock {
 			return;
 		}
 
-		if (canOccupyAsBubbleColumn(state) && canBubbleColumnSurvive(level, pos)) level.scheduleTick(pos, block, BubbleColumnBlock.CHECK_PERIOD);
+		if (canOccupyAsBubbleColumn(state) && isTileBlock(level, pos, state) && canBubbleColumnSurvive(level, pos)) level.scheduleTick(pos, block, BubbleColumnBlock.CHECK_PERIOD);
 	}
 
 	/**
@@ -289,12 +297,17 @@ public interface WaterLikeBlock {
 
 		if ((entity.isInWater() || (entity.getInBlockState().is(this.myWaterLikeType(entity.registryAccess()).blocks())))) {
 			for (Direction direction : Direction.values()) {
-				if ((direction == Direction.UP && this.canWithinEntityTypesExitFromTop(state)) || level.getFluidState(pos.relative(direction)).is(FluidIds.WATER)) continue;
+				if ((direction == Direction.UP && this.canWithinEntityTypesExitFromTop(state)) || isWaterAt(level, pos.relative(direction))) continue;
 				shape = Shapes.or(shape, ShapeUtil.makePlaneFromDirection(direction, ENTITY_WITHIN_COLLISION_FROM_SIDE));
 			}
 		}
 
 		return shape;
+	}
+
+	private static boolean isWaterAt(BlockGetter level, BlockPos pos) {
+		final FluidState fluid = level.getFluidState(pos);
+		return (fluid.isEmpty() ? EmbeddedBlocksImpl.fillerFluid(level, pos) : fluid).is(FluidIds.WATER);
 	}
 
 	/**
@@ -324,6 +337,7 @@ public interface WaterLikeBlock {
 		BlockState neighborState,
 		RandomSource random
 	) {
+		if (!isTileBlock(level, pos, state)) return;
 		ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		updateColumn: {
 			if (!this.supportsBubbleColumns()) break updateColumn;
@@ -348,14 +362,14 @@ public interface WaterLikeBlock {
 		@Nullable Orientation orientation,
 		boolean movedByPiston
 	) {
-		if (this.supportsBubbleColumns()) level.scheduleTick(pos, block, BubbleColumnBlock.CHECK_PERIOD);
+		if (this.supportsBubbleColumns() && isTileBlock(level, pos, state)) level.scheduleTick(pos, block, BubbleColumnBlock.CHECK_PERIOD);
 	}
 
 	/**
 	 * Should be implemented in extending Blocks' {@code tick} methods.
 	 */
 	default void tickForWaterLike(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		if (!this.supportsBubbleColumns()) return;
+		if (!this.supportsBubbleColumns() || !isTileBlock(level, pos, state)) return;
 		updateAsBubbleColumn(level, pos, state, level.getBlockState(pos.below()));
 	}
 

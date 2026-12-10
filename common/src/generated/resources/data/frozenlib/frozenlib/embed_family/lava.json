@@ -1,0 +1,11 @@
+{
+  "type": "fluid",
+  "embeds": {
+    "flows_through": [
+      "#frozenlib:lava_flows_through"
+    ],
+    "in": [
+      "#frozenlib:embeds_lava"
+    ]
+  }
+}

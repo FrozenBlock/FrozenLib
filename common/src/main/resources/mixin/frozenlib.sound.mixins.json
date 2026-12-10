@@ -7,7 +7,28 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "EntityMixin",
+    "binding.EntityMixin",
+    "binding.PlayerListMixin",
+    "binding.PlayerMixin",
+    "binding.ServerGamePacketListenerImplMixin",
+    "binding.ServerLevelMixin",
+    "bound.EntityMixin",
+    "bound.JukeboxBlockEntityMixin",
+    "bound.JukeboxSongPlayerMixin",
+    "bound.PlayerChunkSenderMixin",
     "damage.PlayerMixin"
+  ],
+  "client": [
+    "client.CameraMixin",
+    "client.ChannelMixin",
+    "client.EntityBoundSoundInstanceAccessor",
+    "client.LibraryMixin",
+    "client.SoundEngineMixin",
+    "client.binding.ClientLevelMixin",
+    "client.binding.ClientPacketListenerMixin",
+    "client.binding.SoundEngineAccessor",
+    "client.bound.LevelEventHandlerMixin",
+    "client.bound.SoundBufferLibraryAccessor",
+    "client.bound.SoundEngineMixin"
   ]
 }

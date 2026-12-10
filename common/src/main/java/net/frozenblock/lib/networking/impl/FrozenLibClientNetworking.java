@@ -24,6 +24,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.frozenblock.lib.FrozenLibEarlyConstants;
+import net.frozenblock.lib.block.impl.shape.BlockShapeFiles;
+import net.frozenblock.lib.block.impl.shape.BlockShapePacket;
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.cape.impl.networking.LoadCapeRepoPacket;
 import net.frozenblock.lib.config.frozenlib_config.FrozenLibConfig;
@@ -31,6 +33,19 @@ import net.frozenblock.lib.config.v2.entry.ConfigEntry;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncPacket;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncUtil;
 import net.frozenblock.lib.config.v2.registry.ConfigV2Registry;
+import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.embedding.impl.client.CellPartsClient;
+import net.frozenblock.lib.embedding.impl.client.LoggedFluidsClient;
+import net.frozenblock.lib.embedding.impl.family.EmbedFamilyFiles;
+import net.frozenblock.lib.embedding.impl.networking.CellContentsChunkPacket;
+import net.frozenblock.lib.embedding.impl.networking.CellContentsUpdatePacket;
+import net.frozenblock.lib.embedding.impl.networking.CellPartBreakingPacket;
+import net.frozenblock.lib.embedding.impl.networking.CellPartEventPacket;
+import net.frozenblock.lib.embedding.impl.networking.EmbedBlockEntityPacket;
+import net.frozenblock.lib.embedding.impl.networking.EmbedBlockEventPacket;
+import net.frozenblock.lib.embedding.impl.networking.EmbedFamiliesPacket;
+import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsChunkPacket;
+import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsUpdatePacket;
 import net.frozenblock.lib.event.api.events.client.ClientConnectionEvents;
 import net.frozenblock.lib.file.transfer.FileTransferEvents;
 import net.frozenblock.lib.file.transfer.FileTransferFailPacket;
@@ -42,34 +57,18 @@ import net.frozenblock.lib.item.impl.cooldown.SerializableItemCooldowns;
 import net.frozenblock.lib.item.impl.cooldown.SerializableItemCooldownsSyncPacket;
 import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
 import net.frozenblock.lib.networking.api.NetworkingHelper;
-import net.frozenblock.lib.sound.api.predicate.SoundPredicate;
-import net.frozenblock.lib.sound.client.api.sounds.RelativeMovingSoundInstance;
-import net.frozenblock.lib.sound.client.api.sounds.RestrictedMovingSound;
-import net.frozenblock.lib.sound.client.api.sounds.RestrictedMovingSoundLoop;
-import net.frozenblock.lib.sound.client.api.sounds.RestrictedStartingSound;
-import net.frozenblock.lib.sound.client.api.sounds.distance_based.FadingDistanceSwitchingSound;
-import net.frozenblock.lib.sound.client.api.sounds.distance_based.RestrictedMovingFadingDistanceSwitchingSound;
-import net.frozenblock.lib.sound.client.api.sounds.distance_based.RestrictedMovingFadingDistanceSwitchingSoundLoop;
-import net.frozenblock.lib.sound.client.impl.FlyBySoundHub;
-import net.frozenblock.lib.sound.impl.networking.FadingDistanceSwitchingSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.FlyBySoundPacket;
+import net.frozenblock.lib.sound.client.impl.bound.BoundSoundsClient;
+import net.frozenblock.lib.sound.impl.networking.BoundSoundPacket;
+import net.frozenblock.lib.sound.impl.networking.BoundSoundStopPacket;
 import net.frozenblock.lib.sound.impl.networking.LocalPlayerSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.LocalSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.MovingFadingDistanceSwitchingRestrictionSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.MovingRestrictionSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.RelativeMovingSoundPacket;
-import net.frozenblock.lib.sound.impl.networking.StartingMovingRestrictionSoundLoopPacket;
+import net.frozenblock.lib.sound.impl.networking.SoundBindingPacket;
 import net.frozenblock.lib.wind.client.ClientWindUtil;
 import net.frozenblock.lib.wind.impl.networking.WindAccessPacket;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemCooldowns;
-import net.minecraft.world.phys.Vec3;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.jetbrains.annotations.ApiStatus;
@@ -87,13 +86,13 @@ public final class FrozenLibClientNetworking {
 		});
 
 		receiveLocalPlayerSoundPacket();
-		receiveLocalSoundPacket();
-		receiveRelativeMovingSoundPacket();
-		receiveStartingMovingRestrictionSoundLoopPacket();
-		receiveMovingRestrictionSoundPacket();
-		receiveFadingDistanceSwitchingSoundPacket();
-		receiveMovingFadingDistanceSwitchingSoundPacket();
-		receiveFlyBySoundPacket();
+		ClientNetworkingHelper.registerGlobalClientReceiver(SoundBindingPacket.PACKET_TYPE, (packet, minecraft, player) -> {});
+		ClientNetworkingHelper.registerGlobalClientReceiver(BoundSoundPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			BoundSoundsClient.receive(packet, minecraft)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(BoundSoundStopPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			BoundSoundsClient.receiveStop(packet, minecraft)
+		);
 		receiveCapeRepoPacket();
 		receiveCooldownChangePacket();
 		receiveForcedCooldownPacket();
@@ -101,10 +100,51 @@ public final class FrozenLibClientNetworking {
 		receiveFileTransferPacket();
 		receiveFileTransferFailPacket();
 		receiveWindDebugPacket();
+		receiveEmbeddingPackets();
+	}
+
+	private static void receiveEmbeddingPackets() {
+		ClientConnectionEvents.DISCONNECT.register((handler, client) -> {
+			EmbedFamilyFiles.forgetSynced();
+			BlockShapeFiles.forgetSynced();
+		});
+		ClientNetworkingHelper.registerGlobalClientReceiver(BlockShapePacket.PACKET_TYPE, (packet, minecraft, player) -> {
+			BlockShapeFiles.receive(packet.files());
+			if (minecraft.level != null) minecraft.levelExtractor.allChanged();
+		});
+		ClientNetworkingHelper.registerGlobalClientReceiver(EmbedFamiliesPacket.PACKET_TYPE, (packet, minecraft, player) -> {
+			if (minecraft.getConnection() == null) return;
+			EmbedRulesImpl.receive(packet.sources(), minecraft.getConnection().registryAccess());
+			if (minecraft.level != null) minecraft.levelExtractor.allChanged();
+		});
+		ClientNetworkingHelper.registerGlobalClientReceiver(LoggedFluidsChunkPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			LoggedFluidsClient.applyChunk(minecraft, packet)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(LoggedFluidsUpdatePacket.PACKET_TYPE, (packet, minecraft, player) ->
+			LoggedFluidsClient.applyUpdate(minecraft, packet)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(CellContentsChunkPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			CellPartsClient.applyChunk(minecraft, packet)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(CellContentsUpdatePacket.PACKET_TYPE, (packet, minecraft, player) ->
+			CellPartsClient.applyUpdate(minecraft, packet)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(CellPartBreakingPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			CellPartsClient.setBreaking(packet.breaker(), packet.pos(), packet.part().orElse(null))
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(CellPartEventPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			CellPartsClient.partEvent(minecraft, packet)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(EmbedBlockEntityPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			CellPartsClient.applyBlockEntities(minecraft, packet)
+		);
+		ClientNetworkingHelper.registerGlobalClientReceiver(EmbedBlockEventPacket.PACKET_TYPE, (packet, minecraft, player) ->
+			CellPartsClient.blockEvent(minecraft, packet)
+		);
 	}
 
 	private static void receiveWindDebugPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(WindAccessPacket.TYPE, (packet, minecraft, player) ->
+		ClientNetworkingHelper.registerGlobalClientReceiver(WindAccessPacket.PACKET_TYPE, (packet, minecraft, player) ->
 			ClientWindUtil.Debug.addAccessedPosition(packet.accessPos())
 		);
 	}
@@ -121,96 +161,6 @@ public final class FrozenLibClientNetworking {
 					minecraft.level.getRandom().nextLong()
 				)
 			);
-		});
-	}
-
-	private static void receiveLocalSoundPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(LocalSoundPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			final ClientLevel level = minecraft.level;
-			final Vec3 pos = packet.pos();
-			level.playLocalSound(pos.x, pos.y, pos.z, packet.sound().value(), packet.source(), packet.volume(), packet.pitch(), packet.distanceDelay());
-		});
-	}
-
-	private static void receiveRelativeMovingSoundPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(RelativeMovingSoundPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			if (player == null) return;
-			minecraft.getSoundManager().play(
-				new RelativeMovingSoundInstance(
-					packet.sound().value(),
-					packet.source(),
-					packet.volume(),
-					packet.pitch(),
-					player,
-					packet.pos(),
-					minecraft.level.getRandom().nextLong()
-				)
-			);
-		});
-	}
-
-	private static void receiveStartingMovingRestrictionSoundLoopPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(StartingMovingRestrictionSoundLoopPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			final ClientLevel level = minecraft.level;
-			final Entity entity = level.getEntity(packet.entityId());
-			if (entity == null) return;
-
-			final SoundPredicate<?> predicate = packet.predicateType().value().get();
-			minecraft.getSoundManager().play(
-				new RestrictedStartingSound<>(entity, packet.startingSound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.stopOnDeath(),
-				new RestrictedMovingSoundLoop<>(entity, packet.sound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.stopOnDeath())
-			));
-		});
-	}
-
-	private static void receiveMovingRestrictionSoundPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(MovingRestrictionSoundPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			final ClientLevel level = minecraft.level;
-			final Entity entity = level.getEntity(packet.entityId());
-			if (entity == null) return;
-
-			final SoundPredicate<?> predicate = packet.predicateType().value().get();
-			if (packet.looping()) {
-				minecraft.getSoundManager().play(new RestrictedMovingSoundLoop<>(entity, packet.sound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.stopOnDeath()));
-			} else {
-				minecraft.getSoundManager().play(new RestrictedMovingSound<>(entity, packet.sound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.stopOnDeath()));
-			}
-		});
-	}
-
-	private static void receiveFadingDistanceSwitchingSoundPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(FadingDistanceSwitchingSoundPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			minecraft.getSoundManager().play(new FadingDistanceSwitchingSound(packet.closeSound().value(), packet.source(), packet.volume(), packet.pitch(), packet.fadeDist(), packet.maxDist(), packet.volume(), false, packet.pos()));
-			minecraft.getSoundManager().play(new FadingDistanceSwitchingSound(packet.farSound().value(), packet.source(), packet.volume(), packet.pitch(), packet.fadeDist(), packet.maxDist(), packet.volume(), true, packet.pos()));
-		});
-	}
-
-	private static void receiveMovingFadingDistanceSwitchingSoundPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(MovingFadingDistanceSwitchingRestrictionSoundPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			final SoundManager soundManager = minecraft.getSoundManager();
-			final ClientLevel level = minecraft.level;
-			final Entity entity = level.getEntity(packet.entityId());
-			if (entity == null) return;
-
-			final SoundPredicate<?> predicate = packet.predicateType().value().get();
-			if (packet.looping()) {
-				soundManager.play(new RestrictedMovingFadingDistanceSwitchingSoundLoop<>(entity, packet.closeSound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.fadeDist(), packet.maxDist(), packet.volume(), false));
-				soundManager.play(new RestrictedMovingFadingDistanceSwitchingSoundLoop<>(entity, packet.farSound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.fadeDist(), packet.maxDist(), packet.volume(), true));
-			} else {
-				soundManager.play(new RestrictedMovingFadingDistanceSwitchingSound<>(entity, packet.closeSound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.fadeDist(), packet.maxDist(), packet.volume(), false));
-				soundManager.play(new RestrictedMovingFadingDistanceSwitchingSound<>(entity, packet.farSound().value(), packet.source(), packet.volume(), packet.pitch(), predicate, packet.fadeDist(), packet.maxDist(), packet.volume(), true));
-			}
-		});
-	}
-
-	private static void receiveFlyBySoundPacket() {
-		ClientNetworkingHelper.registerGlobalClientReceiver(FlyBySoundPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			final ClientLevel level = (ClientLevel) player.level();
-			final Entity entity = level.getEntity(packet.entityId());
-			if (entity == null) return;
-
-			final FlyBySoundHub.FlyBySound flyBySound = new FlyBySoundHub.FlyBySound(packet.pitch(), packet.volume(), packet.source(), packet.sound().value());
-			FlyBySoundHub.addEntity(entity, flyBySound);
 		});
 	}
 

@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "minecraft:oxidized_copper_bars",
+    "minecraft:waxed_oxidized_copper_bars"
+  ],
+  "merge": "group"
+}

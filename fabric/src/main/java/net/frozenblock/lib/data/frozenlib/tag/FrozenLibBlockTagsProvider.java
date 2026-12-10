@@ -21,9 +21,11 @@ import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+import net.frozenblock.lib.embedding.api.EmbedTags;
 import net.frozenblock.lib.tag.api.FrozenLibBlockTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.references.BlockIds;
+import net.minecraft.references.BlockItemId;
 import net.minecraft.references.BlockItemIds;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
@@ -55,5 +57,38 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 			.add(BlockIds.WALL_TORCH);
 
 		this.tag(FrozenLibBlockTags.SOUL_FIRE_BLOCKS);
+
+		this.tag(EmbedTags.EMBEDS_WATER);
+
+		this.tag(EmbedTags.WATER_FLOWS_THROUGH)
+			.forceAddTag(BlockTags.BARS);
+
+		this.tag(EmbedTags.EMBEDS_LAVA);
+
+		this.tag(EmbedTags.LAVA_FLOWS_THROUGH);
+
+		this.tag(EmbedTags.SNOWLOGGABLE);
+
+		this.tag(EmbedTags.SEES_THROUGH_CASING)
+			.forceAddTag(BlockTags.STAIRS)
+			.add(
+				BlockItemIds.KELP.block(),
+				BlockIds.KELP_PLANT,
+				BlockIds.TALL_SEAGRASS,
+				BlockItemIds.SMALL_DRIPLEAF.block(),
+				BlockItemIds.BIG_DRIPLEAF.block(),
+				BlockIds.BIG_DRIPLEAF_STEM,
+				BlockItemIds.POINTED_DRIPSTONE.block(),
+				BlockItemIds.MANGROVE_PROPAGULE.block(),
+				BlockItemIds.HANGING_ROOTS.block()
+			);
+
+		this.tag(EmbedTags.DIVIDES_FLUIDS)
+			.add(BlockItemIds.GLASS_PANE.block())
+			.addAll(BlockItemIds.STAINED_GLASS_PANE.asList().stream().map(BlockItemId::block))
+			.forceAddTag(BlockTags.WALLS)
+			.forceAddTag(BlockTags.DOORS)
+			.forceAddTag(BlockTags.TRAPDOORS)
+			.addOptionalTag(ConventionalBlockTags.GLASS_PANES);
 	}
 }

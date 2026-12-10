@@ -1,0 +1,16 @@
+{
+  "type": "block",
+  "embeds": {
+    "layer": [
+      "#frozenlib:snowloggable"
+    ],
+    "on_top": [
+      "#minecraft:slabs",
+      "#minecraft:stairs",
+      "#minecraft:fences",
+      "#minecraft:fence_gates",
+      "#minecraft:walls"
+    ]
+  },
+  "open_top_layers": 1
+}

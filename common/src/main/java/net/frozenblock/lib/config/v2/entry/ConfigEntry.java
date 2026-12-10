@@ -29,6 +29,7 @@ import net.frozenblock.lib.config.v2.config.ConfigData;
 import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicate;
 import net.frozenblock.lib.config.v2.entry.property.EntryProperties;
 import net.frozenblock.lib.config.v2.entry.property.VisibilityPredicate;
+import net.frozenblock.lib.config.v2.impl.ConfigPackSettings;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncClientUtil;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncPacket;
 import net.frozenblock.lib.config.v2.modification.ConfigEntryModification;
@@ -67,6 +68,7 @@ public class ConfigEntry<T> implements Supplier<T> {
 		this.value = defaultValue;
 		this.properties = properties;
 		ConfigV2Registry.register(this, this.id);
+		ConfigPackSettings.register(this);
 	}
 
 	public ConfigEntry(ConfigData<?> data, String id, EntryType<T> type, T defaultValue, boolean syncable, boolean modifiable) {

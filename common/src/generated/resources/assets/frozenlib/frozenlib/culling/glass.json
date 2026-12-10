@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "minecraft:glass",
+    "minecraft:glass_pane"
+  ],
+  "merge": "group"
+}

@@ -217,10 +217,34 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
   - The performance of Wind Disturbances on both clients and servers has been astronomically improved.
 - FrozenLib's custom translucent Render Types now render as intended with the Improved Transparency option enabled.
 - Migrated `VibrationParticleVisibilityApi` to `VibrationSignalParticleEvents`.
-- Cleaned up the implementation of Sound Predicates to be more straightforward.
 - Entity Texture Overrides now check for an Entity's Type instead of an Entity Renderer class.
 - Migrated `RandomPoolAliasApi` to `RandomPoolAliasEvents` and added support for changing the weight of existing targets and removing them.
 - Added `RandomGroupPoolAliasEvents`, used to modify the contents of Random Group Pool Aliases.
 - Built-in Data Packs and Resource Packs can now be registered separately on both Fabric and NeoForge.
   - This fixes an issue that caused built-in Data Packs to display in the Resource Packs screen on NeoForge.
 - Built-in Data Packs and Resource Packs can now be registered with a custom Pack Source.
+- FrozenLib now requires SubPacks.
+- Added block embedding: a block can hold other blocks and fluids in its own space.
+  - Data packs decide what can go where with embed families (`data/<namespace>/frozenlib/embed_family`) and their member tags (`data/<namespace>/tags/block/embed_family`). FrozenLib's own families have no members, so nothing changes until a pack adds some.
+  - Embedded blocks keep real block entities.
+  - An embed whose shape has an empty body fills the rest of its block, so blocks like mesoglea can hold other blocks the way water does.
+  - Snow settles on each step of a stair, and snow on fences and walls is one piece that sits at each part's own height. Block families can limit how many layers an open top holds with `open_top_layers`.
+  - Resource packs can paint blocks with overlays (`assets/<namespace>/frozenlib/overlays`) and say which see-through blocks hide each other's faces (`assets/<namespace>/frozenlib/culling`).
+  - Added `/frozenlib embed explain` and `/frozenlib embed problems`.
+  - Works with Sodium, Iris, Lithium, ScalableLux, Moonrise, C2ME, Bobby, Distant Horizons and Voxy.
+- Added block shape files: data packs can change a block's selection, collision and interaction shapes (`data/<namespace>/frozenlib/block_shape`), and resource packs can change its outline (`assets/<namespace>/frozenlib/block_outline`).
+- Added datagen providers for embed families, block shapes, outlines, overlays, culling and SubPacks folders.
+- Every FrozenLib config entry is now a SubPacks setting named `<mod id>:<group>.<key>`, so a mod's own pack can switch folders on and off with its config.
+- FrozenLib now picks up config files edited by hand on `/reload` and when resource packs reload.
+- Added sounds that follow their source: a sound made by an entity in the `#frozenlib:emits_bound_sounds` Entity Type Tag moves with it and plays to its end even if the entity dies. Sounds in the `#frozenlib:unbound_sounds` Sound Event Tag, which lists every vanilla step sound, stay where they were played. On servers without FrozenLib, resource packs can bind sounds with `assets/<namespace>/frozenlib/sound_binding` files.
+- Added `BoundSounds` and `EntitySongs`, for sounds and songs bound to an entity. Players who come into range later hear them from where they are.
+- Jukeboxes now resume a song from where it is for players who arrive while it plays, after their chunk reloads, and after the sound engine restarts.
+- Added audio filters: resource packs can muffle sounds by where they are heard and where they play, such as under water, in a cave or in the rain (`assets/<namespace>/frozenlib/audio_filter`), and mods can read them through `AudioFilters`. Filters are off beside Sound Physics Remastered, Dynamic Surroundings, Sound Physics Perfected and AcousticSystem.
+- Added `NetworkingHelper.canSendPlay` and `ClientNetworkingHelper.canSendPlay`.
+- Removed the old sound API: `MovingSoundType`, `MovingLoopingSoundType`, `FadingDistanceLoopingMovingSoundType`, `MovingSoundTypes`, `SoundPredicate`, `SoundPredicateTypes` and their registries, the restricted, relative and distance-based sound instances, `MovingParticleSoundLoop`, `FlyBySoundHub`, and every `FrozenLibSoundPackets` method except `createAndSendLocalPlayerSound`. Sounds that follow an entity move to `BoundSounds` and `EntitySongs`; distance-delayed, fly-by and near/far crossfading sounds have no replacement.
+- FrozenLib's events no longer go through NeoForge's event bus on NeoForge; listeners are called directly, as on Fabric.
+- Wind, gravity, block tick registries and suffocation meters no longer allocate on every call.
+- Fixed an issue that caused data fixers registered through FrozenLib to only run on chunk, entity and POI data on NeoForge, skipping player data, `level.dat`, structures and saved data.
+- `BlockTransformerEvents.ON_TRANSFORM` now runs before the item is consumed or damaged.
+- Fixed Entity Texture Overrides made from names matching case-sensitively when created as case-insensitive, and the other way around.
+- FrozenLib no longer logs errors on every launch when no mod adds Entity Texture Overrides or Wind Manager Extensions.

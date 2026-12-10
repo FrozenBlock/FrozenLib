@@ -17,8 +17,6 @@
 
 package net.frozenblock.lib.entity.client.api.renderer.entity;
 
-import java.util.Arrays;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import net.frozenblock.lib.renderer.FrozenLibRenderStateDataKeys;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -75,18 +73,12 @@ public record EntityTextureOverride<T extends LivingEntity, S extends LivingEnti
 		return create(entityType, texture, renderState -> {
 			final String entityName = renderState.frozenLib$getData(FrozenLibRenderStateDataKeys.ENTITY_NAME);
 			if (entityName == null) return false;
-
-			final AtomicBoolean isNameCorrect = new AtomicBoolean(false);
 			if (names.length == 0) return true;
 
-			Arrays.stream(names).toList().forEach(name -> {
-				if (caseSensitive) {
-					if (entityName.equalsIgnoreCase(name)) isNameCorrect.set(true);
-				} else {
-					if (entityName.equals(name)) isNameCorrect.set(true);
-				}
-			});
-			return isNameCorrect.get();
+			for (String name : names) {
+				if (caseSensitive ? entityName.equals(name) : entityName.equalsIgnoreCase(name)) return true;
+			}
+			return false;
 		});
 	}
 

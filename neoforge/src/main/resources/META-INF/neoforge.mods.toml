@@ -24,6 +24,46 @@ config="mixin/frozenlib.block.mixins.json"
 config="mixin/frozenlib.block.neoforge.mixins.json"
 
 [[mixins]]
+config="mixin/frozenlib.embedding.mixins.json"
+
+[[mixins]]
+config="mixin/frozenlib.embedding.neoforge.mixins.json"
+
+[[mixins]]
+config="mixin/frozenlib.embedding.sodium.mixins.json"
+requiredMods=["sodium"]
+
+[[mixins]]
+config="mixin/frozenlib.embedding.sodium.neoforge.mixins.json"
+requiredMods=["sodium"]
+
+[[mixins]]
+config="mixin/frozenlib.embedding.bobby.mixins.json"
+requiredMods=["bobby"]
+
+[[mixins]]
+config="mixin/frozenlib.embedding.c2me.mixins.json"
+requiredMods=["c2me"]
+
+[[mixins]]
+config="mixin/frozenlib.embedding.iris.mixins.json"
+requiredMods=["iris"]
+
+[[mixins]]
+config="mixin/frozenlib.embedding.lithium.mixins.json"
+requiredMods=["lithium"]
+
+[[mixins]]
+config="mixin/frozenlib.embedding.lod.mixins.json"
+
+[[mixins]]
+config="mixin/frozenlib.embedding.starlight.mixins.json"
+
+[[mixins]]
+config="mixin/frozenlib.embedding.moonrise.mixins.json"
+requiredMods=["moonrise"]
+
+[[mixins]]
 config="mixin/frozenlib.cape.mixins.json"
 
 [[mixins]]
@@ -97,6 +137,9 @@ config="mixin/frozenlib.particle.mixins.json"
 config="mixin/frozenlib_fabricmc_datafixer.mixins.json"
 
 [[mixins]]
+config="mixin/frozenlib_fabricmc_datafixer.neoforge.mixins.json"
+
+[[mixins]]
 config="mixin/frozenlib_quiltmc_registry.mixins.json"
 
 [[mixins]]
@@ -134,6 +177,13 @@ config="mixin/frozenlib.wind.neoforge.mixins.json"
     side="BOTH"
 
 [[ dependencies.frozenlib ]]
+    modId="subpacks"
+    type="required"
+    versionRange="${subpacks_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[ dependencies.frozenlib ]]
     modId="minecraft"
     type="required"
     versionRange="[${minecraft_version},)"
@@ -142,3 +192,5 @@ config="mixin/frozenlib.wind.neoforge.mixins.json"
 
 ["lithium:options"]
 "mixin.world.raycast" = false
+"mixin.world.chunk_ticking.precipitation" = false
+"mixin.ai.pathing" = false

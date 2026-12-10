@@ -72,7 +72,8 @@ public abstract class MultiPlayerGameModeMixin { // In common mixins.json
 		Operation<Boolean> original,
 		@Share("frozenLib$destroyedState") LocalRef<BlockState> destroyedStateRef
 	) {
-		if (destroyedStateRef.get().getBlock() instanceof WaterLikeBlock waterLikeBlock) {
+		final BlockState destroyed = destroyedStateRef.get();
+		if (destroyed.getBlock() instanceof WaterLikeBlock waterLikeBlock && level.getChunkAt(blockPos).getBlockState(blockPos).is(destroyed.getBlock())) {
 			level.setBlock(blockPos, waterLikeBlock.postDestroyState(), Block.UPDATE_ALL_IMMEDIATE);
 			return true;
 		}

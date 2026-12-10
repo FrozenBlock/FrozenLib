@@ -1,0 +1,8 @@
+{
+  "type": "block",
+  "embeds": {
+    "inside": [
+      "@frozenlib:slab"
+    ]
+  }
+}

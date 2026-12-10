@@ -68,6 +68,14 @@ if (Constants.NEOFORGE) {
 
 localRepository("cloth-config", "me.shedaniel.cloth:cloth-config-fabric", enabled = false)
 
+// SubPacks is not published yet, so its checkout next to this one is required.
+localRepository("SubPacks",
+    "net.frozenblock:subpacks",
+    prefix = "sp",
+    multi = true,
+    suffixes = listOfNotNull("common", "fabric".takeIf { Constants.FABRIC }, "neoforge".takeIf { Constants.NEOFORGE })
+)
+
 fun localPluginRepository(repo: String, enabled: Boolean = true) {
     if (!enabled) return
     println("Attempting to include local plugin build $repo")

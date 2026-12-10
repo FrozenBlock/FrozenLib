@@ -115,7 +115,7 @@ public final class BlockTickRegistry {
 	public static void onTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		final List<Tick> ticks = state.getBlock().frozenLib$getAttached(TICK_KEY);
 		if (ticks == null) return;
-		ticks.forEach(tick -> tick.tick(state, level, pos, random));
+		for (int i = 0, size = ticks.size(); i < size; i++) ticks.get(i).tick(state, level, pos, random);
 	}
 
 	public static void addTick(Block block, Tick tick) {
@@ -128,7 +128,7 @@ public final class BlockTickRegistry {
 	public static void onRandomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		final List<RandomTick> randomTicks = state.getBlock().frozenLib$getAttached(RANDOM_TICK_KEY);
 		if (randomTicks == null) return;
-		randomTicks.forEach(randomTick -> randomTick.randomTick(state, level, pos, random));
+		for (int i = 0, size = randomTicks.size(); i < size; i++) randomTicks.get(i).randomTick(state, level, pos, random);
 	}
 
 	public static void addRandomTick(Block block, RandomTick randomTick) {
@@ -141,7 +141,7 @@ public final class BlockTickRegistry {
 	public static void onAnimateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 		final List<AnimateTick> animateTicks = state.getBlock().frozenLib$getAttached(ANIMATE_TICK_KEY);
 		if (animateTicks == null) return;
-		animateTicks.forEach(animateTick -> animateTick.animateTick(state, level, pos, random));
+		for (int i = 0, size = animateTicks.size(); i < size; i++) animateTicks.get(i).animateTick(state, level, pos, random);
 	}
 
 	public static void addAnimateTick(Block block, AnimateTick animateTick) {

@@ -50,8 +50,8 @@ public final class SuffocationManager {
 		final Registry<SuffocationType> registry = SuffocationTypes.registry(level.registryAccess());
 
 		final SuffocationData data = SuffocationData.ATTACHMENT_TYPE.getAttachedOrElse(entity, SuffocationData.EMPTY);
-		final Map<Holder<SuffocationType>, Integer> units = new HashMap<>(data.units());
-		boolean changed = false;
+		final Map<Holder<SuffocationType>, Integer> stored = data.units();
+		Map<Holder<SuffocationType>, Integer> units = stored;
 
 		final BlockPos eyePos = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
 
@@ -59,27 +59,27 @@ public final class SuffocationManager {
 		final boolean gasBarFull = gasBubbleCount(units) >= BAR_BUBBLES;
 
 		for (SuffocationType type : registry) {
+			if (type.mechanics().airBehavior() == AirBehavior.DISPLAY_ONLY) continue;
 			final Holder<SuffocationType> holder = registry.wrapAsHolder(type);
 			final boolean active = isSourceActive(level, eyePos, type, timers.getOrDefault(holder, 0) > 0);
 			switch (type.mechanics().airBehavior()) {
-				case DISPLAY_ONLY -> {}
 				case DRAIN -> {
 					if (type.mechanics().style() == MeterStyle.FILL) {
 						final int direction;
 						if (type.mechanics().pauseWhileDraining() && draining) direction = 0;
 						else if (active) direction = gasBarFull ? 0 : 1;
 						else direction = -1;
-						changed |= tickLoad(holder, type, direction, units);
+						units = tickLoad(holder, type, direction, units, stored);
 						if (active && gasBarFull
 							&& entity.tickCount % Math.max(1, type.damageSettings().intervalTicks()) == 0) {
 							entity.hurtServer(level, damageSource(level, type), type.damageSettings().amount());
 						}
 					} else {
 						if (active) tickVanillaAirDrain(entity, level, type);
-						changed |= tickLoad(holder, type, active ? 1 : -1, units);
+						units = tickLoad(holder, type, active ? 1 : -1, units, stored);
 					}
 				}
-				case NONE -> changed |= tickIndependentMeter(entity, level, holder, type, active, units);
+				case NONE -> units = tickIndependentMeter(entity, level, holder, type, active, units, stored);
 			}
 		}
 
@@ -93,7 +93,7 @@ public final class SuffocationManager {
 			else entry.setValue(remaining);
 		}
 
-		if (changed) SuffocationData.ATTACHMENT_TYPE.set(entity, new SuffocationData(units));
+		if (units != stored) SuffocationData.ATTACHMENT_TYPE.set(entity, new SuffocationData(units));
 	}
 
 	private static boolean isSourceActive(ServerLevel level, BlockPos eyePos, SuffocationType type, boolean timerActive) {
@@ -149,17 +149,36 @@ public final class SuffocationManager {
 		}
 	}
 
-	private static boolean tickLoad(Holder<SuffocationType> holder, SuffocationType type, int direction, Map<Holder<SuffocationType>, Integer> units) {
-		if (direction == 0) return false;
+	private static Map<Holder<SuffocationType>, Integer> tickLoad(
+		Holder<SuffocationType> holder, SuffocationType type, int direction,
+		Map<Holder<SuffocationType>, Integer> units, Map<Holder<SuffocationType>, Integer> stored
+	) {
+		if (direction == 0) return units;
 
 		final SuffocationType.Mechanics mechanics = type.mechanics();
 		final int capacity = mechanics.capacity();
 		final int current = units.getOrDefault(holder, 0);
 		final int step = direction > 0 ? perTick(capacity, mechanics.fillTime()) : -perTick(capacity, mechanics.drainTime());
 		final int next = Math.clamp(current + step, 0, capacity);
-		if (next <= 0) return units.remove(holder) != null;
+		return next <= 0 ? without(units, stored, holder) : with(units, stored, holder, next);
+	}
 
-		return !Objects.equals(units.put(holder, next), next);
+	private static Map<Holder<SuffocationType>, Integer> with(
+		Map<Holder<SuffocationType>, Integer> units, Map<Holder<SuffocationType>, Integer> stored, Holder<SuffocationType> holder, int value
+	) {
+		if (Objects.equals(units.get(holder), value)) return units;
+		final Map<Holder<SuffocationType>, Integer> written = units == stored ? new HashMap<>(stored) : units;
+		written.put(holder, value);
+		return written;
+	}
+
+	private static Map<Holder<SuffocationType>, Integer> without(
+		Map<Holder<SuffocationType>, Integer> units, Map<Holder<SuffocationType>, Integer> stored, Holder<SuffocationType> holder
+	) {
+		if (!units.containsKey(holder)) return units;
+		final Map<Holder<SuffocationType>, Integer> written = units == stored ? new HashMap<>(stored) : units;
+		written.remove(holder);
+		return written;
 	}
 
 	private static boolean isDraining(LivingEntity entity, ServerLevel level, Registry<SuffocationType> registry, Map<Holder<SuffocationType>, Integer> timers, BlockPos eyePos) {
@@ -176,9 +195,9 @@ public final class SuffocationManager {
 		return time <= 0 ? capacity : Math.max(1, Math.round((float) capacity / (float) time));
 	}
 
-	private static boolean tickIndependentMeter(
+	private static Map<Holder<SuffocationType>, Integer> tickIndependentMeter(
 		LivingEntity entity, ServerLevel level, Holder<SuffocationType> holder, SuffocationType type, boolean active,
-		Map<Holder<SuffocationType>, Integer> units
+		Map<Holder<SuffocationType>, Integer> units, Map<Holder<SuffocationType>, Integer> stored
 	) {
 		final SuffocationType.Mechanics mechanics = type.mechanics();
 		final int capacity = mechanics.capacity();
@@ -191,9 +210,9 @@ public final class SuffocationManager {
 			if (entity.tickCount % interval == 0) entity.hurtServer(level, damageSource(level, type), type.damageSettings().amount());
 		}
 
-		if (next == rest) return units.remove(holder) != null;
+		if (next == rest) return without(units, stored, holder);
 
-		return !Objects.equals(units.put(holder, next), next);
+		return with(units, stored, holder, next);
 	}
 
 	private static DamageSource damageSource(ServerLevel level, SuffocationType type) {

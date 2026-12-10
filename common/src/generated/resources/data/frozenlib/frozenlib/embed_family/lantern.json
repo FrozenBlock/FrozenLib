@@ -1,0 +1,11 @@
+{
+  "type": "block",
+  "embeds": {
+    "on_top": [
+      "#minecraft:slabs"
+    ],
+    "under": [
+      "#minecraft:slabs"
+    ]
+  }
+}
