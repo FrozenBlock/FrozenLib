@@ -41,6 +41,9 @@ public abstract class AbstractContainerMenuMixin {
 		@Local(argsOnly = true) Block block
 	) {
 		if (valid) return true;
-		return access.evaluate((level, pos) -> EmbedBlockEntities.eventPart(level, pos, block) != null && player.isWithinBlockInteractionRange(pos, 4D), false);
+		return access.evaluate(
+			(level, pos) -> EmbedBlockEntities.eventPart(level, pos, block) != null && player.isWithinBlockInteractionRange(pos, 4D),
+			false
+		);
 	}
 }

@@ -85,8 +85,7 @@ public final class EmbedBlockEntities {
 		LifecycleEvents.SERVER_STOPPED.register(server -> DIRTY.clear());
 	}
 
-	@Nullable
-	public static Embed partOf(BlockEntity entity) {
+	public static @Nullable Embed partOf(BlockEntity entity) {
 		return ((DisplayedPart) entity).frozenLib$getDisplayedPart();
 	}
 
@@ -97,16 +96,14 @@ public final class EmbedBlockEntities {
 		return here == null ? List.of() : here;
 	}
 
-	@Nullable
-	public static BlockEntity get(Level level, BlockPos pos, Embed part) {
+	public static @Nullable BlockEntity get(Level level, BlockPos pos, Embed part) {
 		for (BlockEntity entity : at(level, pos)) {
 			if (part.equals(partOf(entity))) return entity;
 		}
 		return null;
 	}
 
-	@Nullable
-	public static BlockEntity forDrops(Level level, BlockPos pos, Embed part) {
+	public static @Nullable BlockEntity forDrops(Level level, BlockPos pos, Embed part) {
 		final BlockEntity live = get(level, pos, part);
 		if (live != null) return live;
 		final List<Removed> removed = REMOVED.get();
@@ -121,8 +118,7 @@ public final class EmbedBlockEntities {
 	/**
 	 * @return inside an embed's frame at the tile, that embed's block entity (or none); otherwise {@code original}
 	 */
-	@Nullable
-	public static BlockEntity inFrame(Level level, BlockPos pos, @Nullable BlockEntity original) {
+	public static @Nullable BlockEntity inFrame(Level level, BlockPos pos, @Nullable BlockEntity original) {
 		final CellPartContext.Frame frame = CellPartContext.owner(level, pos);
 		if (frame == null) return original;
 		final Embed part = frame.part();
@@ -134,20 +130,15 @@ public final class EmbedBlockEntities {
 		final Level level = entity.getLevel();
 		return level != null && !entity.isRemoved() && partOf(entity) != null && at(level, entity.getBlockPos()).contains(entity);
 	}
-
-	@Nullable
-	public static Container container(Level level, BlockPos pos) {
+	public static @Nullable Container container(Level level, BlockPos pos) {
 		for (BlockEntity entity : at(level, pos)) {
 			if (entity instanceof Container container && !entity.isRemoved()) return container;
 		}
 		return null;
 	}
 
-	@Nullable
-	public static Embed eventPart(Level level, BlockPos pos, Block block) {
-		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
-			if (part.state().is(block)) return part;
-		}
+	public static @Nullable Embed eventPart(Level level, BlockPos pos, Block block) {
+		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) if (part.state().is(block)) return part;
 		return null;
 	}
 
@@ -158,6 +149,7 @@ public final class EmbedBlockEntities {
 	public static void update(Level level, BlockPos pos, List<Embed> parts, @Block.UpdateFlags int flags) {
 		final LevelChunk chunk = chunk(level, pos);
 		if (chunk == null) return;
+
 		final Holder holder = (Holder) chunk;
 		final long key = pos.asLong();
 		final List<BlockEntity> before = holder.frozenLib$embedBlockEntities().getOrDefault(key, List.of());
@@ -168,6 +160,7 @@ public final class EmbedBlockEntities {
 		boolean created = false;
 		for (Embed part : parts) {
 			if (!holdsBlockEntity(part)) continue;
+
 			BlockEntity entity = take(left, part);
 			if (entity != null && !entity.getType().isValid(part.state())) {
 				removed(level, chunk, pos, entity, flags);
@@ -176,15 +169,20 @@ public final class EmbedBlockEntities {
 			if (entity == null) {
 				entity = create(level, chunk, pos, part, null);
 				if (entity == null) continue;
+
 				created = true;
 			} else if (entity.getBlockState() != part.state()) {
 				entity.setBlockState(part.state());
 			}
+
 			((DisplayedPart) entity).frozenLib$setDisplayedPart(part);
 			kept.add(entity);
 		}
+
 		for (BlockEntity entity : left) removed(level, chunk, pos, entity, flags);
+
 		store(holder, key, kept.isEmpty() ? null : List.copyOf(kept));
+
 		if (created && level instanceof ServerLevel serverLevel) markDirty(serverLevel, pos);
 		if (level.isClientSide()) applyUnmatched(level, pos);
 	}
@@ -192,12 +190,14 @@ public final class EmbedBlockEntities {
 	private static void store(Holder holder, long key, @Nullable List<BlockEntity> entities) {
 		final Long2ObjectMap<List<BlockEntity>> current = holder.frozenLib$embedBlockEntities();
 		if (entities == null && !current.containsKey(key)) return;
+
 		final Long2ObjectOpenHashMap<List<BlockEntity>> copy = new Long2ObjectOpenHashMap<>(current);
 		if (entities == null) {
 			copy.remove(key);
 		} else {
 			copy.put(key, entities);
 		}
+
 		holder.frozenLib$setEmbedBlockEntities(copy);
 	}
 
@@ -206,38 +206,40 @@ public final class EmbedBlockEntities {
 	}
 
 	private static boolean anyBlockEntity(List<Embed> parts) {
-		for (Embed part : parts) {
-			if (holdsBlockEntity(part)) return true;
-		}
+		for (Embed part : parts) if (holdsBlockEntity(part)) return true;
 		return false;
 	}
 
-	@Nullable
-	private static BlockEntity take(List<BlockEntity> left, Embed part) {
+	private static @Nullable BlockEntity take(List<BlockEntity> left, Embed part) {
 		for (int i = 0; i < left.size(); i++) {
 			if (part.equals(partOf(left.get(i)))) return left.remove(i);
 		}
+
 		for (int i = 0; i < left.size(); i++) {
 			final Embed was = partOf(left.get(i));
 			if (was != null && was.state().is(part.state().getBlock()) && was.offset().equals(part.offset())) return left.remove(i);
 		}
+
 		int found = -1;
 		for (int i = 0; i < left.size(); i++) {
 			final Embed was = partOf(left.get(i));
 			if (was == null || !was.state().is(part.state().getBlock())) continue;
+
 			if (found >= 0) return null;
 			found = i;
 		}
+
 		return found < 0 ? null : left.remove(found);
 	}
 
-	@Nullable
-	private static BlockEntity create(Level level, LevelChunk chunk, BlockPos pos, Embed part, @Nullable CompoundTag data) {
+	private static @Nullable BlockEntity create(Level level, LevelChunk chunk, BlockPos pos, Embed part, @Nullable CompoundTag data) {
 		if (!(part.state().getBlock() instanceof EntityBlock block)) return null;
+
 		final BlockPos at = pos.immutable();
 		BlockEntity entity = data == null ? null : BlockEntity.loadStatic(at, part.state(), data, level.registryAccess());
 		if (entity == null) entity = block.newBlockEntity(at, part.state());
 		if (entity == null) return null;
+
 		((DisplayedPart) entity).frozenLib$setDisplayedPart(part);
 		entity.setLevel(level);
 		level.addBlockEntityTicker(new Ticker(entity));
@@ -248,8 +250,10 @@ public final class EmbedBlockEntities {
 
 	private static void listen(LevelChunk chunk, BlockEntity entity, boolean add) {
 		if (!(chunk.getLevel() instanceof ServerLevel level) || !(entity.getBlockState().getBlock() instanceof EntityBlock block)) return;
+
 		final GameEventListener listener = block.getListener(level, entity);
 		if (listener == null) return;
+
 		if (add) {
 			chunk.getListenerRegistry(SectionPos.blockToSectionCoord(entity.getBlockPos().getY())).register(listener);
 		} else {
@@ -263,6 +267,7 @@ public final class EmbedBlockEntities {
 			entity.setRemoved();
 			return;
 		}
+
 		listen(chunk, entity, false);
 		final boolean keep = KEPT.get().remove(entity);
 		if (!keep && (flags & Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS) == 0) {
@@ -274,6 +279,7 @@ public final class EmbedBlockEntities {
 		}
 		entity.setRemoved();
 		if (part == null) return;
+
 		final List<Removed> removed = REMOVED.get();
 		if (removed.size() >= REMEMBERED) removed.removeFirst();
 		removed.add(new Removed(level, pos.asLong(), part, entity));
@@ -292,6 +298,7 @@ public final class EmbedBlockEntities {
 	public static void promoting(Level level, BlockPos pos, Embed part) {
 		final BlockEntity entity = get(level, pos, part);
 		if (entity == null || level.isClientSide()) return;
+
 		KEPT.get().add(entity);
 		PROMOTED.set(new Promoted(level, pos.asLong(), entity.getType(), entity.saveWithFullMetadata(level.registryAccess())));
 	}
@@ -299,9 +306,11 @@ public final class EmbedBlockEntities {
 	public static void promoted(Level level, LevelChunk chunk, BlockPos pos) {
 		final Promoted promoted = PROMOTED.get();
 		if (promoted == null || promoted.level != level || promoted.pos != pos.asLong()) return;
+
 		PROMOTED.remove();
 		final BlockEntity entity = chunk.getBlockEntity(pos);
 		if (entity == null || entity.getType() != promoted.type) return;
+
 		entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), promoted.data));
 		entity.setChanged();
 	}
@@ -312,16 +321,20 @@ public final class EmbedBlockEntities {
 
 	public static void load(Level level, LevelChunk chunk) {
 		if (level.isClientSide()) return;
+
 		for (int index = 0; index < chunk.getSectionsCount(); index++) {
 			final ChunkSectionContents contents = ((CellPartSection) chunk.getSection(index)).frozenLib$heldContents();
 			if (contents == null) continue;
+
 			final Short2ObjectMap<List<CompoundTag>> pending = contents.pendingBlockEntities;
 			contents.pendingBlockEntities = null;
 			final Short2ObjectMap<List<Embed>> parts = contents.parts;
 			if (parts == null || parts.isEmpty()) continue;
+
 			final int sectionY = chunk.getSectionYFromSectionIndex(index);
 			for (Short2ObjectMap.Entry<List<Embed>> tile : parts.short2ObjectEntrySet()) {
 				if (!anyBlockEntity(tile.getValue())) continue;
+
 				final short packed = tile.getShortKey();
 				final List<CompoundTag> saved = pending == null ? List.of() : pending.getOrDefault(packed, List.of());
 				restore(level, chunk, tilePos(chunk, sectionY, packed), tile.getValue(), saved);
@@ -334,10 +347,12 @@ public final class EmbedBlockEntities {
 			final BlockPos pos = BlockPos.of(key);
 			update(level, pos, EmbeddedBlocksImpl.get(chunk, pos), Block.UPDATE_ALL);
 		}
+
 		for (int index = 0; index < chunk.getSectionsCount(); index++) {
 			final ChunkSectionContents contents = ((CellPartSection) chunk.getSection(index)).frozenLib$heldContents();
 			final Short2ObjectMap<List<Embed>> parts = contents == null ? null : contents.parts;
 			if (parts == null || parts.isEmpty()) continue;
+
 			final int sectionY = chunk.getSectionYFromSectionIndex(index);
 			for (Short2ObjectMap.Entry<List<Embed>> tile : parts.short2ObjectEntrySet()) {
 				if (anyBlockEntity(tile.getValue())) update(level, tilePos(chunk, sectionY, tile.getShortKey()), tile.getValue(), Block.UPDATE_ALL);
@@ -356,11 +371,13 @@ public final class EmbedBlockEntities {
 	private static void restore(Level level, LevelChunk chunk, BlockPos pos, List<Embed> parts, List<CompoundTag> saved) {
 		final Holder holder = (Holder) chunk;
 		if (holder.frozenLib$embedBlockEntities().containsKey(pos.asLong())) return;
+
 		final List<CompoundTag> unused = new ArrayList<>(saved);
 		final List<BlockEntity> created = new ArrayList<>(2);
 		for (int i = 0; i < parts.size(); i++) {
 			final Embed part = parts.get(i);
 			if (!holdsBlockEntity(part)) continue;
+
 			CompoundTag data = i < saved.size() ? saved.get(i) : null;
 			if (data != null && !fits(data, part.state())) data = null;
 			if (data == null) data = firstFitting(unused, part.state());
@@ -379,11 +396,8 @@ public final class EmbedBlockEntities {
 		return type != null && type.isValid(state);
 	}
 
-	@Nullable
-	private static CompoundTag firstFitting(List<CompoundTag> saved, BlockState state) {
-		for (CompoundTag data : saved) {
-			if (data != null && fits(data, state)) return data;
-		}
+	private static @Nullable CompoundTag firstFitting(List<CompoundTag> saved, BlockState state) {
+		for (CompoundTag data : saved) if (data != null && fits(data, state)) return data;
 		return null;
 	}
 
@@ -394,6 +408,7 @@ public final class EmbedBlockEntities {
 		final Holder holder = (Holder) chunk;
 		final Long2ObjectMap<List<BlockEntity>> map = holder.frozenLib$embedBlockEntities();
 		if (map.isEmpty()) return;
+
 		for (List<BlockEntity> here : map.values()) {
 			for (BlockEntity entity : here) {
 				listen(chunk, entity, false);
@@ -401,6 +416,7 @@ public final class EmbedBlockEntities {
 				entity.setRemoved();
 			}
 		}
+
 		holder.frozenLib$setEmbedBlockEntities(Long2ObjectMaps.emptyMap());
 	}
 
@@ -411,26 +427,31 @@ public final class EmbedBlockEntities {
 	public static void snapshot(LevelChunk chunk, int sectionIndex, LevelChunkSection copy) {
 		final ChunkSectionContents contents = ((CellPartSection) copy).frozenLib$heldContents();
 		if (contents == null || contents.parts == null) return;
+
 		final ChunkSectionContents live = ((CellPartSection) chunk.getSection(sectionIndex)).frozenLib$heldContents();
 		final Short2ObjectMap<List<CompoundTag>> pending = live == null ? null : live.pendingBlockEntities;
 		final Long2ObjectMap<List<BlockEntity>> map = ((Holder) chunk).frozenLib$embedBlockEntities();
 		if (map.isEmpty() && pending == null) return;
+
 		final int sectionY = chunk.getSectionYFromSectionIndex(sectionIndex);
 		Short2ObjectMap<List<CompoundTag>> saved = pending == null ? null : new Short2ObjectOpenHashMap<>(pending);
 		for (Short2ObjectMap.Entry<List<Embed>> tile : contents.parts.short2ObjectEntrySet()) {
 			final short packed = tile.getShortKey();
 			final List<BlockEntity> here = map.get(tilePos(chunk, sectionY, packed).asLong());
 			if (here == null) continue;
+
 			final List<Embed> parts = tile.getValue();
 			final CompoundTag[] tags = new CompoundTag[parts.size()];
 			boolean any = false;
 			for (BlockEntity entity : here) {
 				final int index = parts.indexOf(partOf(entity));
 				if (index < 0) continue;
+
 				tags[index] = entity.saveWithFullMetadata(chunk.getLevel().registryAccess());
 				any = true;
 			}
 			if (!any) continue;
+
 			if (saved == null) saved = new Short2ObjectOpenHashMap<>();
 			saved.put(packed, Arrays.asList(tags));
 		}
@@ -445,9 +466,11 @@ public final class EmbedBlockEntities {
 	public static void flush(ServerLevel level) {
 		final Map<Long, BlockPos> dirty = DIRTY.remove(level);
 		if (dirty == null || dirty.isEmpty()) return;
+
 		for (BlockPos pos : dirty.values()) {
 			final EmbedBlockEntityPacket packet = packet(level, pos);
 			if (packet == null) continue;
+
 			for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(ChunkPos.containing(pos), false)) NetworkingHelper.sendToPlayer(player, packet);
 		}
 	}
@@ -464,17 +487,19 @@ public final class EmbedBlockEntities {
 		}
 	}
 
-	@Nullable
-	private static EmbedBlockEntityPacket packet(Level level, BlockPos pos) {
+	private static @Nullable EmbedBlockEntityPacket packet(Level level, BlockPos pos) {
 		final List<BlockEntity> here = at(level, pos);
 		if (here.isEmpty()) return null;
+
 		final List<EmbedBlockEntityPacket.Entry> entries = new ArrayList<>(here.size());
 		for (BlockEntity entity : here) {
 			final Embed part = partOf(entity);
 			if (part == null) continue;
+
 			final CompoundTag tag = entity.getUpdateTag(level.registryAccess());
 			if (!tag.isEmpty()) entries.add(new EmbedBlockEntityPacket.Entry(part, tag));
 		}
+
 		return entries.isEmpty() ? null : new EmbedBlockEntityPacket(pos.immutable(), List.copyOf(entries));
 	}
 
@@ -491,6 +516,7 @@ public final class EmbedBlockEntities {
 				unmatched.add(entry);
 				continue;
 			}
+
 			applyTo(level, entity, entry.data());
 		}
 		if (unmatched == null) {
@@ -503,6 +529,7 @@ public final class EmbedBlockEntities {
 	private static void applyUnmatched(Level level, BlockPos pos) {
 		final List<EmbedBlockEntityPacket.Entry> waiting = UNMATCHED.remove(pos.asLong());
 		if (waiting == null) return;
+
 		for (EmbedBlockEntityPacket.Entry entry : waiting) {
 			final BlockEntity entity = get(level, pos, entry.part());
 			if (entity != null) applyTo(level, entity, entry.data());
@@ -517,8 +544,7 @@ public final class EmbedBlockEntities {
 		UNMATCHED.clear();
 	}
 
-	@Nullable
-	private static LevelChunk chunk(Level level, BlockPos pos) {
+	private static @Nullable LevelChunk chunk(Level level, BlockPos pos) {
 		if (level.isOutsideBuildHeight(pos)) return null;
 		final ChunkAccess chunk = level.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()), ChunkStatus.FULL, false);
 		return chunk instanceof LevelChunk levelChunk ? levelChunk : null;
@@ -536,10 +562,8 @@ public final class EmbedBlockEntities {
 
 	private static final class Ticker implements TickingBlockEntity {
 		private final BlockEntity entity;
-		@Nullable
-		private BlockState state;
-		@Nullable
-		private BlockEntityTicker<BlockEntity> ticker;
+		@Nullable private BlockState state;
+		@Nullable private BlockEntityTicker<BlockEntity> ticker;
 
 		private Ticker(BlockEntity entity) {
 			this.entity = entity;
@@ -560,11 +584,10 @@ public final class EmbedBlockEntities {
 			CellPartContext.run(level, pos, part, () -> ticker.tick(level, pos, part.state(), this.entity));
 		}
 
-		@Nullable
 		@SuppressWarnings("unchecked")
-		private static BlockEntityTicker<BlockEntity> ticker(Level level, BlockState state, BlockEntity entity) {
+		private static @Nullable BlockEntityTicker<BlockEntity> ticker(Level level, BlockState state, BlockEntity entity) {
 			if (!(state.getBlock() instanceof EntityBlock block)) return null;
-			return (BlockEntityTicker<BlockEntity>) block.getTicker(level, state, (BlockEntityType<BlockEntity>) entity.getType());
+			return block.getTicker(level, state, (BlockEntityType<BlockEntity>) entity.getType());
 		}
 
 		@Override

@@ -38,7 +38,12 @@ public abstract class ProjectileMixin {
 		)
 	)
 	private void frozenLib$hitTheEmbed(
-		BlockState state, Level level, BlockState hitState, BlockHitResult hit, Projectile projectile, Operation<Void> original
+		BlockState state,
+		Level level,
+		BlockState hitState,
+		BlockHitResult hit,
+		Projectile projectile,
+		Operation<Void> original
 	) {
 		if (!EmbeddedBlocksImpl.projectileHitPart(level, hit, state, projectile)) original.call(state, level, hitState, hit, projectile);
 	}

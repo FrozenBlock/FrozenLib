@@ -46,13 +46,11 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class EmbedFamilyFiles {
-	private static final FileToIdConverter FILES = FileToIdConverter.json("frozenlib/embed_family");
+public final class EmbedFamilyLoader {
+	private static final FileToIdConverter FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/embed_family");
 	private static volatile List<EmbedFamilyData.Source> server = List.of();
-	@Nullable
-	private static volatile List<EmbedFamilyData.Source> synced;
-	@Nullable
-	private static volatile MinecraftServer running;
+	@Nullable private static volatile List<EmbedFamilyData.Source> synced;
+	@Nullable private static volatile MinecraftServer running;
 
 	public static void init() {
 		FrozenLibResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FrozenLibConstants.id("embed_families"), new Listener());
@@ -63,12 +61,14 @@ public final class EmbedFamilyFiles {
 
 	public static List<EmbedFamilyData.Source> sources(boolean client) {
 		if (!client || running != null) return server;
+
 		final List<EmbedFamilyData.Source> received = synced;
 		return received != null ? received : List.of();
 	}
 
 	public static boolean receive(List<EmbedFamilyData.Source> sources) {
 		if (running != null) return false;
+
 		synced = List.copyOf(sources);
 		return true;
 	}
@@ -80,6 +80,7 @@ public final class EmbedFamilyFiles {
 	public static void broadcast(int problems) {
 		final MinecraftServer current = running;
 		if (current == null) return;
+
 		for (ServerPlayer player : current.getPlayerList().getPlayers()) {
 			send(player);
 			if (problems > 0 && Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack())) {
@@ -109,6 +110,7 @@ public final class EmbedFamilyFiles {
 					}
 				}
 			}
+
 			return List.copyOf(sources);
 		}
 

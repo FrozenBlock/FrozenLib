@@ -103,6 +103,7 @@ final class ConvexSolid {
 		for (int corner = 0; corner < 8; corner++) {
 			for (int axis = 0; axis < 3; axis++) corners[corner * 3 + axis] = box.corner(corner, axis);
 		}
+
 		int level = 0;
 		double flattest = -1D;
 		for (int axis = 0; axis < 3; axis++) {
@@ -112,6 +113,7 @@ final class ConvexSolid {
 				level = axis;
 			}
 		}
+
 		final double length = Math.sqrt(flattest);
 		final double frameX = length < 1.0E-6D ? 1D : box.axes[level * 3] / length;
 		final double frameZ = length < 1.0E-6D ? 0D : box.axes[level * 3 + 2] / length;
@@ -140,12 +142,14 @@ final class ConvexSolid {
 
 		final double[] vertices = vertices(planes);
 		if (vertices.length < 12) return EMPTY;
+
 		final boolean[] faces = new boolean[planes.length];
 		final DoubleArrayList normals = new DoubleArrayList();
 		for (int i = 0; i < planes.length; i++) {
 			faces[i] = touching(planes[i], null, vertices) >= 3;
 			if (faces[i]) add(normals, planes[i][0], planes[i][1], planes[i][2]);
 		}
+
 		final DoubleArrayList edges = new DoubleArrayList();
 		for (int i = 0; i < planes.length; i++) {
 			for (int j = i + 1; j < planes.length; j++) {
@@ -155,6 +159,7 @@ final class ConvexSolid {
 				add(edges, first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2], first[0] * second[1] - first[1] * second[0]);
 			}
 		}
+
 		return new ConvexSolid(vertices, normals.toDoubleArray(), edges.toDoubleArray(), frameX, frameZ);
 	}
 
@@ -177,6 +182,7 @@ final class ConvexSolid {
 				}
 			}
 		}
+
 		final double[] vertices = new double[found.size() * 3];
 		for (int i = 0; i < found.size(); i++) System.arraycopy(found.get(i), 0, vertices, i * 3, 3);
 		return vertices;
@@ -188,6 +194,7 @@ final class ConvexSolid {
 		final double bcZ = b[0] * c[1] - b[1] * c[0];
 		final double determinant = a[0] * bcX + a[1] * bcY + a[2] * bcZ;
 		if (Math.abs(determinant) < 1.0E-12D) return null;
+
 		final double caX = c[1] * a[2] - c[2] * a[1];
 		final double caY = c[2] * a[0] - c[0] * a[2];
 		final double caZ = c[0] * a[1] - c[1] * a[0];
@@ -242,12 +249,14 @@ final class ConvexSolid {
 	private static void add(DoubleArrayList directions, double x, double y, double z) {
 		final double length = Math.sqrt(x * x + y * y + z * z);
 		if (length < TOLERANCE) return;
+
 		final double unitX = x / length;
 		final double unitY = y / length;
 		final double unitZ = z / length;
 		for (int i = 0; i < directions.size(); i += 3) {
 			if (Math.abs(directions.getDouble(i) * unitX + directions.getDouble(i + 1) * unitY + directions.getDouble(i + 2) * unitZ) > 1D - TOLERANCE) return;
 		}
+
 		directions.add(unitX);
 		directions.add(unitY);
 		directions.add(unitZ);

@@ -69,6 +69,6 @@ public abstract class BlockStateCacheMixin {
 		)
 	)
 	private boolean frozenLib$turnedCollisionsReachFurther(boolean large) {
-		return large || this.collisionShape instanceof OrientedShape oriented && oriented.turnedLevel();
+		return large || this.collisionShape instanceof OrientedShape oriented && oriented.isTurnedAndLevel();
 	}
 }

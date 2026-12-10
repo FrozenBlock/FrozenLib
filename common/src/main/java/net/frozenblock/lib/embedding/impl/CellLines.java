@@ -60,16 +60,14 @@ public final class CellLines {
 		};
 	}
 
-	@Nullable
-	public static Embed kinPart(Reader reader, BlockPos cell, BlockState primary, BlockState kin) {
+	public static @Nullable Embed kinPart(Reader reader, BlockPos cell, BlockState primary, BlockState kin) {
 		for (Embed part : reader.parts(cell, primary)) {
 			if (part.isCentered() && CellPartRules.kin(part.state(), kin)) return part;
 		}
 		return null;
 	}
 
-	@Nullable
-	public static Seen seen(Level level, BlockPos origin, double originLevel, BlockPos cell, BlockState primary, BlockState kin) {
+	public static @Nullable Seen seen(Level level, BlockPos origin, double originLevel, BlockPos cell, BlockState primary, BlockState kin) {
 		final Reader reader = reader(level);
 		final Embed part = kinPart(reader, cell, primary, kin);
 		final double other;
@@ -85,15 +83,16 @@ public final class CellLines {
 		return new Seen(part, state, !connects(reader, level, origin, originLevel, cell, other, state));
 	}
 
-	@Nullable
-	public static BlockPos acrossStep(Level level, BlockPos from, BlockState fromState, BlockPos target) {
+	public static @Nullable BlockPos acrossStep(Level level, BlockPos from, BlockState fromState, BlockPos target) {
 		final Reader reader = reader(level);
 		final double fromLevel = CellPartContext.levelOf(level, from, fromState);
 		if (seen(level, from, fromLevel, target, reader.primary(target), fromState) != null) return null;
+
 		for (BlockPos candidate : new BlockPos[]{target.below(), target.above()}) {
 			final Seen seen = seen(level, from, fromLevel, candidate, reader.primary(candidate), fromState);
 			if (seen != null && !seen.hidden()) return candidate;
 		}
+
 		return null;
 	}
 
@@ -114,6 +113,7 @@ public final class CellLines {
 
 		final Direction toward = horizontal(cell.getX() - origin.getX(), cell.getZ() - origin.getZ());
 		if (toward == null) return true;
+
 		final boolean rising = delta > 0D;
 		final BlockPos lower = rising ? origin : cell;
 		final BlockPos upper = rising ? cell : origin;
@@ -134,6 +134,7 @@ public final class CellLines {
 	private static boolean holdsOnly(Reader reader, BlockPos pos, BlockState kin) {
 		final BlockState primary = reader.primary(pos);
 		if (!CellPartRules.kin(primary, kin) && !(primary.canBeReplaced() && !CellPartRules.isStackable(primary))) return false;
+
 		return reader.parts(pos, primary).isEmpty();
 	}
 
@@ -148,17 +149,21 @@ public final class CellLines {
 			final double bottom = Math.max(from - y, 0D);
 			final double top = Math.min(to - y, 1D);
 			if (top <= bottom) continue;
+
 			if (occupies(reader, level, cell, ramp ? Shapes.box(0D, bottom, 0D, 1D, top, 1D) : riser(up, bottom, top))) return true;
 		}
+
 		return false;
 	}
 
 	private static boolean occupies(Reader reader, BlockGetter level, BlockPos pos, VoxelShape path) {
 		final BlockState primary = reader.primary(pos);
 		if (!isLine(primary) && Shapes.joinIsNotEmpty(solid(level, pos, primary), path, BooleanOp.AND)) return true;
+
 		for (Embed part : reader.parts(pos, primary)) {
 			if (!isLine(part.state()) && Shapes.joinIsNotEmpty(CellSpace.body(level, pos, part), path, BooleanOp.AND)) return true;
 		}
+
 		return Shapes.joinIsNotEmpty(CellSpace.intrusions(level, pos, null), path, BooleanOp.AND);
 	}
 
@@ -176,6 +181,7 @@ public final class CellLines {
 			if (top <= bottom) continue;
 			if (Shapes.joinIsNotEmpty(riser(face, bottom, top), support(reader, level, cell), BooleanOp.ONLY_FIRST)) return false;
 		}
+
 		return true;
 	}
 
@@ -210,8 +216,10 @@ public final class CellLines {
 			final double other = levelIn(reader, cell, kin);
 			final double delta = other - height;
 			if (!(delta > EPSILON && delta <= 1D + EPSILON) || !Double.isNaN(rise) && delta >= rise) continue;
+
 			if (connects(reader, level, pos, height, cell, other, kin)) rise = Math.min(delta, 1D);
 		}
+
 		return rise;
 	}
 
@@ -224,15 +232,13 @@ public final class CellLines {
 		return rise > EPSILON && rise < 1D - EPSILON;
 	}
 
-	@Nullable
-	public static Direction horizontal(int dx, int dz) {
+	public static @Nullable Direction horizontal(int dx, int dz) {
 		if (dz == 0 && Math.abs(dx) == 1) return dx > 0 ? Direction.EAST : Direction.WEST;
 		if (dx == 0 && Math.abs(dz) == 1) return dz > 0 ? Direction.SOUTH : Direction.NORTH;
 		return null;
 	}
 
-	@Nullable
-	public static Direction ascending(RailShape shape) {
+	public static @Nullable Direction ascending(RailShape shape) {
 		return switch (shape) {
 			case ASCENDING_EAST -> Direction.EAST;
 			case ASCENDING_WEST -> Direction.WEST;

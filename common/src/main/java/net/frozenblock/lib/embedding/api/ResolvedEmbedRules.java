@@ -155,9 +155,7 @@ public record ResolvedEmbedRules(
 	}
 
 	public EmbedTypes.LogMode log(Fluid fluid) {
-		for (ResolvedFluid rule : this.fluids) {
-			if (rule.fluid() == fluid) return rule.log();
-		}
+		for (ResolvedFluid rule : this.fluids) if (rule.fluid() == fluid) return rule.log();
 		return EmbedTypes.LogMode.NONE;
 	}
 

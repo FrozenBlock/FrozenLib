@@ -24,7 +24,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.frozenblock.lib.FrozenLibEarlyConstants;
-import net.frozenblock.lib.block.impl.shape.BlockShapeFiles;
+import net.frozenblock.lib.block.impl.shape.BlockShapeLoader;
 import net.frozenblock.lib.block.impl.shape.BlockShapePacket;
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.cape.impl.networking.LoadCapeRepoPacket;
@@ -36,7 +36,7 @@ import net.frozenblock.lib.config.v2.registry.ConfigV2Registry;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.client.CellPartsClient;
 import net.frozenblock.lib.embedding.impl.client.LoggedFluidsClient;
-import net.frozenblock.lib.embedding.impl.family.EmbedFamilyFiles;
+import net.frozenblock.lib.embedding.impl.family.EmbedFamilyLoader;
 import net.frozenblock.lib.embedding.impl.networking.CellContentsChunkPacket;
 import net.frozenblock.lib.embedding.impl.networking.CellContentsUpdatePacket;
 import net.frozenblock.lib.embedding.impl.networking.CellPartBreakingPacket;
@@ -105,11 +105,11 @@ public final class FrozenLibClientNetworking {
 
 	private static void receiveEmbeddingPackets() {
 		ClientConnectionEvents.DISCONNECT.register((handler, client) -> {
-			EmbedFamilyFiles.forgetSynced();
-			BlockShapeFiles.forgetSynced();
+			EmbedFamilyLoader.forgetSynced();
+			BlockShapeLoader.forgetSynced();
 		});
 		ClientNetworkingHelper.registerGlobalClientReceiver(BlockShapePacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			BlockShapeFiles.receive(packet.files());
+			BlockShapeLoader.receive(packet.files());
 			if (minecraft.level != null) minecraft.levelExtractor.allChanged();
 		});
 		ClientNetworkingHelper.registerGlobalClientReceiver(EmbedFamiliesPacket.PACKET_TYPE, (packet, minecraft, player) -> {

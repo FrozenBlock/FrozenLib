@@ -40,27 +40,18 @@ public final class ShapeGetter {
 	private static final int MOVES = 256;
 	private final Mode mode;
 	private final Role role;
-	@Nullable
-	private final VoxelShape fixed;
-	@Nullable
-	private final VoxelShape fixedCell;
+	@Nullable private final VoxelShape fixed;
+	@Nullable private final VoxelShape fixedCell;
 	private final ShapeGetter[] parts;
-	@Nullable
-	private final AABB region;
+	@Nullable private final AABB region;
 	private final boolean cutAtReach;
 	private final boolean needsOwn;
-	@Nullable
-	private final Moved still;
-	@Nullable
-	private final AABB reachBounds;
-	@Nullable
-	private Cut reached;
-	@Nullable
-	private Cut cut;
-	@Nullable
-	private Joined joined;
-	@Nullable
-	private Moved[] moves;
+	@Nullable private final Moved still;
+	@Nullable private final AABB reachBounds;
+	@Nullable private Cut reached;
+	@Nullable private Cut cut;
+	@Nullable private Joined joined;
+	@Nullable private Moved[] moves;
 
 	private ShapeGetter(Mode mode, Role role, @Nullable VoxelShape fixed, ShapeGetter[] parts, @Nullable AABB region, boolean cutAtReach) {
 		this.mode = mode;
@@ -112,6 +103,7 @@ public final class ShapeGetter {
 
 	private static AABB measured(Mode mode, Role role, BlockState state, double horizontal, double down) {
 		if (state.getBlock().hasDynamicShape()) return REACH;
+
 		final VoxelShape shape = switch (mode) {
 			case COLLISION -> BlockShapes.vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			case INTERACTION -> state.getInteractionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
@@ -120,7 +112,9 @@ public final class ShapeGetter {
 				: state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			default -> state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 		};
+
 		if (shape.isEmpty()) return BLOCK;
+
 		final AABB bounds = shape.bounds().move(state.getOffset(BlockPos.ZERO).reverse());
 		return new AABB(
 			Math.min(bounds.minX - horizontal, 0D), Math.min(bounds.minY - Math.max(down, 0D), 0D), Math.min(bounds.minZ - horizontal, 0D),
@@ -165,8 +159,7 @@ public final class ShapeGetter {
 		return this.mode == Mode.FIXED;
 	}
 
-	@Nullable
-	public VoxelShape fixedShape() {
+	public @Nullable VoxelShape fixedShape() {
 		return this.mode == Mode.FIXED ? this.fixed : null;
 	}
 
@@ -181,13 +174,11 @@ public final class ShapeGetter {
 	/**
 	 * @return a box around every shape the selection or collision gives, or null when it gives none
 	 */
-	@Nullable
-	AABB reachBounds() {
+	@Nullable AABB reachBounds() {
 		return this.reachBounds;
 	}
 
-	@Nullable
-	private AABB bounds() {
+	private @Nullable AABB bounds() {
 		return switch (this.mode) {
 			case FIXED -> this.fixed.isEmpty() ? null : this.fixed.bounds();
 			case UNION -> {
@@ -217,13 +208,16 @@ public final class ShapeGetter {
 		int mask = 0;
 		for (int x = -1; x <= 1; x++) {
 			if (bounds.minX >= x + 1 || bounds.maxX <= x) continue;
+
 			for (int y = -1; y <= 1; y++) {
 				if (bounds.minY >= y + 1 || bounds.maxY <= y) continue;
+
 				for (int z = -1; z <= 1; z++) {
 					if (bounds.minZ < z + 1 && bounds.maxZ > z) mask |= 1 << bit(x, y, z);
 				}
 			}
 		}
+
 		return mask & ~OWN_BLOCK;
 	}
 
@@ -237,7 +231,7 @@ public final class ShapeGetter {
 			case OUTLINE -> this.reached(state.getShape(level, pos, context));
 			case COLLISION -> this.reached(BlockShapes.vanillaCollision(state, level, pos, context));
 			case INTERACTION -> this.reached(state.getInteractionShape(level, pos));
-			case SELECTION -> BlockShapes.selection(state, level, pos, context, own);
+			case SELECTION -> BlockShapes.getSelectionShape(state, level, pos, context, own);
 			case UNION -> this.union(state, level, pos, context, own);
 			case OFFSET -> this.moved(state.getOffset(pos)).full;
 			case ANIMATED -> this.reached(AnimatedSelections.shape(state, level, pos, context));
@@ -275,8 +269,10 @@ public final class ShapeGetter {
 	private VoxelShape reached(VoxelShape shape) {
 		final AABB region = this.region;
 		if (region == null) return shape;
+
 		final Cut reached = this.reached;
 		if (reached != null && reached.from == shape) return reached.to;
+
 		final VoxelShape limited = within(shape, region);
 		this.reached = new Cut(shape, limited);
 		return limited;
@@ -285,6 +281,7 @@ public final class ShapeGetter {
 	private VoxelShape cut(VoxelShape shape) {
 		final Cut cut = this.cut;
 		if (cut != null && cut.from == shape) return cut.to;
+
 		final VoxelShape limited = within(shape, BLOCK);
 		this.cut = new Cut(shape, limited);
 		return limited;
@@ -303,11 +300,13 @@ public final class ShapeGetter {
 					break;
 				}
 			}
+
 			if (changed == null) return joined.to;
 		}
 
 		final VoxelShape[] from = new VoxelShape[parts.length];
 		if (joined != null) System.arraycopy(joined.from, 0, from, 0, same);
+
 		int next = same;
 		if (changed != null) from[next++] = changed;
 		for (; next < parts.length; next++) from[next] = parts[next].get(state, level, pos, context, own);
@@ -315,6 +314,7 @@ public final class ShapeGetter {
 		VoxelShape shape = this.fixed == null ? Shapes.empty() : this.fixed;
 		for (VoxelShape part : from) shape = OrientedShape.or(shape, part);
 		this.joined = new Joined(from, shape);
+
 		return shape;
 	}
 
@@ -341,8 +341,7 @@ public final class ShapeGetter {
 		private final double y;
 		private final double z;
 		private final VoxelShape full;
-		@Nullable
-		private VoxelShape cell;
+		@Nullable private VoxelShape cell;
 
 		private Moved(double x, double y, double z, VoxelShape full, @Nullable VoxelShape cell) {
 			this.x = x;

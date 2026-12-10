@@ -25,7 +25,7 @@ import net.frozenblock.lib.block.api.registry.OxidizableBlocksRegistry;
 import net.frozenblock.lib.block.api.sound.BlockSoundSetOverrides;
 import net.frozenblock.lib.block.impl.fire.FireData;
 import net.frozenblock.lib.block.impl.piston.PistonPushUtil;
-import net.frozenblock.lib.block.impl.shape.BlockShapeFiles;
+import net.frozenblock.lib.block.impl.shape.BlockShapeLoader;
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.commands.FrozenLibSerializableArgumentTypes;
 import net.frozenblock.lib.commands.suggestions.FrozenLibSerializableSuggestionTypes;
@@ -92,7 +92,7 @@ public final class FrozenLibMain {
 		FrozenLibBuiltInRegistries.init();
 		BlockAttachmentEvents.init();
 		EmbedRulesImpl.init();
-		BlockShapeFiles.init();
+		BlockShapeLoader.init();
 		EmbedThreadLocal.init();
 		EmbedViews.init();
 		EmbedBlockEntities.init();

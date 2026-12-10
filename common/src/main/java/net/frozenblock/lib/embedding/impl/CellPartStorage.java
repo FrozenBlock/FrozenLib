@@ -20,12 +20,13 @@ package net.frozenblock.lib.embedding.impl;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import java.util.List;
 import java.util.Optional;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.embedding.api.Embed;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Block;
@@ -38,20 +39,22 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 @UtilityClass
 public final class CellPartStorage {
-	public static final String KEY = "frozenlib:parts";
+	public static final String KEY = FrozenLibConstants.string("parts");
 	public static final double MAX_OFFSET = 2D;
 	public static final int MAX_PARTS = 256;
 	public static final Codec<Embed> CODEC = RecordCodecBuilder.<Embed>create(instance -> instance.group(
 		BlockState.CODEC.fieldOf("state").forGetter(Embed::state),
 		Vec3.CODEC.optionalFieldOf("offset", Vec3.ZERO).forGetter(Embed::offset),
 		Codec.BOOL.optionalFieldOf("layer").forGetter(part -> Optional.of(part.layer()))
-	).apply(instance, (state, offset, layer) -> layer.map(stored -> new Embed(state, offset, stored)).orElseGet(() -> new Embed(state, offset))))
-		.validate(part -> valid(part) ? DataResult.success(part) : DataResult.error(() -> "Embed " + part + " can't be in a tile"));
+	).apply(
+		instance,
+		(state, offset, layer) -> layer.map(stored -> new Embed(state, offset, stored)).orElseGet(() -> new Embed(state, offset))
+	)).validate(part -> valid(part) ? DataResult.success(part) : DataResult.error(() -> "Embed " + part + " can't be in a tile"));
 	public static final Codec<List<Embed>> LIST_CODEC = CODEC.listOf(0, MAX_PARTS);
 	private static final int LAYER = 1;
 	private static final int MOVED = 2;
-	private static final StreamCodec<ByteBuf, BlockState> STATE_STREAM_CODEC = ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byIdOrThrow, Block.BLOCK_STATE_REGISTRY::getIdOrThrow);
-	public static final StreamCodec<ByteBuf, Embed> STREAM_CODEC = StreamCodec.of(
+	private static final StreamCodec<RegistryFriendlyByteBuf, BlockState> STATE_STREAM_CODEC = Block.BLOCK_STATE_REGISTRY_STREAM_CODEC;
+	public static final StreamCodec<RegistryFriendlyByteBuf, Embed> STREAM_CODEC = StreamCodec.of(
 		(buf, part) -> {
 			STATE_STREAM_CODEC.encode(buf, part.state());
 			final boolean moved = !part.offset().equals(Vec3.ZERO);
@@ -67,7 +70,7 @@ public final class CellPartStorage {
 			return part;
 		}
 	);
-	public static final StreamCodec<ByteBuf, List<Embed>> LIST_STREAM_CODEC = STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PARTS));
+	public static final StreamCodec<RegistryFriendlyByteBuf, List<Embed>> LIST_STREAM_CODEC = STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PARTS));
 
 	public static boolean valid(Embed part) {
 		return !part.state().isAir() && validOffset(part.offset());

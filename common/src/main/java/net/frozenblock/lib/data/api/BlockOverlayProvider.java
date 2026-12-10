@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * Writes block overlay files to {@code assets/<namespace>/frozenlib/overlays/}: casts that paint the faces around a block, and
  * textures that swap the sprites of its own faces depending on its neighbors.
  */
-public abstract class BlockOverlayProvider extends FrozenJsonProvider<BlockOverlayProvider.Overlay> {
+public abstract class BlockOverlayProvider extends FrozenLibJsonProvidewr<BlockOverlayProvider.Overlay> {
 
 	protected BlockOverlayProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		super(output, PackOutput.Target.RESOURCE_PACK, "frozenlib/overlays", registries);

@@ -60,21 +60,20 @@ public final class EdgeCulling {
 	/**
 	 * @return how a block alone in its tile culls its edges, or null when vanilla's culling already decides every quad it draws
 	 */
-	@Nullable
-	public static Member forBlock(BlockAndTintGetter level, BlockPos pos, BlockState state, BlockStateModel model) {
+	public static @Nullable Member forBlock(BlockAndTintGetter level, BlockPos pos, BlockState state, BlockStateModel model) {
 		return decide(level, null, pos, state, ModelFaces.of(state, model));
 	}
 
 	/**
 	 * Decides the culled edges of a tile's block and embeds. Call before the tile is meshed.
 	 */
-	@Nullable
-	public static Tile forTile(BlockAndTintGetter level, Contents contents, BlockPos pos, BlockState primary, List<Embed> parts) {
+	public static @Nullable Tile forTile(BlockAndTintGetter level, Contents contents, BlockPos pos, BlockState primary, List<Embed> parts) {
 		Tile tile = null;
 		final Member own = decide(level, contents, pos, primary, ModelFaces.of(primary));
 		if (own != null) tile = new Tile().with(primary, own);
 		for (Embed part : parts) {
 			if (!part.offset().equals(Vec3.ZERO) || (tile != null && tile.has(part.state()))) continue;
+
 			final Member member = decide(level, contents, pos, part.state(), ModelFaces.of(part.state()));
 			if (member != null) tile = (tile == null ? new Tile() : tile).with(part.state(), member);
 		}
@@ -87,8 +86,7 @@ public final class EdgeCulling {
 		return face.isEmpty() ? Cover.EMPTY : cached(face, side.getAxis());
 	}
 
-	@Nullable
-	private static Member decide(BlockAndTintGetter level, @Nullable Contents contents, BlockPos pos, BlockState state, ModelFaces faces) {
+	private static @Nullable Member decide(BlockAndTintGetter level, @Nullable Contents contents, BlockPos pos, BlockState state, ModelFaces faces) {
 		final BlockCulling.Info info = BlockCulling.info(state);
 		final boolean merging = info.merges();
 		if ((faces.simple() || !faces.read()) && !merging || info.keepsEdges()) return null;
@@ -132,11 +130,13 @@ public final class EdgeCulling {
 			final boolean front = edges && (cover.full() || faces.needsQuadTest(side)) && (faces.hasLooseEdges(side) || Block.shouldRenderFace(state, neighbor, side));
 			final boolean behind = backs && merged;
 			if (!front && !behind) continue;
+
 			if (cover.full()) {
 				if (front) full |= 1 << side.ordinal();
 				if (behind) full |= 1 << SIDES + side.ordinal();
 				continue;
 			}
+
 			if (partial == null) partial = new Cover[SIDES * 2];
 			if (front) partial[side.ordinal()] = cover;
 			if (behind) partial[SIDES + side.ordinal()] = cover;
@@ -167,6 +167,7 @@ public final class EdgeCulling {
 		}
 		final Cover cover = known[axis.ordinal()];
 		if (cover != null) return cover;
+
 		final Cover built = Cover.of(shape, axis);
 		known[axis.ordinal()] = built;
 		return built;
@@ -175,8 +176,7 @@ public final class EdgeCulling {
 	public interface Contents {
 		List<Embed> parts(BlockPos pos);
 
-		@Nullable
-		BlockState encased(BlockPos pos);
+		@Nullable BlockState encased(BlockPos pos);
 	}
 
 	/**
@@ -293,7 +293,9 @@ public final class EdgeCulling {
 			} else {
 				return false;
 			}
+
 			if ((this.full & 1 << index) != 0) return true;
+
 			final Cover cover = this.partial == null ? null : this.partial[index];
 			if (cover == null) return false;
 
@@ -317,8 +319,7 @@ public final class EdgeCulling {
 			return this.states.contains(state);
 		}
 
-		@Nullable
-		public Member member(BlockState state) {
+		public @Nullable Member member(BlockState state) {
 			final int index = this.states.indexOf(state);
 			return index < 0 ? null : this.members.get(index);
 		}

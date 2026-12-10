@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.impl.family.EmbedFamilyData;
 import net.minecraft.core.HolderLookup;
@@ -41,12 +43,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Writes embed family files to {@code data/<namespace>/frozenlib/embed_family/}.
- * Blocks join a family through its member tag, {@link net.frozenblock.lib.embedding.api.EmbedFamilies#blockMembers}.
+ * Blocks join a family through its member tag, {@link BlockEmbedFamilies#blockMembers}.
  */
-public abstract class EmbedFamilyProvider extends FrozenJsonProvider<Object> {
+public abstract class EmbedFamilyProvider extends FrozenLibJsonProvidewr<Object> {
 
 	protected EmbedFamilyProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-		super(output, PackOutput.Target.DATA_PACK, "frozenlib/embed_family", registries);
+		super(output, PackOutput.Target.DATA_PACK, FrozenLibConstants.MOD_ID + "/embed_family", registries);
 	}
 
 	protected abstract void addFamilies(HolderLookup.Provider registries);
@@ -164,18 +166,12 @@ public abstract class EmbedFamilyProvider extends FrozenJsonProvider<Object> {
 		private final Map<EmbedRole, Grant> embeds = new EnumMap<>(EmbedRole.class);
 		private final Map<EmbedRole, Grant> hosts = new EnumMap<>(EmbedRole.class);
 		private boolean replace;
-		@Nullable
-		private WhenEncased whenEncased;
-		@Nullable
-		private WhenUnsupported whenUnsupported;
-		@Nullable
-		private EncasedRendering rendering;
-		@Nullable
-		private ShowsContents showsContents;
-		@Nullable
-		private String mixCount;
-		@Nullable
-		private Integer openTopLayers;
+		@Nullable private WhenEncased whenEncased;
+		@Nullable private WhenUnsupported whenUnsupported;
+		@Nullable private EncasedRendering rendering;
+		@Nullable private ShowsContents showsContents;
+		@Nullable private String mixCount;
+		@Nullable private Integer openTopLayers;
 
 		private BlockFamily() {}
 
@@ -367,6 +363,7 @@ public abstract class EmbedFamilyProvider extends FrozenJsonProvider<Object> {
 			if (this.encasesAllNative && !this.encasesNative.isEmpty()) {
 				throw new IllegalStateException("encases every native holder and a list of them at once");
 			}
+
 			final JsonObject json = new JsonObject();
 			json.addProperty("type", "fluid");
 			if (this.replace) json.addProperty("replace", true);
@@ -407,6 +404,7 @@ public abstract class EmbedFamilyProvider extends FrozenJsonProvider<Object> {
 
 		private JsonElement toJson() {
 			if (this.deny.isEmpty()) return this.any ? new JsonPrimitive(true) : entries(this.allow);
+
 			final JsonObject json = new JsonObject();
 			if (this.any) {
 				json.addProperty("allow", true);

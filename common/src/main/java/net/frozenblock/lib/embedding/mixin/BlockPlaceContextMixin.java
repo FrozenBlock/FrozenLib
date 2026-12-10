@@ -59,6 +59,7 @@ public abstract class BlockPlaceContextMixin {
 	)
 	private boolean frozenLib$targetMembersReplaceable(BlockState state, BlockPlaceContext context, Operation<Boolean> original) {
 		if (EmptyTile.is(state)) return original.call(state, context);
+
 		return EmbeddedBlocksImpl.joinsMix(context.getLevel(), context.getClickedPos(), state, context)
 			|| EmbeddedBlocksImpl.placesIntoFiller(context, state)
 			|| original.call(state, context) && EmbeddedBlocksImpl.membersReplaceable(context.getLevel(), context.getClickedPos(), context);

@@ -35,20 +35,22 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ProtoChunkMixin {
 
 	@ModifyReturnValue(method = "setBlockState", at = @At("RETURN"))
-	@Nullable
-	private BlockState frozenLib$dropReplacedContents(
+	private @Nullable BlockState frozenLib$dropReplacedContents(
 		@Nullable BlockState previous,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) BlockState state
 	) {
 		final ProtoChunk chunk = ProtoChunk.class.cast(this);
 		if (previous == null || chunk.isOutsideBuildHeight(pos)) return previous;
+
 		final ChunkSectionContents contents = ((CellPartSection) chunk.getSection(chunk.getSectionIndex(pos.getY()))).frozenLib$heldContents();
 		if (contents == null) return previous;
+
 		if (!previous.is(state.getBlock())) EmbeddedBlocksImpl.clearReplaced(chunk, pos);
 		if (!EmbedRulesImpl.mayHoldContent(state) && contents.holds(LoggedFluidStorage.pack(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15))) {
 			EmbedRulesImpl.markMayHoldContent(state);
 		}
+
 		return previous;
 	}
 }

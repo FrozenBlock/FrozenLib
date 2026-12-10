@@ -91,7 +91,7 @@ public final class BlockOverlays {
 	private static final int[][] RIGHT = {{1, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
 	private static final int[][] UP = {{0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}};
 	private static final Map<String, int[]> NEIGHBORS = neighbors();
-	private static final FileToIdConverter FILES = FileToIdConverter.json("frozenlib/overlays");
+	private static final FileToIdConverter FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/overlays");
 	private static final Codec<List<ExtraCodecs.TagOrElementLocation>> BLOCKS = ExtraCodecs.TAG_OR_ELEMENT_ID.listOf();
 	private static final Codec<BlockSet> BLOCK_SET = BLOCKS.xmap(BlockSet::new, BlockSet::entries);
 	private static final Codec<Integer> DIRECTIONS = Codec.STRING.listOf().comapFlatMap(BlockOverlays::directions, mask -> List.of());
@@ -124,8 +124,11 @@ public final class BlockOverlays {
 		Identifier.CODEC.optionalFieldOf("texture").forGetter(CastData::texture),
 		Codec.intRange(1, 16).optionalFieldOf("depth").forGetter(CastData::depth),
 		TINT.optionalFieldOf("tint").forGetter(CastData::tint)
-	).apply(instance, CastData::new)).validate(cast -> !cast.cast() || cast.texture().isPresent() && cast.depth().isPresent()
-		? DataResult.success(cast) : DataResult.error(() -> "A cast needs a texture and a depth unless it has \"cast\": false"));
+	).apply(instance, CastData::new))
+		.validate(cast -> !cast.cast() || cast.texture().isPresent() && cast.depth().isPresent()
+			? DataResult.success(cast)
+			: DataResult.error(() -> "A cast needs a texture and a depth unless it has \"cast\": false")
+	);
 	private static final Codec<Tiles> TILES = RecordCodecBuilder.create(instance -> instance.group(
 		Identifier.CODEC.fieldOf("alone").forGetter(Tiles::alone),
 		Identifier.CODEC.fieldOf("joined").forGetter(Tiles::joined),
@@ -143,15 +146,22 @@ public final class BlockOverlays {
 		TOP_EDGE.optionalFieldOf("top_edge").forGetter(TextureData::topEdge),
 		Identifier.CODEC.optionalFieldOf("texture").forGetter(TextureData::texture),
 		TILES.optionalFieldOf("tiles").forGetter(TextureData::tiles)
-	).apply(instance, TextureData::new)).validate(texture -> texture.texture().isPresent() != texture.tiles().isPresent()
-		? DataResult.success(texture) : DataResult.error(() -> "A texture entry needs exactly one of \"texture\" and \"tiles\""));
+	).apply(instance, TextureData::new))
+		.validate(texture -> texture.texture().isPresent() != texture.tiles().isPresent()
+			? DataResult.success(texture)
+			: DataResult.error(() -> "A texture entry needs exactly one of \"texture\" and \"tiles\"")
+		);
 	private static final Codec<Definition> DEFINITION = RecordCodecBuilder.<Definition>create(instance -> instance.group(
 		BLOCK_SET.fieldOf("blocks").forGetter(Definition::blocks),
 		BLOCK_SET.optionalFieldOf("connects_to", BlockSet.EMPTY).forGetter(Definition::connectsTo),
 		CAST.listOf().optionalFieldOf("casts", List.of()).forGetter(Definition::casts),
 		TEXTURE.listOf().optionalFieldOf("textures", List.of()).forGetter(Definition::textures)
-	).apply(instance, Definition::new)).validate(definition -> definition.casts().isEmpty() && definition.textures().isEmpty()
-		? DataResult.error(() -> "An overlay needs \"casts\" or \"textures\"") : DataResult.success(definition));
+	).apply(instance, Definition::new))
+		.validate(
+			definition -> definition.casts().isEmpty() && definition.textures().isEmpty()
+				? DataResult.error(() -> "An overlay needs \"casts\" or \"textures\"")
+				: DataResult.success(definition)
+		);
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 	private static final Map<BlockState, Set<Identifier>> STATE_MODELS = new ConcurrentHashMap<>();
 	private static final BlockTintSource[] TINTS = {null, BlockTintSources.grass(), BlockTintSources.foliage(), BlockTintSources.dryFoliage(), BlockTintSources.water()};
@@ -195,8 +205,7 @@ public final class BlockOverlays {
 		return reach;
 	}
 
-	@Nullable
-	public static Overlay overlay(BlockState state) {
+	public static @Nullable Overlay overlay(BlockState state) {
 		final int generation = GENERATION.get();
 		final List<Overlay> all = loaded;
 		if (all.isEmpty()) return null;
@@ -260,6 +269,7 @@ public final class BlockOverlays {
 		for (BlockStateModelPart part : parts) {
 			if (part instanceof ModelSourced sourced && sourced.frozenLib$models() != null) models.addAll(sourced.frozenLib$models());
 		}
+
 		return Set.copyOf(models);
 	}
 
@@ -269,15 +279,13 @@ public final class BlockOverlays {
 
 	public static int tintColor(BlockAndTintGetter level, BlockState state, BlockPos pos, int tintIndex) {
 		if ((tintIndex & TINT_FIXED) != 0) return 0xFF000000 | tintIndex & 0xFFFFFF;
+
 		final int kind = tintIndex >> 24 & 7;
 		return kind > 0 && kind < TINTS.length ? 0xFF000000 | TINTS[kind].colorInWorld(state, level, pos) : -1;
 	}
 
-	@Nullable
-	private static Overlay find(List<Overlay> all, Block block) {
-		for (Overlay overlay : all) {
-			if (overlay.blocks.contains(block)) return overlay;
-		}
+	private static @Nullable Overlay find(List<Overlay> all, Block block) {
+		for (Overlay overlay : all) if (overlay.blocks.contains(block)) return overlay;
 		return null;
 	}
 
@@ -296,10 +304,12 @@ public final class BlockOverlays {
 				}
 			}
 		}
+
 		names.put("front", new int[]{0, 0, 1, 1});
 		for (int up = -1; up <= 1; up++) {
 			for (int right = -1; right <= 1; right++) {
 				if (up == 0 && right == 0) continue;
+
 				final List<String> parts = new ArrayList<>(3);
 				parts.add("face");
 				if (up != 0) parts.add(up > 0 ? "up" : "down");
@@ -307,6 +317,7 @@ public final class BlockOverlays {
 				names.put(String.join("_", parts), new int[]{right, up, 0, 1});
 			}
 		}
+
 		return Map.copyOf(names);
 	}
 
@@ -322,10 +333,12 @@ public final class BlockOverlays {
 				default -> {
 					final Direction direction = Direction.byName(name);
 					if (direction == null) return DataResult.error(() -> "Unknown face \"" + name + "\", expected top, bottom, side or a direction");
+
 					mask |= 1 << direction.ordinal();
 				}
 			}
 		}
+
 		return mask == 0 ? DataResult.error(() -> "A texture entry needs at least one face") : DataResult.success(mask);
 	}
 
@@ -338,8 +351,10 @@ public final class BlockOverlays {
 		for (String name : names) {
 			final int found = direction(name);
 			if (found == 0) return DataResult.error(() -> "Unknown direction or group \"" + name + "\"");
+
 			mask |= found;
 		}
+
 		return mask == 0 ? DataResult.error(() -> "A cast needs at least one direction") : DataResult.success(mask);
 	}
 
@@ -349,6 +364,7 @@ public final class BlockOverlays {
 			for (int y = -1; y <= 1; y++) {
 				for (int z = -1; z <= 1; z++) {
 					if (x == 0 && y == 0 && z == 0) continue;
+
 					final int horizontal = Math.abs(x) + Math.abs(z);
 					final String vertical = y < 0 ? "down" : y > 0 ? "up" : "";
 					final String kind = horizontal == 0 ? "" : horizontal == 1 ? "sides" : "corners";
@@ -357,6 +373,7 @@ public final class BlockOverlays {
 				}
 			}
 		}
+
 		return mask;
 	}
 
@@ -422,15 +439,14 @@ public final class BlockOverlays {
 	}
 
 	private static DataResult<float[]> topEdge(Either<Float, List<Float>> value) {
-		final float[] edge = value.map(at -> new float[]{at, at}, range -> range.size() == 2 ? new float[]{range.get(0), range.get(1)} : null);
+		final float[] edge = value.map(at -> new float[]{at, at}, range -> range.size() == 2 ? new float[]{range.getFirst(), range.get(1)} : null);
 		if (edge == null) return DataResult.error(() -> "top_edge needs a height in pixels or [min, max]");
 		if (edge[0] < 0F || edge[1] > 16F || edge[0] > edge[1]) return DataResult.error(() -> "top_edge must lie within 0 to 16 pixels, lowest first");
 		return DataResult.success(new float[]{edge[0] / 16F, edge[1] / 16F});
 	}
 
 	public interface ModelSourced {
-		@Nullable
-		Set<Identifier> frozenLib$models();
+		@Nullable Set<Identifier> frozenLib$models();
 
 		void frozenLib$addModels(Set<Identifier> models);
 	}
@@ -556,13 +572,10 @@ public final class BlockOverlays {
 		private final int faces;
 		private final When when;
 		private final boolean cast;
-		@Nullable
-		private final Identifier texture;
+		@Nullable private final Identifier texture;
 		private final int depth;
-		@Nullable
-		private final Tint tint;
-		@Nullable
-		private volatile Materials materials;
+		@Nullable private final Tint tint;
+		@Nullable private volatile Materials materials;
 
 		private Cast(CastData data) {
 			this.toward = data.toward();
@@ -594,8 +607,7 @@ public final class BlockOverlays {
 			return this.depth / 16F;
 		}
 
-		@Nullable
-		public Tint tint() {
+		public @Nullable Tint tint() {
 			return this.tint;
 		}
 
@@ -611,8 +623,7 @@ public final class BlockOverlays {
 		/**
 		 * @return the material of the renderer's overlay sprite for this cast, or null when there is none
 		 */
-		@Nullable
-		public BakedQuad.MaterialInfo overlay(ChunkSectionLayer under, boolean tinted) {
+		public @Nullable BakedQuad.MaterialInfo overlay(ChunkSectionLayer under, boolean tinted) {
 			final Materials materials = this.materials();
 			if (materials.overlayPlain() == null) return null;
 			final int layer = Math.max(materials.own(), order(under));
@@ -639,6 +650,7 @@ public final class BlockOverlays {
 				plain[i] = CellRendering.material(BakedQuad.MaterialInfo.of(material, layers[i], -1, null, 0));
 				tinted[i] = CellRendering.material(BakedQuad.MaterialInfo.of(material, layers[i], tintIndex, null, 0));
 			}
+
 			final TextureAtlasSprite overlay = CellRendering.overlays() ? CellRendering.overlayOf(sprite) : null;
 			BakedQuad.MaterialInfo[] overlayPlain = null;
 			BakedQuad.MaterialInfo[] overlayTinted = null;
@@ -652,6 +664,7 @@ public final class BlockOverlays {
 					overlayTinted[i] = CellRendering.material(BakedQuad.MaterialInfo.of(overlayMaterial, layers[i], tintIndex, null, 0));
 				}
 			}
+
 			final Materials built = new Materials(order(ChunkSectionLayer.byTransparency(own)), plain, tinted, overlayPlain, overlayTinted);
 			this.materials = built;
 			return built;
@@ -673,16 +686,14 @@ public final class BlockOverlays {
 		public static final int CORNERS = 4;
 		private final int faces;
 		private final Set<Identifier> replace;
-		@Nullable
-		private final StatePropertiesPredicate state;
+		@Nullable private final StatePropertiesPredicate state;
 		private final Test[] tests;
 		private final int[][] offsets;
 		private final List<Identifier> targets;
 		private final boolean tiled;
 		private final float @Nullable [] topEdge;
 		private final Retextures.Choice[] plain;
-		@Nullable
-		private volatile Resolved resolved;
+		@Nullable private volatile Resolved resolved;
 
 		private Retexture(TextureData data) {
 			this.faces = data.faces();
@@ -807,8 +818,7 @@ public final class BlockOverlays {
 	public static final class BlockSet {
 		public static final BlockSet EMPTY = new BlockSet(List.of());
 		private final List<ExtraCodecs.TagOrElementLocation> entries;
-		@Nullable
-		private volatile Resolved resolved;
+		@Nullable private volatile Resolved resolved;
 
 		private BlockSet(List<ExtraCodecs.TagOrElementLocation> entries) {
 			this.entries = List.copyOf(entries);
@@ -945,8 +955,7 @@ public final class BlockOverlays {
 	}
 
 	public interface Cached {
-		@Nullable
-		OverlayCache frozenLib$overlays();
+		@Nullable OverlayCache frozenLib$overlays();
 
 		void frozenLib$setOverlays(OverlayCache cache);
 	}
@@ -983,12 +992,15 @@ public final class BlockOverlays {
 					state = parsed.result();
 					continue;
 				}
+
 				final int[] at = NEIGHBORS.get(key);
 				if (at == null) {
 					return DataResult.error(() -> "Unknown neighbor \"" + key + "\", expected state, front, a direction or a face direction");
 				}
+
 				final DataResult<Retexture.Test> test = expectation(entry.getValue(), at);
 				if (test.isError()) return DataResult.error(() -> "Bad \"" + key + "\": " + test.error().orElseThrow().message());
+
 				tests.add(test.getOrThrow());
 			}
 			return DataResult.success(new TextureWhen(state, List.copyOf(tests)));
@@ -1026,6 +1038,7 @@ public final class BlockOverlays {
 					FrozenLibConstants.LOGGER.error("Could not read block overlay {} from {}", id, file.getValue().sourcePackId(), exception);
 				}
 			}
+
 			return List.copyOf(found);
 		}
 

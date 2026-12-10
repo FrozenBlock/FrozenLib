@@ -63,7 +63,11 @@ public abstract class CameraMixin {
 			ordinal = 1
 		)
 	)
-	private FluidState frozenLib$nearPlaneInItsSide(FluidState original, @Local(ordinal = 1) Vec3 point, @Local BlockPos pos) {
-		return DividedFluids.at(this.level, pos, original, point.x, point.z);
+	private FluidState frozenLib$nearPlaneInItsSide(
+		FluidState original,
+		@Local(name = "offsetPos") Vec3 offsetPos,
+		@Local(name = "checkPos") BlockPos checkPos
+	) {
+		return DividedFluids.at(this.level, checkPos, original, offsetPos.x, offsetPos.z);
 	}
 }

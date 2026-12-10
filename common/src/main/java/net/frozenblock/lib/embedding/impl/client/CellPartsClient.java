@@ -45,7 +45,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
@@ -64,10 +63,8 @@ public final class CellPartsClient {
 	private static final Int2ObjectMap<Breaking> BREAKING = new Int2ObjectOpenHashMap<>();
 	private static final Long2ObjectMap<Vec3> CRACK_OFFSETS = new Long2ObjectOpenHashMap<>();
 	private static Vec3 particleOffset = Vec3.ZERO;
-	@Nullable
-	private static Embed particlePart;
-	@Nullable
-	private static BlockPos particlePos;
+	@Nullable private static Embed particlePart;
+	@Nullable private static BlockPos particlePos;
 
 	public static void applyChunk(Minecraft minecraft, CellContentsChunkPacket packet) {
 		final ClientLevel level = minecraft.level;
@@ -152,23 +149,22 @@ public final class CellPartsClient {
 		}
 	}
 
-	@Nullable
-	public static Embed breakingPart(ClientLevel level, int breaker, BlockPos pos) {
+	public static @Nullable Embed breakingPart(ClientLevel level, int breaker, BlockPos pos) {
 		final Breaking breaking = BREAKING.get(breaker);
 		if (breaking == null || !breaking.pos().equals(pos)) return null;
+
 		return EmbeddedBlocksImpl.get(level, pos).contains(breaking.part()) ? breaking.part() : null;
 	}
 
-	@Nullable
-	public static Embed localBreakingPart(ClientLevel level, BlockPos pos) {
+	public static @Nullable Embed localBreakingPart(ClientLevel level, BlockPos pos) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		return minecraft.player == null ? null : breakingPart(level, minecraft.player.getId(), pos);
 	}
 
-	@Nullable
-	public static Embed breakingPartAt(ClientLevel level, BlockPos pos) {
+	public static @Nullable Embed breakingPartAt(ClientLevel level, BlockPos pos) {
 		final Embed local = localBreakingPart(level, pos);
 		if (local != null) return local;
+
 		for (Int2ObjectMap.Entry<Breaking> entry : BREAKING.int2ObjectEntrySet()) {
 			final Embed part = breakingPart(level, entry.getIntKey(), pos);
 			if (part != null) return part;
@@ -188,12 +184,9 @@ public final class CellPartsClient {
 		return CRACK_OFFSETS.getOrDefault(pos.asLong(), Vec3.ZERO);
 	}
 
-	@Nullable
-	public static Embed partOf(ClientLevel level, BlockPos pos, BlockState state) {
+	public static @Nullable Embed partOf(ClientLevel level, BlockPos pos, BlockState state) {
 		if (state.isAir() || level.getBlockState(pos) == state) return null;
-		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
-			if (part.state() == state) return part;
-		}
+		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) if (part.state() == state) return part;
 		return null;
 	}
 
@@ -205,6 +198,7 @@ public final class CellPartsClient {
 	public static void blockEvent(Minecraft minecraft, EmbedBlockEventPacket packet) {
 		final ClientLevel level = minecraft.level;
 		if (level == null) return;
+
 		final List<Embed> parts = EmbeddedBlocksImpl.get(level, packet.pos());
 		final Embed part = parts.contains(packet.part()) ? packet.part() : EmbedBlockEntities.eventPart(level, packet.pos(), packet.part().state().getBlock());
 		if (part != null) CellPartContext.call(level, packet.pos(), part, () -> part.state().triggerEvent(level, packet.pos(), packet.event(), packet.data()));
@@ -213,8 +207,9 @@ public final class CellPartsClient {
 	public static void partEvent(Minecraft minecraft, CellPartEventPacket packet) {
 		final ClientLevel level = minecraft.level;
 		if (level == null) return;
+
 		asPart(level, packet.pos(), packet.part(), () -> {
-			level.levelEvent((Entity) null, packet.event(), packet.pos(), packet.data());
+			level.levelEvent(null, packet.event(), packet.pos(), packet.data());
 			return null;
 		});
 	}
@@ -222,6 +217,7 @@ public final class CellPartsClient {
 	public static void animateParts(ClientLevel level, BlockPos pos, RandomSource random) {
 		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
 			if (part.state().getBlock() instanceof FallingBlock && CellPartRules.isResting(part)) continue;
+
 			asPart(level, pos, part, () -> {
 				part.state().getBlock().animateTick(part.state(), level, pos, random);
 				return null;
@@ -245,8 +241,7 @@ public final class CellPartsClient {
 		}
 	}
 
-	@Nullable
-	public static Embed shownPart(BlockPos pos) {
+	public static @Nullable Embed shownPart(BlockPos pos) {
 		return particlePart != null && pos.equals(particlePos) ? particlePart : null;
 	}
 

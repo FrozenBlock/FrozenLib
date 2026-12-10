@@ -37,8 +37,7 @@ public abstract class AbstractArrowMixin {
 			opcode = Opcodes.GETFIELD
 		)
 	)
-	@Nullable
-	private BlockState frozenLib$recheckAmongEmbeds(@Nullable BlockState lastState) {
+	private @Nullable BlockState frozenLib$recheckAmongEmbeds(@Nullable BlockState lastState) {
 		final AbstractArrow arrow = AbstractArrow.class.cast(this);
 		return lastState != null && EmbeddedBlocksImpl.mayHoldContentAround(arrow.level(), arrow.blockPosition()) ? null : lastState;
 	}

@@ -39,6 +39,7 @@ public final class ShapeBoxes {
 	public static float[] of(VoxelShape shape) {
 		final float[] known = BOXES.get(shape);
 		if (known != null) return known;
+
 		final List<AABB> boxes = shape.toAabbs();
 		final float[] flat = new float[boxes.size() * 6];
 		for (int i = 0; i < boxes.size(); i++) {
@@ -52,6 +53,7 @@ public final class ShapeBoxes {
 		}
 		if (BOXES.size() >= LIMIT) BOXES.clear();
 		BOXES.put(shape, flat);
+
 		return flat;
 	}
 }

@@ -60,6 +60,7 @@ public final class LoggedFluidStorage {
 			final short pos = PacketBounds.readTile(buf);
 			sides.put(pos, readSides(buf));
 		}
+
 		return sides;
 	}
 
@@ -68,6 +69,7 @@ public final class LoggedFluidStorage {
 			buf.writeVarInt(0);
 			return;
 		}
+
 		buf.writeVarInt(sides.length);
 		for (FluidState side : sides) buf.writeVarInt(Fluid.FLUID_STATE_REGISTRY.getId(side));
 	}
@@ -75,11 +77,13 @@ public final class LoggedFluidStorage {
 	public static FluidState @Nullable [] readSides(RegistryFriendlyByteBuf buf) {
 		final int count = PacketBounds.read(buf, MAX_SIDES);
 		if (count == 0) return null;
+
 		final FluidState[] sides = new FluidState[count];
 		for (int i = 0; i < count; i++) {
 			final FluidState side = Fluid.FLUID_STATE_REGISTRY.byId(buf.readVarInt());
 			sides[i] = side == null ? empty() : side;
 		}
+
 		return sides;
 	}
 

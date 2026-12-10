@@ -15,14 +15,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.client;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
-import net.frozenblock.lib.embedding.impl.client.CellOcclusion;
-import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
+import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
+import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
+@ClientOnly
 @ApiStatus.Internal
 @UtilityClass
 public final class CellMeshing {
@@ -52,6 +54,7 @@ public final class CellMeshing {
 				}
 			}
 		}
+
 		return near;
 	}
 
@@ -91,6 +94,7 @@ public final class CellMeshing {
 	public static void enter(BlockPos pos) {
 		final Context context = CONTEXT.get();
 		if (context.view == null) return;
+
 		context.pos.set(pos);
 		context.inCell = true;
 	}
@@ -124,6 +128,7 @@ public final class CellMeshing {
 
 		final BlockState drawn = encased != null && EmbedRulesImpl.showsContents(neighbor) ? encased : null;
 		if (drawn != null && state.skipRendering(drawn, direction)) return false;
+
 		for (Embed part : parts) {
 			if (part.offset().equals(Vec3.ZERO) && state.skipRendering(part.state(), direction)) return false;
 		}
@@ -138,8 +143,7 @@ public final class CellMeshing {
 	private static final class Context {
 		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
-		@Nullable
-		private CellPartRenderView view;
+		@Nullable private CellPartRenderView view;
 		private boolean inCell;
 	}
 }

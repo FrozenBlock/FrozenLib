@@ -117,6 +117,7 @@ public final class LoggedFluidFlow {
 
 	private static VoxelShape shapedShape(BlockGetter level, BlockPos pos, BlockState state) {
 		if (state.getBlock().hasDynamicShape() || state.hasOffsetFunction()) return Shapes.or(state.getCollisionShape(level, pos), state.getShape(level, pos));
+
 		final int generation = BlockShapes.generation();
 		if (shapedGeneration != generation) {
 			SHAPED_SHAPES.clear();
@@ -124,6 +125,7 @@ public final class LoggedFluidFlow {
 		}
 		final VoxelShape cached = SHAPED_SHAPES.get(state);
 		if (cached != null) return cached;
+
 		return SHAPED_SHAPES.computeIfAbsent(state, key -> Shapes.or(key.getCollisionShape(level, pos), key.getShape(level, pos)));
 	}
 
@@ -157,7 +159,7 @@ public final class LoggedFluidFlow {
 	}
 
 	private static double floor(BlockGetter level, BlockPos pos, BlockState state, EmbedTypes.LogMode mode) {
-		if (mode == EmbedTypes.LogMode.PASSABLE) return 0.0;
+		if (mode == EmbedTypes.LogMode.PASSABLE) return 0D;
 		if (!fixed(state) || !EmbeddedBlocksImpl.get(level, pos).isEmpty()) return lowestOpenLayer(shape(level, pos, state, mode));
 
 		final Caches caches = CACHES.get().current();
@@ -176,11 +178,11 @@ public final class LoggedFluidFlow {
 	}
 
 	private static double lowestOpenLayer(VoxelShape shape) {
-		if (shape.isEmpty()) return 0.0;
+		if (shape.isEmpty()) return 0D;
 		for (double y : candidates(shape.getCoords(Direction.Axis.Y))) {
-			if (Shapes.joinIsNotEmpty(Shapes.box(0.0, y, 0.0, 1.0, y + LAYER, 1.0), shape, BooleanOp.ONLY_FIRST)) return y;
+			if (Shapes.joinIsNotEmpty(Shapes.box(0D, y, 0D, 1D, y + LAYER, 1D), shape, BooleanOp.ONLY_FIRST)) return y;
 		}
-		return 1.0;
+		return 1D;
 	}
 
 	private static double lowestOpening(VoxelShape from, VoxelShape to, Direction direction) {
@@ -200,20 +202,21 @@ public final class LoggedFluidFlow {
 				tops.add(box.maxY);
 			}
 		}
-		if (cover.isEmpty()) return 0.0;
+		if (cover.isEmpty()) return 0D;
 
 		for (double y : candidates(tops)) {
-			if (Shapes.joinIsNotEmpty(Shapes.box(0.0, y, 0.0, 1.0, y + LAYER, 1.0), cover, BooleanOp.ONLY_FIRST)) return y;
+			if (Shapes.joinIsNotEmpty(Shapes.box(0D, y, 0D, 1D, y + LAYER, 1D), cover, BooleanOp.ONLY_FIRST)) return y;
 		}
+
 		return Double.POSITIVE_INFINITY;
 	}
 
 	private static double[] candidates(DoubleList coordinates) {
 		final DoubleArrayList list = new DoubleArrayList();
-		list.add(0.0);
+		list.add(0D);
 		for (int i = 0; i < coordinates.size(); i++) {
 			final double y = coordinates.getDouble(i);
-			if (y > 0.0 && y < 1.0 - LAYER) list.add(y);
+			if (y > 0D && y < 1D - LAYER) list.add(y);
 		}
 		final double[] sorted = list.toDoubleArray();
 		Arrays.sort(sorted);
@@ -221,14 +224,15 @@ public final class LoggedFluidFlow {
 	}
 
 	private static boolean touches(AABB box, Direction.Axis axis, boolean far) {
-		return far ? box.max(axis) >= 1.0 - EPSILON : box.min(axis) <= EPSILON;
+		return far ? box.max(axis) >= 1D - EPSILON : box.min(axis) <= EPSILON;
 	}
 
 	private static VoxelShape extrude(AABB box, Direction.Axis axis) {
-		final double minY = Math.max(0.0, box.minY);
-		final double maxY = Math.min(1.0, box.maxY);
-		if (axis == Direction.Axis.X) return Shapes.box(0.0, minY, Math.max(0.0, box.minZ), 1.0, maxY, Math.min(1.0, box.maxZ));
-		return Shapes.box(Math.max(0.0, box.minX), minY, 0.0, Math.min(1.0, box.maxX), maxY, 1.0);
+		final double minY = Math.max(0D, box.minY);
+		final double maxY = Math.min(1D, box.maxY);
+		if (axis == Direction.Axis.X) return Shapes.box(0D, minY, Math.max(0D, box.minZ), 1D, maxY, Math.min(1D, box.maxZ));
+
+		return Shapes.box(Math.max(0D, box.minX), minY, 0D, Math.min(1D, box.maxX), maxY, 1D);
 	}
 
 	private static final class Caches {

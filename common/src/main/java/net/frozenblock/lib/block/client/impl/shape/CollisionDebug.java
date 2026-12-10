@@ -50,8 +50,7 @@ public final class CollisionDebug implements TurnedSlides.Watcher {
 	private static final long WATCHED = 1_000_000_000L;
 	private static final CollisionDebug INSTANCE = new CollisionDebug();
 	private volatile long drawn;
-	@Nullable
-	private volatile Move last;
+	@Nullable private volatile Move last;
 
 	private CollisionDebug() {}
 
@@ -111,16 +110,19 @@ public final class CollisionDebug implements TurnedSlides.Watcher {
 	private static void setSquare(AABB box, double x, double y, double z, double normalX, double normalZ) {
 		final double length = Math.sqrt(normalX * normalX + normalZ * normalZ);
 		if (length < 1.0E-6D) return;
+
 		final double half = Math.min(box.maxX - box.minX, box.maxZ - box.minZ) * 0.5D;
 		final double alongX = normalX / length * half;
 		final double alongZ = normalZ / length * half;
 		final double height = box.maxY - box.minY;
 		final Vec3[] corners = new Vec3[8];
+
 		for (int corner = 0; corner < 8; corner++) {
 			final double first = (corner & 1) == 0 ? -1D : 1D;
 			final double second = (corner & 2) == 0 ? -1D : 1D;
 			corners[corner] = new Vec3(x + alongX * first - alongZ * second, y + ((corner & 4) == 0 ? 0D : height), z + alongZ * first + alongX * second);
 		}
+
 		for (int corner = 0; corner < 8; corner++) {
 			for (int bit = 1; bit < 8; bit <<= 1) {
 				if ((corner & bit) == 0) Gizmos.line(corners[corner], corners[corner | bit], SET_SQUARE, 2F).setAlwaysOnTop();
@@ -131,6 +133,7 @@ public final class CollisionDebug implements TurnedSlides.Watcher {
 	private static void arrow(Vec3 foot, Vec3 move, int color) {
 		final Vec3 level = new Vec3(move.x, 0D, move.z);
 		if (level.lengthSqr() < 1.0E-10D) return;
+
 		Gizmos.arrow(foot, foot.add(level.scale(SCALE)), color, 2.5F).setAlwaysOnTop();
 	}
 

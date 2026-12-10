@@ -76,7 +76,11 @@ public abstract class PistonBaseBlockMixin {
 
 	@Inject(method = "moveBlocks", at = @At("RETURN"))
 	private void frozenLib$placeLoggedFluids(
-		Level level, BlockPos pistonPos, Direction direction, boolean extending, CallbackInfoReturnable<Boolean> info
+		Level level,
+		BlockPos pistonPos,
+		Direction direction,
+		boolean extending,
+		CallbackInfoReturnable<Boolean> info
 	) {
 		if (level.isClientSide()) {
 			LoggedPistonMoves.endShown(level, info.getReturnValueZ());

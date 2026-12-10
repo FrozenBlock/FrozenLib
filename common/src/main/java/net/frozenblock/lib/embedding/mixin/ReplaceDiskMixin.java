@@ -44,16 +44,16 @@ public abstract class ReplaceDiskMixin {
 	)
 	private Optional<?> frozenLib$matchHeldWater(
 		Optional<?> predicate,
-		Function<?, ?> test,
+		Function<?, ?> mapper,
 		Operation<Optional<?>> original,
 		@Local(argsOnly = true) ServerLevel level,
-		@Local(ordinal = 1) BlockPos pos
+		@Local(name = "pos") BlockPos pos
 	) {
 		HeldWaterView.encaseNext(null);
-		final Optional<?> vanilla = original.call(predicate, test);
+		final Optional<?> vanilla = original.call(predicate, mapper);
 		if (predicate.isEmpty() || Boolean.TRUE.equals(vanilla.orElse(null)) || !LoggedFluidReactions.freezesBy(level, pos)) return vanilla;
 
-		final Optional<?> held = HeldWaterView.view(level, pos, () -> original.call(predicate, test));
+		final Optional<?> held = HeldWaterView.view(level, pos, () -> original.call(predicate, mapper));
 		if (Boolean.TRUE.equals(held.orElse(null))) HeldWaterView.encaseNext(pos);
 		return held;
 	}
@@ -69,6 +69,7 @@ public abstract class ReplaceDiskMixin {
 		final BlockPos encasing = HeldWaterView.encasing();
 		HeldWaterView.encaseNext(null);
 		if (encasing == null || !encasing.equals(pos)) return original.call(level, pos, state);
+
 		return EncasingImpl.apply(level, pos, state);
 	}
 }

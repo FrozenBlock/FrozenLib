@@ -24,7 +24,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 
 @UtilityClass
-public final class EmbedTags {
+public final class FrozenLibEmbedBlockTags {
 	public static final TagKey<Block> EMBEDS_WATER = bind("embeds_water");
 	/**
 	 * Water flows through the block as if it were empty. Wins over {@link #EMBEDS_WATER}.
@@ -50,6 +50,6 @@ public final class EmbedTags {
 	public static final TagKey<Block> DIVIDES_FLUIDS = bind("divides_fluids");
 
 	private static TagKey<Block> bind(String path) {
-		return TagKey.create(Registries.BLOCK, FrozenLibConstants.id(path));
+		return TagKey.create(Registries.BLOCK, FrozenLibConstants.id("embed/" + path));
 	}
 }

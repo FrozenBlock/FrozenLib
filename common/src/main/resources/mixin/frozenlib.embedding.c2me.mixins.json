@@ -2,7 +2,7 @@
   "required": false,
   "minVersion": "0.8",
   "package": "net.frozenblock.lib.embedding.mixin.c2me",
-  "plugin": "net.frozenblock.lib.embedding.mixin.c2me.EmbeddingC2meMixinPlugin",
+  "plugin": "net.frozenblock.lib.embedding.mixin.c2me.EmbeddingC2MEMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 0

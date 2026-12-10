@@ -68,6 +68,7 @@ public abstract class FallingBlockEntityMixin {
 			final FluidState logged = EmbeddedFluids.getLogged(level, pos);
 			if (!logged.isEmpty()) state = logged.createLegacyBlock();
 		}
+
 		return original.call(level, pos, state);
 	}
 

@@ -48,6 +48,7 @@ public final class OverlayCasters {
 				for (Embed part : tile) fromParts |= casts(part.state());
 			}
 		}
+
 		if (!fromBlocks && !fromParts) return NONE;
 
 		final long[] bits = new long[64];
@@ -60,6 +61,7 @@ public final class OverlayCasters {
 				}
 			}
 		}
+
 		if (fromParts) {
 			for (Short2ObjectMap.Entry<List<Embed>> tile : parts.short2ObjectEntrySet()) {
 				for (Embed part : tile.getValue()) {

@@ -40,6 +40,7 @@ public abstract class MoonriseLevelChunkMixin {
 		final LevelChunk chunk = LevelChunk.class.cast(this);
 		final int index = chunk.getSectionIndex(y);
 		if (index < 0 || index >= chunk.getSectionsCount()) return original;
+
 		final LevelChunkSection section = chunk.getSection(index);
 		return LoggedFluidStorage.of(section).frozenLib$getLoggedFluid(x & 15, y & 15, z & 15);
 	}

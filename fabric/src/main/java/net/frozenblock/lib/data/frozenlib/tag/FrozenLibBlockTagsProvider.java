@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
-import net.frozenblock.lib.embedding.api.EmbedTags;
+import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
 import net.frozenblock.lib.tag.api.FrozenLibBlockTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.references.BlockIds;
@@ -58,18 +58,18 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 
 		this.tag(FrozenLibBlockTags.SOUL_FIRE_BLOCKS);
 
-		this.tag(EmbedTags.EMBEDS_WATER);
+		this.tag(FrozenLibEmbedBlockTags.EMBEDS_WATER);
 
-		this.tag(EmbedTags.WATER_FLOWS_THROUGH)
+		this.tag(FrozenLibEmbedBlockTags.WATER_FLOWS_THROUGH)
 			.forceAddTag(BlockTags.BARS);
 
-		this.tag(EmbedTags.EMBEDS_LAVA);
+		this.tag(FrozenLibEmbedBlockTags.EMBEDS_LAVA);
 
-		this.tag(EmbedTags.LAVA_FLOWS_THROUGH);
+		this.tag(FrozenLibEmbedBlockTags.LAVA_FLOWS_THROUGH);
 
-		this.tag(EmbedTags.SNOWLOGGABLE);
+		this.tag(FrozenLibEmbedBlockTags.SNOWLOGGABLE);
 
-		this.tag(EmbedTags.SEES_THROUGH_CASING)
+		this.tag(FrozenLibEmbedBlockTags.SEES_THROUGH_CASING)
 			.forceAddTag(BlockTags.STAIRS)
 			.add(
 				BlockItemIds.KELP.block(),
@@ -83,7 +83,7 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 				BlockItemIds.HANGING_ROOTS.block()
 			);
 
-		this.tag(EmbedTags.DIVIDES_FLUIDS)
+		this.tag(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS)
 			.add(BlockItemIds.GLASS_PANE.block())
 			.addAll(BlockItemIds.STAINED_GLASS_PANE.asList().stream().map(BlockItemId::block))
 			.forceAddTag(BlockTags.WALLS)

@@ -88,7 +88,7 @@ public final class BlockShapes {
 	/**
 	 * @return the block's selection, from data pack shape files, then unlocked resource pack outline files, then vanilla
 	 */
-	public static VoxelShape selection(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
+	public static VoxelShape getSelectionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
 		final ShapeGetter getter = selectionGetter(state);
 		return getter == null ? outline : getter.get(state, level, pos, context, outline);
 	}
@@ -102,6 +102,7 @@ public final class BlockShapes {
 	static ShapeGetter selectionGetter(BlockState state) {
 		final ShapeGetter getter = selections.get(state);
 		if (getter != null) return getter;
+
 		final ShapeGetter drawn = locks.locked(state) ? null : drawnSelections.get(state);
 		return drawn != null ? drawn : AnimatedSelections.getter(state);
 	}
@@ -121,7 +122,8 @@ public final class BlockShapes {
 	public static boolean onReachingSelection(BlockGetter level, BlockPos pos, Vec3 location, CollisionContext context) {
 		final BlockState state = level.getBlockState(pos);
 		if (reach.of(state) == 0) return false;
-		final VoxelShape shape = selection(state, level, pos, context, state.getShape(level, pos, context));
+
+		final VoxelShape shape = getSelectionShape(state, level, pos, context, state.getShape(level, pos, context));
 		return !shape.isEmpty() && OrientedShape.distanceSqr(shape, location.subtract(pos.getX(), pos.getY(), pos.getZ())) <= ON_SELECTION * ON_SELECTION;
 	}
 
@@ -141,8 +143,7 @@ public final class BlockShapes {
 	/**
 	 * @return the body from shape files, or null to use the block's outline
 	 */
-	@Nullable
-	public static VoxelShape body(BlockState state) {
+	public static @Nullable VoxelShape body(BlockState state) {
 		return placed(bodies.get(state), state);
 	}
 
@@ -152,6 +153,7 @@ public final class BlockShapes {
 	public static boolean isFiller(BlockState state) {
 		final boolean[] known = fillers;
 		if (known.length == 0) return false;
+
 		final int index = EmbedRulesImpl.stateIndex(state);
 		return index < known.length && known[index];
 	}
@@ -215,7 +217,7 @@ public final class BlockShapes {
 
 	public static VoxelShape ownOutline(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
 		final Outline own = outlines.get(state);
-		if (own == null || own.shape() == null) return selection(state, level, pos, context, outline);
+		if (own == null || own.shape() == null) return getSelectionShape(state, level, pos, context, outline);
 		return own.shape().get(state, level, pos, context, outline);
 	}
 

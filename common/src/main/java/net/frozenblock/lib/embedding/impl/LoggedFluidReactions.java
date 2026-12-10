@@ -75,6 +75,7 @@ public final class LoggedFluidReactions {
 		} finally {
 			HARDENING.set(outer);
 		}
+
 		return hardening.applied;
 	}
 
@@ -82,6 +83,7 @@ public final class LoggedFluidReactions {
 	public static Boolean hardenInto(Level level, BlockPos pos, BlockState result) {
 		final Hardening hardening = HARDENING.get();
 		if (hardening == null) return null;
+
 		if (!mayConvert(level, pos, level.getBlockState(pos), level.getFluidState(pos).getType())) {
 			hardening.applied = false;
 		} else if (hardening.simulate) {
@@ -89,6 +91,7 @@ public final class LoggedFluidReactions {
 		} else {
 			hardening.applied = level instanceof ServerLevel server && EncasingImpl.apply(server, pos, result);
 		}
+
 		return hardening.applied;
 	}
 
@@ -97,6 +100,7 @@ public final class LoggedFluidReactions {
 		return hardening != null && (hardening.simulate || !hardening.applied);
 	}
 
+	// TODO: add support for neoforge's custom fluid types & their properties
 	public static boolean quenches(LevelReader level, BlockPos pos) {
 		final FluidState held = level.getFluidState(pos);
 		return held.is(FluidTags.WATER) && mayConvert(level, pos, level.getBlockState(pos), held.getType());
@@ -127,24 +131,30 @@ public final class LoggedFluidReactions {
 		return EncasingImpl.apply(level, pos, casing);
 	}
 
-	@Nullable
-	public static Restored restore(Level level, LevelChunk chunk, BlockPos pos, BlockState state, boolean removing) {
+	public static @Nullable Restored restore(Level level, LevelChunk chunk, BlockPos pos, BlockState state, boolean removing) {
 		if (!EmbedRulesImpl.mayHoldContent(chunk.getBlockState(pos))) return null;
 
 		final EncasedTile encased = LoggedFluidStorage.of(chunk, pos.getY()).frozenLib$getEncasedCell(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 		if (encased == null) {
 			if (!state.isAir()) return null;
+
 			if (removing) return new Restored(EmbeddedBlocksImpl.promote(level, chunk, pos, state), false, null);
 			if (CellReplaceContext.isActive()) return null;
+
 			final BlockState cleared = EmbeddedBlocksImpl.clearedTo(level, chunk, pos, state);
 			return cleared == state ? null : new Restored(cleared, false, null);
 		}
+
 		if (chunk.getBlockState(pos) == state) return null;
 
 		if (state.isAir() && removing) return released(level, pos, encased, Block.updateFromNeighbourShapes(encased.state(), level, pos), false);
+
 		if (isWaterSource(state) && !CellReplaceContext.isActive()) {
 			final BlockState restored = Block.updateFromNeighbourShapes(encased.state(), level, pos);
-			if (restored.hasProperty(BlockStateProperties.WATERLOGGED)) return released(level, pos, encased, restored.setValue(BlockStateProperties.WATERLOGGED, true), false);
+			if (restored.hasProperty(BlockStateProperties.WATERLOGGED)) {
+				return released(level, pos, encased, restored.setValue(BlockStateProperties.WATERLOGGED, true), false);
+			}
+
 			return released(level, pos, encased, restored, restored.getFluidState().isEmpty() && LoggedFluidRules.canLog(restored, Fluids.WATER.getSource()));
 		}
 
@@ -178,15 +188,17 @@ public final class LoggedFluidReactions {
 	}
 
 	public static void finishRestore(Level level, BlockPos pos, EncasedTile encased) {
-		final BlockState state = level.getBlockState(pos);
 		if (encased.blockEntity().isPresent() && level.getBlockEntity(pos) instanceof BlockEntity entity) {
 			entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), encased.blockEntity().get().copy()));
 			entity.setChanged();
 		}
+
+		final BlockState state = level.getBlockState(pos);
 		if (!encased.parts().isEmpty()) {
 			EmbeddedBlocksImpl.set(level, pos, encased.parts());
 			EmbeddedBlocksImpl.validate(level, pos, state, true);
 		}
+
 		if (!state.canSurvive(level, pos)) level.destroyBlock(pos, true);
 	}
 
@@ -226,6 +238,7 @@ public final class LoggedFluidReactions {
 			LoggedFluidStorage.of(section).frozenLib$setLoggedFluid(x, y, z, fluid);
 			return false;
 		}
+
 		LoggedFluidStorage.of(section).frozenLib$setEncased(x, y, z, new EncasedTile(CellPartRules.dry(primary), List.copyOf(kept), snapshot, Optional.empty()));
 		chunk.markUnsaved();
 		return true;
@@ -234,14 +247,17 @@ public final class LoggedFluidReactions {
 	public static boolean wetRestored(Level level, BlockPos pos) {
 		final BlockState state = level.getBlockState(pos);
 		if (state.isAir()) return false;
+
 		if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
 			level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.WATERLOGGED, true));
 		} else if (state.getFluidState().isEmpty()) {
 			EmbeddedFluidsImpl.setLogged(level, pos, Fluids.WATER.getSource(), Block.UPDATE_ALL);
 		}
+
 		return true;
 	}
 
+	// TODO: support neo fluids
 	public static void hardenNeighbors(Level level, BlockPos pos, FluidState fluid) {
 		if (!fluid.is(FluidTags.WATER)) return;
 

@@ -27,8 +27,7 @@ public interface CellPartTarget {
 
 	void frozenLib$setTarget(BlockPos pos, @Nullable Embed part);
 
-	@Nullable
-	Embed frozenLib$getTarget(BlockPos pos);
+	@Nullable Embed frozenLib$getTarget(BlockPos pos);
 
 	/**
 	 * @return whether a target change this tick may be broadcast now rather than at the start of the next tick

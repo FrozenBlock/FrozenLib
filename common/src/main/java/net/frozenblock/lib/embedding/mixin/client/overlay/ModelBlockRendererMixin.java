@@ -15,26 +15,31 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.mixin.client;
+package net.frozenblock.lib.embedding.mixin.client.overlay;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.frozenblock.lib.embedding.impl.client.BlockOverlays;
-import net.frozenblock.lib.embedding.impl.client.StillSprites;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
-import net.minecraft.client.renderer.texture.SpriteLoader;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @ClientOnly
-@Mixin(TextureAtlas.class)
-public abstract class TextureAtlasMixin {
+@Mixin(ModelBlockRenderer.class)
+public abstract class ModelBlockRendererMixin {
 
-	@Inject(method = "upload", at = @At("TAIL"))
-	private void frozenLib$findStillFrames(SpriteLoader.Preparations preparations, CallbackInfo info) {
-		if (!TextureAtlas.class.cast(this).location().equals(TextureAtlas.LOCATION_BLOCKS)) return;
-		StillSprites.register(preparations.regions());
-		BlockOverlays.stitched(preparations.regions());
+	@ModifyReturnValue(method = "getTintColor", at = @At("RETURN"))
+	private int frozenLib$overlayTint(
+		int original,
+		@Local(argsOnly = true) BlockAndTintGetter level,
+		@Local(argsOnly = true) BlockState state,
+		@Local(argsOnly = true) BlockPos pos,
+		@Local(argsOnly = true) int tintIndex
+	) {
+		return BlockOverlays.isTint(tintIndex) ? BlockOverlays.tintColor(level, state, pos, tintIndex) : original;
 	}
 }

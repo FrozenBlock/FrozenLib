@@ -42,7 +42,12 @@ public abstract class ServerGamePacketListenerImplMixin {
 			target = "Lnet/minecraft/world/phys/Vec3;subtract(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;"
 		)
 	)
-	private Vec3 frozenLib$reachSelections(Vec3 distance, @Local BlockHitResult hit) {
-		return BlockShapes.onReachingSelection(this.player.level(), hit.getBlockPos(), hit.getLocation(), CollisionContext.of(this.player)) ? Vec3.ZERO : distance;
+	private Vec3 frozenLib$reachSelections(
+		Vec3 distance,
+		@Local(name = "blockHit") BlockHitResult blockHit
+	) {
+		return BlockShapes.onReachingSelection(this.player.level(), blockHit.getBlockPos(), blockHit.getLocation(), CollisionContext.of(this.player))
+			? Vec3.ZERO
+			: distance;
 	}
 }

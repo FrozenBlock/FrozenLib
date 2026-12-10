@@ -68,13 +68,17 @@ public abstract class ClonedChunkSectionMixin implements SectionContents.Holder,
 		if (section == null) return;
 
 		final PalettedContainerRO<BlockState> blocks = this.getBlockData();
-		this.frozenLib$sectionContents = SectionContents.copy(section, (x, y, z) -> blocks == null ? Blocks.AIR.defaultBlockState() : blocks.get(x, y, z));
+		this.frozenLib$sectionContents = SectionContents.copy(
+			section,
+			(x, y, z) -> blocks == null
+				? Blocks.AIR.defaultBlockState()
+				: blocks.get(x, y, z)
+		);
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public SectionContents frozenLib$contents() {
+	public @Nullable SectionContents frozenLib$contents() {
 		return this.frozenLib$sectionContents;
 	}
 }

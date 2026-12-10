@@ -48,8 +48,7 @@ public final class ModelFaces {
 	private static final float EDGE = 1.0E-4F;
 	private static final Direction[] DIRECTIONS = Direction.values();
 	private final BlockStateModel model;
-	@Nullable
-	private final BlockStateModelSet set;
+	@Nullable private final BlockStateModelSet set;
 	private final int inner;
 	private final int looseEdges;
 	private final int partialEdges;
@@ -60,7 +59,14 @@ public final class ModelFaces {
 	private final EdgeCulling.Cover[] mergedCovers = new EdgeCulling.Cover[DIRECTIONS.length];
 
 	private ModelFaces(
-		BlockStateModel model, @Nullable BlockStateModelSet set, int inner, int looseEdges, int partialEdges, int edges, int backs, VoxelShape @Nullable [] edgeShapes,
+		BlockStateModel model,
+		@Nullable BlockStateModelSet set,
+		int inner, int
+			looseEdges,
+		int partialEdges,
+		int edges,
+		int backs,
+		VoxelShape @Nullable [] edgeShapes,
 		boolean read
 	) {
 		this.model = model;
@@ -129,8 +135,7 @@ public final class ModelFaces {
 	/**
 	 * @return what the model always draws flat on that side of its tile, as a face shape, or null when the model is not one vanilla bakes
 	 */
-	@Nullable
-	public VoxelShape edgeShape(Direction side) {
+	public @Nullable VoxelShape edgeShape(Direction side) {
 		return this.edgeShapes == null ? null : this.edgeShapes[side.ordinal()];
 	}
 
@@ -150,6 +155,7 @@ public final class ModelFaces {
 	public static boolean onEdge(Direction face, float[] bounds) {
 		final int axis = face.getAxis().ordinal();
 		if (bounds[3 + axis] - bounds[axis] > EDGE) return false;
+
 		final float plane = bounds[axis];
 		return face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? Math.abs(plane - 1F) <= EDGE : Math.abs(plane) <= EDGE;
 	}
@@ -207,30 +213,37 @@ public final class ModelFaces {
 			for (int i = 0; i < this.shapes.length; i++) this.shapes[i] = Shapes.empty();
 		}
 
-		@Nullable
-		private static Profile of(BlockStateModel model) {
+		private static @Nullable Profile of(BlockStateModel model) {
 			if (model instanceof SingleVariant) return parts(model);
+
 			if (model instanceof WeightedVariants weighted) {
 				Profile all = null;
 				for (Weighted<BlockStateModel> variant : ((WeightedVariantsAccessor) weighted).frozenLib$getList().unwrap()) {
 					final Profile one = of(variant.value());
 					if (one == null) return null;
+
 					all = all == null ? one : all.either(one);
 				}
+
 				return all == null ? new Profile() : all;
 			}
+
 			if (model instanceof MultiPartModel) {
 				model.collectParts(RandomSource.create(42L), new ArrayList<>());
 				final List<BlockStateModel> models = ((MultiPartModelAccessor) model).frozenLib$getModels();
 				if (models == null) return null;
+
 				final Profile all = new Profile();
 				for (BlockStateModel selected : models) {
 					final Profile one = of(selected);
 					if (one == null) return null;
+
 					all.both(one);
 				}
+
 				return all;
 			}
+
 			return null;
 		}
 
@@ -244,6 +257,7 @@ public final class ModelFaces {
 					for (BakedQuad quad : part.getQuads(cullFace)) profile.add(quad, cullFace);
 				}
 			}
+
 			return profile;
 		}
 
@@ -287,8 +301,7 @@ public final class ModelFaces {
 	 * A block state's model faces, valid while its model is the one they were read from.
 	 */
 	public interface Cached {
-		@Nullable
-		ModelFaces frozenLib$modelFaces();
+		@Nullable ModelFaces frozenLib$modelFaces();
 
 		void frozenLib$setModelFaces(ModelFaces faces);
 	}

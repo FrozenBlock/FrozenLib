@@ -95,9 +95,9 @@ public final class CellPartContext {
 		return closed;
 	}
 
-	@Nullable
-	public static Frame owner(Level level, BlockPos pos) {
+	public static @Nullable Frame owner(Level level, BlockPos pos) {
 		if (!isOpen()) return null;
+
 		final Frame frame = FRAME.get();
 		return frame != null && frame.own && frame.suspended == 0 && frame.level == level && frame.pos.equals(pos) ? frame : null;
 	}
@@ -107,13 +107,16 @@ public final class CellPartContext {
 		final Frame frame = FRAME.get();
 		if (frame == null || frame.suspended > 0 || frame.level != level) return original;
 		if (frame.pos.equals(pos)) return frame.own ? frame.state : original;
+
 		if (frame.lines) {
 			if (!adjacent(frame.pos, pos)) return original;
+
 			final CellLines.Seen seen = CellLines.seen(level, frame.pos, frame.pos.getY() + frame.height, pos, original, frame.reader);
 			if (seen != null) {
 				if (!seen.hidden()) return seen.state();
 				return seen.part() == null ? Blocks.AIR.defaultBlockState() : original;
 			}
+
 			if (frame.height > 0D && pos.getY() == frame.pos.getY()) {
 				final Embed peer = EmbeddedBlocksImpl.peer(level, pos, original, frame.height);
 				if (peer != null) return peer.state();
@@ -124,22 +127,26 @@ public final class CellPartContext {
 
 		final Embed peer = peer(frame, level, pos, original);
 		if (peer != null) return peer.state();
+
 		return CellPartRules.kin(original, frame.reader) ? Blocks.AIR.defaultBlockState() : original;
 	}
 
-	@Nullable
-	public static Embed lineTarget(Level level, BlockPos pos, BlockState state) {
+	public static @Nullable Embed lineTarget(Level level, BlockPos pos, BlockState state) {
 		if (!isOpen()) return null;
+
 		final Frame frame = FRAME.get();
 		if (frame == null || frame.suspended > 0 || frame.level != level || frame.pos.equals(pos)) return null;
 
 		final BlockState primary = level.getChunkAt(pos).getBlockState(pos);
 		if (CellPartRules.kin(primary, state)) return null;
+
 		if (frame.lines) {
 			if (!adjacent(frame.pos, pos) || !CellPartRules.kin(state, frame.reader)) return null;
+
 			final CellLines.Seen seen = CellLines.seen(level, frame.pos, frame.pos.getY() + frame.height, pos, primary, frame.reader);
 			return seen != null && !seen.hidden() ? seen.part() : null;
 		}
+
 		if (frame.height <= 0D || Math.abs(pos.getY() - frame.pos.getY()) > 1) return null;
 		final Embed peer = peer(frame, level, pos, primary);
 		return peer != null && CellPartRules.kin(state, peer.state()) ? peer : null;
@@ -161,6 +168,7 @@ public final class CellPartContext {
 	 */
 	public static void beginLines(LevelReader level, BlockPos pos, BlockState state) {
 		if (!(level instanceof Level world) || !CellLines.isLine(state)) return;
+
 		if (isOpen()) {
 			final Frame top = FRAME.get();
 			if (top != null && top.lineCall == pos && top.suspended == 0) {
@@ -169,7 +177,9 @@ public final class CellPartContext {
 			}
 			if (reads(world, pos, state)) return;
 		}
+
 		if (!EmbeddedBlocksImpl.linesNeedContext(world, pos, state)) return;
+
 		final Frame frame = new Frame(world, pos.immutable(), new Embed(state), false, FRAME.get());
 		frame.lineCall = pos;
 		open(frame);
@@ -177,8 +187,10 @@ public final class CellPartContext {
 
 	public static void endLines(BlockPos pos) {
 		if (!isOpen()) return;
+
 		final Frame top = FRAME.get();
 		if (top == null || top.lineCall != pos || top.suspended > 0) return;
+
 		if (top.lineReentries > 0) {
 			top.lineReentries--;
 			return;
@@ -188,6 +200,7 @@ public final class CellPartContext {
 
 	private static boolean reads(Level level, BlockPos pos, BlockState state) {
 		if (!isOpen()) return false;
+
 		final Frame frame = FRAME.get();
 		return frame != null && frame.suspended == 0 && frame.level == level && frame.pos.equals(pos) && CellPartRules.kin(frame.reader, state);
 	}
@@ -198,6 +211,7 @@ public final class CellPartContext {
 				if (frame.level == level && frame.pos.equals(pos) && CellPartRules.kin(frame.reader, kin)) return pos.getY() + frame.height;
 			}
 		}
+
 		return levelOf(level, pos, level.getChunkAt(pos).getBlockState(pos));
 	}
 
@@ -207,65 +221,86 @@ public final class CellPartContext {
 				if (frame.level == level && frame.pos.equals(pos) && frame.reader == state) return pos.getY() + frame.height;
 			}
 		}
+
 		if (level.getChunkAt(pos).getBlockState(pos) == state) return pos.getY();
+
 		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
 			if (part.state() == state) return pos.getY() + part.offset().y;
 		}
+
 		return pos.getY();
 	}
 
-	@Nullable
-	private static Embed peer(Frame frame, Level level, BlockPos pos, BlockState primary) {
+	private static @Nullable Embed peer(Frame frame, Level level, BlockPos pos, BlockState primary) {
 		final Embed peer = EmbeddedBlocksImpl.peer(level, pos, primary, frame.height);
 		if (peer == null) return null;
+
 		return pos.getY() == frame.pos.getY() || CellPartRules.kin(peer.state(), frame.reader) ? peer : null;
 	}
 
 	public static boolean restsOn(BlockGetter level, BlockPos pos, Direction direction) {
 		if (direction != Direction.UP || !isOpen() || !(level instanceof Level world)) return false;
+
 		final Frame frame = FRAME.get();
-		return frame != null && frame.suspended == 0 && frame.level == world && frame.height > 0D
-			&& frame.pos.getX() == pos.getX() && frame.pos.getZ() == pos.getZ() && frame.pos.getY() - 1 == pos.getY();
+		return frame != null
+			&& frame.suspended == 0
+			&& frame.level == world
+			&& frame.height > 0D
+			&& frame.pos.getX() == pos.getX()
+			&& frame.pos.getZ() == pos.getZ()
+			&& frame.pos.getY() - 1 == pos.getY();
 	}
 
 	public static boolean hangsFrom(BlockGetter level, BlockPos pos, Direction direction) {
 		if (direction != Direction.DOWN || !isOpen() || !(level instanceof Level world)) return false;
+
 		final Frame frame = FRAME.get();
-		return frame != null && frame.suspended == 0 && frame.level == world && frame.hanging
+		return frame != null
+			&& frame.suspended == 0
+			&& frame.level == world
+			&& frame.hanging
 			&& frame.pos.getX() == pos.getX() && frame.pos.getZ() == pos.getZ() && frame.pos.getY() + 1 == pos.getY();
 	}
 
 	public static void offsetSpawn(Level level, Entity entity) {
 		if (!isOpen()) return;
+
 		final Frame frame = FRAME.get();
 		if (frame == null || frame.suspended > 0 || frame.level != level || frame.offset.equals(Vec3.ZERO)) return;
+
 		if (new AABB(frame.pos).inflate(1.0E-3).contains(entity.position())) entity.setPos(entity.position().add(frame.offset));
 	}
 
 	public static boolean heldByHost(LevelReader level, BlockPos pos, BlockState state) {
 		if (!isOpen() || !(level instanceof Level world)) return false;
+
 		final Frame frame = owner(world, pos);
 		return frame != null && frame.part != null && frame.part.state() == state && CellPartRules.heldByHost(frame.part);
 	}
 
 	public static AABB offsetBox(Level level, AABB box) {
 		if (!isOpen()) return box;
+
 		final Frame frame = FRAME.get();
 		if (frame == null || frame.suspended > 0 || frame.level != level || frame.offset.equals(Vec3.ZERO) || !box.intersects(new AABB(frame.pos))) return box;
+
 		return box.move(frame.offset);
 	}
 
 	public static boolean isRunning() {
 		if (!isOpen()) return false;
+
 		final Frame frame = FRAME.get();
 		return frame != null && frame.suspended == 0;
 	}
 
 	public static boolean inCell(Level level, BlockPos pos) {
 		if (!isOpen()) return false;
+
 		for (Frame frame = FRAME.get(); frame != null; frame = frame.outer) {
 			if (frame.level == level && frame.pos.equals(pos)) return true;
 		}
+
 		return false;
 	}
 
@@ -278,6 +313,7 @@ public final class CellPartContext {
 	public static boolean beginSet(Level level, BlockPos pos, BlockState state, @Block.UpdateFlags int flags, boolean inBounds) {
 		final Frame frame = FRAME.get();
 		if (frame == null) return inBounds;
+
 		if (!inBounds) {
 			frame.pushSet(SET_OUTSIDE);
 			return false;
@@ -288,11 +324,13 @@ public final class CellPartContext {
 			frame.pushSet(EmbeddedBlocksImpl.setInContext(level, owner, state, flags) ? SET_DONE : SET_FAILED);
 			return false;
 		}
+
 		final Embed peer = lineTarget(level, pos, state);
 		if (peer != null) {
 			frame.pushSet(EmbeddedBlocksImpl.setPeer(level, pos, peer, state, flags) ? SET_DONE : SET_FAILED);
 			return false;
 		}
+
 		frame.suspended++;
 		frame.pushSet(SET_SUSPENDED);
 		return true;
@@ -301,6 +339,7 @@ public final class CellPartContext {
 	public static boolean endSet(boolean result) {
 		final Frame frame = FRAME.get();
 		if (frame == null || frame.sets == 0) return result;
+
 		return switch (frame.popSet()) {
 			case SET_SUSPENDED -> {
 				frame.suspended--;
@@ -340,17 +379,13 @@ public final class CellPartContext {
 		private final boolean hanging;
 		private final BlockState reader;
 		private final boolean lines;
-		@Nullable
-		private final Frame outer;
-		@Nullable
-		private Embed part;
+		@Nullable private final Frame outer;
+		@Nullable private Embed part;
 		private BlockState state;
 		private int suspended;
-		@Nullable
-		private int[] setStack;
+		@Nullable private int[] setStack;
 		private int sets;
-		@Nullable
-		private BlockPos lineCall;
+		@Nullable private BlockPos lineCall;
 		private int lineReentries;
 
 		private Frame(Level level, BlockPos pos, Embed part, boolean own, @Nullable Frame outer) {
@@ -384,8 +419,7 @@ public final class CellPartContext {
 			return this.setStack[--this.sets];
 		}
 
-		@Nullable
-		public Embed part() {
+		public @Nullable Embed part() {
 			return this.part;
 		}
 

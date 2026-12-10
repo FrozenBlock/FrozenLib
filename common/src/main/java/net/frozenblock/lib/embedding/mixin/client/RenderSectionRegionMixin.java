@@ -21,7 +21,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import net.frozenblock.lib.embedding.api.Embed;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
+import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.EncasedTile;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
@@ -48,7 +48,6 @@ import org.spongepowered.asm.mixin.injection.At;
 @ClientOnly
 @Mixin(RenderSectionRegion.class)
 public abstract class RenderSectionRegionMixin implements CellPartRenderView, LoggedFluidRenderView, SectionCompileOutputs {
-
 	@Shadow
 	@Final
 	private int minSectionX;
@@ -58,6 +57,7 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 	@Shadow
 	@Final
 	private int minSectionZ;
+
 	@Unique
 	private boolean frozenLib$inCell;
 	@Unique
@@ -69,22 +69,23 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 	@Unique
 	private byte frozenLib$casting;
 	@Unique
-	@Nullable
-	private Drapes.Cache frozenLib$castCache;
+	@Nullable private Drapes.Cache frozenLib$castCache;
 	@Unique
 	private long frozenLib$reachedSection = Long.MAX_VALUE;
 	@Unique
 	private long[] frozenLib$reachedTiles = OverlayCasters.NONE;
 	@Unique
-	@Nullable
-	private VanillaCellDrawer frozenLib$cellDrawer;
+	@Nullable private VanillaCellDrawer frozenLib$cellDrawer;
 	@Unique
 	private long frozenLib$nearSection = Long.MAX_VALUE;
 	@Unique
 	private long[] frozenLib$nearTiles = OverlayCasters.NONE;
 
 	@ModifyReturnValue(method = "getBlockState", at = @At("RETURN"))
-	private BlockState frozenLib$occludeFilledNeighbor(BlockState original, @Local(argsOnly = true) BlockPos pos) {
+	private BlockState frozenLib$occludeFilledNeighbor(
+		BlockState original,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return this.frozenLib$inCell ? this.frozenLib$seenFromCell(original, pos) : original;
 	}
 
@@ -118,16 +119,14 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public BlockState frozenLib$getEncased(BlockPos pos) {
+	public @Nullable BlockState frozenLib$getEncased(BlockPos pos) {
 		return ((CellPartRenderView) this.frozenLib$sectionOf(pos)).frozenLib$getEncased(pos);
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public EncasedTile frozenLib$getEncasedCell(BlockPos pos) {
+	public @Nullable EncasedTile frozenLib$getEncasedCell(BlockPos pos) {
 		return ((CellPartRenderView) this.frozenLib$sectionOf(pos)).frozenLib$getEncasedCell(pos);
 	}
 
@@ -181,6 +180,7 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 	@Override
 	public boolean frozenLib$contentsNear(BlockPos pos) {
 		if (!this.frozenLib$hasContents()) return false;
+
 		final int sectionX = SectionPos.blockToSectionCoord(pos.getX());
 		final int sectionY = SectionPos.blockToSectionCoord(pos.getY());
 		final int sectionZ = SectionPos.blockToSectionCoord(pos.getZ());
@@ -189,6 +189,7 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 			this.frozenLib$nearTiles = CellMeshing.near(this, sectionX, sectionY, sectionZ);
 			this.frozenLib$nearSection = section;
 		}
+
 		return CellMeshing.near(this.frozenLib$nearTiles, pos);
 	}
 
@@ -203,6 +204,7 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 			this.frozenLib$reachedTiles = Drapes.reached(this, sectionX, sectionY, sectionZ);
 			this.frozenLib$reachedSection = section;
 		}
+
 		return this.frozenLib$reachedTiles;
 	}
 
@@ -240,6 +242,7 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 				}
 			}
 		}
+
 		return this.frozenLib$contents == 2;
 	}
 
@@ -255,6 +258,7 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 				}
 			}
 		}
+
 		return this.frozenLib$fluids == 2;
 	}
 
@@ -279,9 +283,8 @@ public abstract class RenderSectionRegionMixin implements CellPartRenderView, Lo
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public VanillaCellDrawer frozenLib$cellDrawer() {
+	public @Nullable VanillaCellDrawer frozenLib$cellDrawer() {
 		return this.frozenLib$cellDrawer;
 	}
 }

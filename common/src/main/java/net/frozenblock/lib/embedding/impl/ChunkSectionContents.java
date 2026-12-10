@@ -28,28 +28,22 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 public final class ChunkSectionContents {
-	@Nullable
-	public PalettedContainer<FluidState> loggedFluids;
+	@Nullable public PalettedContainer<FluidState> loggedFluids;
 	public int loggedFluidCount;
 	public int tickingLoggedFluidCount;
-	@Nullable
-	public Short2ObjectMap<EncasedTile> encased;
-	@Nullable
-	public Short2ObjectMap<List<Embed>> parts;
-	@Nullable
-	public Short2ObjectMap<FluidState[]> sides;
+	@Nullable public Short2ObjectMap<EncasedTile> encased;
+	@Nullable public Short2ObjectMap<List<Embed>> parts;
+	@Nullable public Short2ObjectMap<FluidState[]> sides;
 	public int tickingParts;
 	public boolean fluidChanged;
 	/**
 	 * Loaded block entity data of the embeds, by tile and the embed's place in the tile, until the chunk is in its level.
 	 */
-	@Nullable
-	public Short2ObjectMap<List<CompoundTag>> pendingBlockEntities;
+	@Nullable public Short2ObjectMap<List<CompoundTag>> pendingBlockEntities;
 	/**
 	 * On a save copy, the embeds' block entity data taken on the main thread, laid out as {@link #pendingBlockEntities}.
 	 */
-	@Nullable
-	public Short2ObjectMap<List<CompoundTag>> savedBlockEntities;
+	@Nullable public Short2ObjectMap<List<CompoundTag>> savedBlockEntities;
 
 	public void setLoggedFluids(@Nullable PalettedContainer<FluidState> fluids) {
 		this.loggedFluids = fluids;
@@ -59,6 +53,7 @@ public final class ChunkSectionContents {
 
 		fluids.count((fluid, count) -> {
 			if (fluid.isEmpty()) return;
+
 			this.loggedFluidCount += count;
 			if (fluid.isRandomlyTicking()) this.tickingLoggedFluidCount += count;
 		});
@@ -69,9 +64,8 @@ public final class ChunkSectionContents {
 		this.tickingParts = 0;
 		final Short2ObjectMap<List<Embed>> parts = this.parts;
 		if (parts == null) return;
-		for (List<Embed> cell : parts.values()) {
-			if (ticks(cell)) this.tickingParts++;
-		}
+
+		for (List<Embed> cell : parts.values()) if (ticks(cell)) this.tickingParts++;
 	}
 
 	public boolean holds(short key) {
@@ -82,9 +76,7 @@ public final class ChunkSectionContents {
 
 	public static boolean ticks(@Nullable List<Embed> parts) {
 		if (parts == null) return false;
-		for (Embed part : parts) {
-			if (part.state().isRandomlyTicking()) return true;
-		}
+		for (Embed part : parts) if (part.state().isRandomlyTicking()) return true;
 		return false;
 	}
 }

@@ -56,9 +56,9 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin {
-
 	@Shadow
 	public Optional<BlockPos> mainSupportingBlockPos;
+
 	@Unique
 	private Level frozenLib$footingLevel;
 	@Unique
@@ -127,15 +127,23 @@ public abstract class EntityMixin {
 			target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
 		)
 	)
-	private BlockState frozenLib$memberHolding(BlockState state, @Local(argsOnly = true) float offset) {
+	private BlockState frozenLib$memberHolding(
+		BlockState state,
+		@Local(argsOnly = true) float offset
+	) {
 		return EmbeddedBlocksImpl.footing(this.frozenLib$footingLevel, this.frozenLib$footingPos, state, Entity.class.cast(this), offset);
 	}
 
 	@ModifyReturnValue(method = "getOnPos(F)Lnet/minecraft/core/BlockPos;", at = @At("RETURN"))
-	private BlockPos frozenLib$tallMemberHolds(BlockPos original, @Local(argsOnly = true) float offset) {
+	private BlockPos frozenLib$tallMemberHolds(
+		BlockPos original,
+		@Local(argsOnly = true) float offset
+	) {
 		if (offset <= EmbeddedBlocksImpl.SUPPORT_DEPTH || this.mainSupportingBlockPos.isEmpty()) return original;
+
 		final BlockPos support = this.mainSupportingBlockPos.get();
 		if (original.equals(support) || original.getY() <= support.getY()) return original;
+
 		final Entity entity = Entity.class.cast(this);
 		return EmbeddedBlocksImpl.holdsAbove(entity.level(), support, entity, offset) ? support : original;
 	}
@@ -207,6 +215,7 @@ public abstract class EntityMixin {
 	private boolean frozenLib$stepOnPart(Block block, Level level, BlockPos pos, BlockState state, Entity entity) {
 		final Embed part = EmbeddedBlocksImpl.asPart(level, pos, state);
 		if (part == null) return true;
+
 		CellPartContext.run(level, pos, part, () -> block.stepOn(level, pos, state, entity));
 		return false;
 	}
@@ -221,6 +230,7 @@ public abstract class EntityMixin {
 	private boolean frozenLib$fallOnPart(Block block, Level level, BlockState state, BlockPos pos, Entity entity, double distance) {
 		final Embed part = EmbeddedBlocksImpl.asPart(level, pos, state);
 		if (part == null) return true;
+
 		CellPartContext.run(level, pos, part, () -> block.fallOn(level, state, pos, entity, distance));
 		return false;
 	}
@@ -232,7 +242,11 @@ public abstract class EntityMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getEntityInsideCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
 		)
 	)
-	private VoxelShape frozenLib$insideParts(VoxelShape original, @Local(argsOnly = true) BlockPos pos, @Local BlockState state) {
+	private VoxelShape frozenLib$insideParts(
+		VoxelShape original,
+		@Local(argsOnly = true) BlockPos pos,
+		@Local(name = "state") BlockState state
+	) {
 		final Entity entity = Entity.class.cast(this);
 		return EmbeddedBlocksImpl.insideShape(entity.level(), pos, state, original, entity);
 	}
@@ -266,9 +280,11 @@ public abstract class EntityMixin {
 			final VoxelShape partShape = StepSurfaces.cut(level, pos, part, part.state().getEntityInsideCollisionShape(level, pos, entity).move(part.offset()));
 			if (!this.frozenLib$touches(partShape, pos, from, to)) continue;
 			if (!EmbeddedBlocksImpl.get(level, pos).contains(part)) continue;
+
 			CellPartContext.run(level, pos, part, () -> part.state().entityInside(level, pos, entity, effects, precise));
 			this.onInsideBlock(part.state(), () -> partShape.clip(from, to, pos) != null);
 		}
+
 		this.frozenLib$outsidePrimary = !inside;
 		return false;
 	}
@@ -300,8 +316,14 @@ public abstract class EntityMixin {
 			ordinal = 0
 		)
 	)
-	private FluidState frozenLib$loggedFluidInside(FluidState original, @Local(argsOnly = true) BlockPos pos, @Local BlockState state) {
-		return original.isEmpty() && EmbedRulesImpl.mayHoldContent(state) ? Entity.class.cast(this).level().getFluidState(pos) : original;
+	private FluidState frozenLib$loggedFluidInside(
+		FluidState original,
+		@Local(argsOnly = true) BlockPos pos,
+		@Local(name = "state") BlockState state
+	) {
+		return original.isEmpty() && EmbedRulesImpl.mayHoldContent(state)
+			? Entity.class.cast(this).level().getFluidState(pos)
+			: original;
 	}
 
 	@ModifyArg(
@@ -339,10 +361,10 @@ public abstract class EntityMixin {
 	)
 	private FluidState frozenLib$loggedFluidVisited(
 		FluidState fluid,
-		@Local BlockState state,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true, ordinal = 0) Vec3 from,
-		@Local(argsOnly = true, ordinal = 1) Vec3 to
+		@Local(argsOnly = true, ordinal = 1) Vec3 to,
+		@Local(name = "state") BlockState state
 	) {
 		return this.frozenLib$effectFluid(fluid, state, pos, from, to);
 	}
@@ -357,15 +379,15 @@ public abstract class EntityMixin {
 	private FluidState frozenLib$loggedFluidEffect(
 		FluidState fluid,
 		Level level,
-		BlockPos at,
+		BlockPos pos,
 		Entity entity,
-		InsideBlockEffectApplier effects,
-		@Local BlockState state,
-		@Local(argsOnly = true) BlockPos pos,
+		InsideBlockEffectApplier effectApplier,
+		@Local(name = "state") BlockState state,
+		@Local(argsOnly = true) BlockPos argPos,
 		@Local(argsOnly = true, ordinal = 0) Vec3 from,
 		@Local(argsOnly = true, ordinal = 1) Vec3 to
 	) {
-		return this.frozenLib$effectFluid(fluid, state, pos, from, to);
+		return this.frozenLib$effectFluid(fluid, state, argPos, from, to);
 	}
 
 	@Unique

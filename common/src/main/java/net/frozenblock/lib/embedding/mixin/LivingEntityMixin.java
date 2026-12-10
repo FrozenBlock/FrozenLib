@@ -34,9 +34,9 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
-
 	@Shadow
 	private Optional<BlockPos> lastClimbablePos;
+
 	@Unique
 	private Level frozenLib$footingLevel;
 	@Unique
@@ -84,6 +84,7 @@ public abstract class LivingEntityMixin {
 
 		final BlockPos climbable = EmbeddedBlocksImpl.climbable(entity.level(), entity);
 		if (climbable == null) return false;
+
 		this.lastClimbablePos = Optional.of(climbable);
 		return true;
 	}

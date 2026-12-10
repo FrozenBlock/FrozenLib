@@ -39,22 +39,26 @@ public abstract class FlowingFluidSpreadMixin {
 
 	@Shadow
 	protected abstract boolean canMaybePassThrough(
-		BlockGetter level, BlockPos pos, BlockState state, Direction direction, BlockPos spreadPos, BlockState spreadState, FluidState fluidState
+		BlockGetter level,
+		BlockPos sourcePos,
+		BlockState sourceState,
+		Direction direction,
+		BlockPos testPos,
+		BlockState testState,
+		FluidState testFluidState
 	);
 
 	@Shadow
 	protected abstract FluidState getNewLiquid(ServerLevel level, BlockPos pos, BlockState state);
 
 	@Shadow
-	protected abstract int getSlopeDistance(
-		LevelReader level, BlockPos pos, int depth, Direction direction, BlockState state, FlowingFluid.SpreadContext context
-	);
+	protected abstract int getSlopeDistance(LevelReader level, BlockPos pos, int pass, Direction from, BlockState state, FlowingFluid.SpreadContext context);
 
 	@Shadow
 	protected abstract int getSlopeFindDistance(LevelReader level);
 
 	@Shadow
-	private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
+	private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState newFluid) {
 		throw new AssertionError();
 	}
 
@@ -70,8 +74,10 @@ public abstract class FlowingFluidSpreadMixin {
 			final BlockState testState = level.getBlockState(testPos);
 			final FluidState testFluid = EmbeddedFluidsImpl.cellFluid(level, testPos, testState, testState.getFluidState(), pos);
 			if (!this.canMaybePassThrough(level, pos, state, direction, testPos, testState, testFluid)) continue;
+
 			final FluidState newFluid = this.getNewLiquid(level, testPos, testState);
 			if (!canHoldSpecificFluid(level, testPos, testState, newFluid)) continue;
+
 			if (context == null) context = FlowingFluid.class.cast(this).new SpreadContext(level, pos);
 			final int distance = context.isHole(testPos) ? 0 : this.getSlopeDistance(level, testPos, 1, direction.getOpposite(), testState, context);
 			if (distance < lowest) spread.clear();
@@ -80,6 +86,7 @@ public abstract class FlowingFluidSpreadMixin {
 				lowest = distance;
 			}
 		}
+
 		info.setReturnValue(spread);
 	}
 }

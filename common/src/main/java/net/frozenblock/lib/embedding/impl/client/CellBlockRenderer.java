@@ -38,8 +38,7 @@ import org.jetbrains.annotations.Nullable;
 public final class CellBlockRenderer {
 
 	@PlatformImpl
-	@Nullable
-	public static Object prepare(SectionCompiler compiler, Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers, SectionBufferBuilderPack builders) {
+	public static @Nullable Object prepare(SectionCompiler compiler, Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers, SectionBufferBuilderPack builders) {
 		throw new AssertionError();
 	}
 

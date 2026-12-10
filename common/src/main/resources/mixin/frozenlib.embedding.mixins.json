@@ -87,14 +87,14 @@
   "client": [
     "client.BlockEntityRenderStateMixin",
     "client.BlockModelLighterMixin",
-    "client.BlockOverlayCacheMixin",
+    "client.overlay.BlockOverlayCacheMixin",
     "client.BlockStateModelFacesMixin",
     "client.CameraMixin",
     "client.ClientLevelMixin",
     "client.FluidRendererMixin",
     "client.LevelExtractorMixin",
     "client.LevelRendererMixin",
-    "client.ModelBlockRendererMixin",
+    "client.overlay.ModelBlockRendererMixin",
     "client.MultiPartModelAccessor",
     "client.MultiPlayerGameModeMixin",
     "client.PistonHeadRenderStateMixin",
@@ -104,10 +104,10 @@
     "client.SectionCompilerMixin",
     "client.SectionCopyMixin",
     "client.SimpleModelWrapperMixin",
-    "client.SpriteContentsAccessor",
-    "client.SpriteLoaderMixin",
-    "client.TextureAtlasMixin",
-    "client.TextureAtlasSpriteMixin",
+    "client.overlay.SpriteContentsAccessor",
+    "client.overlay.SpriteLoaderMixin",
+    "client.overlay.TextureAtlasMixin",
+    "client.overlay.TextureAtlasSpriteMixin",
     "client.WeightedVariantsAccessor"
   ]
 }

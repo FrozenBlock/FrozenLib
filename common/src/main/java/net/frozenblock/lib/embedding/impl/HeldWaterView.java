@@ -39,6 +39,7 @@ public final class HeldWaterView {
 		SCOPE.set(new Scope(level, pos.immutable()));
 		OPEN.incrementAndGet();
 		EmbedViews.opened();
+
 		try {
 			return action.get();
 		} finally {
@@ -54,8 +55,7 @@ public final class HeldWaterView {
 		return scope != null && scope.level == level && scope.pos.equals(pos) ? Blocks.WATER.defaultBlockState() : original;
 	}
 
-	@Nullable
-	public static BlockPos encasing() {
+	public static @Nullable BlockPos encasing() {
 		return ENCASING.get();
 	}
 

@@ -71,16 +71,17 @@ public abstract class LavaFluidMixin {
 	)
 	private BlockPos frozenLib$igniteOnLavaSide(
 		BlockPos from,
-		int dx,
-		int dy,
-		int dz,
+		int x,
+		int y,
+		int z,
 		Operation<BlockPos> original,
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) FluidState fluid
 	) {
-		if (!from.equals(pos)) return original.call(from, dx, dy, dz);
-		final int[] step = DividedFluids.stepFrom(level, pos, fluid.getType(), dx, dz);
-		return original.call(from, step[0], dy, step[1]);
+		if (!from.equals(pos)) return original.call(from, x, y, z);
+
+		final int[] step = DividedFluids.stepFrom(level, pos, fluid.getType(), x, z);
+		return original.call(from, step[0], y, step[1]);
 	}
 }

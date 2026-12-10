@@ -20,7 +20,7 @@ package net.frozenblock.lib.data.frozenlib.tag;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
-import net.frozenblock.lib.embedding.api.EmbedFamilies;
+import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.tags.FluidTags;
 
@@ -32,10 +32,10 @@ public final class FrozenLibFluidTagsProvider extends FabricTagsProvider.FluidTa
 
 	@Override
 	protected void addTags(HolderLookup.Provider registries) {
-		this.tag(EmbedFamilies.WATER_MEMBERS)
+		this.tag(BlockEmbedFamilies.WATER_MEMBERS)
 			.forceAddTag(FluidTags.WATER);
 
-		this.tag(EmbedFamilies.LAVA_MEMBERS)
+		this.tag(BlockEmbedFamilies.LAVA_MEMBERS)
 			.forceAddTag(FluidTags.LAVA);
 	}
 }

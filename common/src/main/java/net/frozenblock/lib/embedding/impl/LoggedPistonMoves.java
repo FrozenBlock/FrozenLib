@@ -72,6 +72,7 @@ public final class LoggedPistonMoves {
 			final EmbeddedBlocksImpl.Contents moving = EmbeddedBlocksImpl.takeMoving(level, pos);
 			if (!moving.isEmpty()) contents.put(destination.immutable(), moving);
 		}
+
 		for (BlockPos pos : resolver.getToDestroy()) {
 			record(level, pos, fluids);
 			EmbeddedBlocksImpl.dropMoving(level, pos);
@@ -124,6 +125,7 @@ public final class LoggedPistonMoves {
 		} else {
 			return;
 		}
+
 		if (!fluid.isEmpty()) fluids.put(pos.immutable(), fluid);
 	}
 

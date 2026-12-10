@@ -37,12 +37,9 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 public final class ShaderBlockIds {
 	public static final boolean PRESENT;
-	@Nullable
-	private static final Class<?> ENCODER;
-	@Nullable
-	private static final MethodHandle BEGIN;
-	@Nullable
-	private static final MethodHandle IDS;
+	@Nullable private static final Class<?> ENCODER;
+	@Nullable private static final MethodHandle BEGIN;
+	@Nullable private static final MethodHandle IDS;
 
 	static {
 		Class<?> encoder = null;
@@ -69,9 +66,9 @@ public final class ShaderBlockIds {
 	}
 
 	@SuppressWarnings("unchecked")
-	@Nullable
-	private static Object2IntMap<BlockState> ids() {
+	private static @Nullable Object2IntMap<BlockState> ids() {
 		if (IDS == null) return null;
+
 		try {
 			return (Object2IntMap<BlockState>) IDS.invokeExact();
 		} catch (Throwable ignored) {
@@ -81,8 +78,10 @@ public final class ShaderBlockIds {
 
 	public static void begin(@Nullable Object renderer, BlockState state, BlockPos pos) {
 		if (BEGIN == null || renderer == null || !ENCODER.isInstance(renderer)) return;
+
 		final Object2IntMap<BlockState> ids = ids();
 		if (ids == null) return;
+
 		try {
 			BEGIN.invokeExact(renderer, ids.getOrDefault(state, -1), (byte) 0, (byte) state.getLightEmission(), pos.getX(), pos.getY(), pos.getZ());
 		} catch (Throwable ignored) {}

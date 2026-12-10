@@ -44,7 +44,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClipContext.class)
 public abstract class ClipContextMixin implements ClipSections {
-
 	@Shadow
 	@Final
 	private ClipContext.Block block;
@@ -54,6 +53,7 @@ public abstract class ClipContextMixin implements ClipSections {
 	@Shadow
 	@Final
 	private ClipContext.Fluid fluid;
+
 	@Unique
 	private long frozenLib$quietSection = ClipSections.NONE;
 	@Unique
@@ -90,6 +90,7 @@ public abstract class ClipContextMixin implements ClipSections {
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		if (original.isEmpty()) return original;
+
 		final VoxelShape sides = DividedFluids.clipShape(level, pos, this.fluid);
 		return sides == null ? original : sides;
 	}
@@ -102,8 +103,10 @@ public abstract class ClipContextMixin implements ClipSections {
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		if (!EmbedRulesImpl.mayHoldContent(state)) return original;
+
 		final List<Embed> parts = EmbeddedBlocksImpl.get(level, pos);
 		if (parts.isEmpty()) return original;
+
 		final ClipGroupContext groups = (ClipGroupContext) this;
 		return EmbeddedBlocksImpl.withParts(original, parts, part -> CellPartRules.isFiller(part) && groups.frozenLib$passesThrough(part.state())
 			? Shapes.empty()

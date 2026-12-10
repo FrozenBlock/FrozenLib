@@ -47,13 +47,21 @@ public final class OrientedBox {
 	@Nullable
 	private volatile ConvexSolid solid;
 
-	private OrientedBox(double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ, double[] axes, @Nullable AABB limit) {
+	private OrientedBox(
+		double centerX, double centerY, double centerZ,
+		double halfX, double halfY, double halfZ,
+		double[] axes,
+		@Nullable AABB limit) {
 		this(centerX, centerY, centerZ, halfX, halfY, halfZ, axes, limit, null, 0D, 0D, 0D);
 	}
 
 	private OrientedBox(
-		double centerX, double centerY, double centerZ, double halfX, double halfY, double halfZ, double[] axes, @Nullable AABB limit,
-		@Nullable OrientedBox base, double shiftX, double shiftY, double shiftZ
+		double centerX, double centerY, double centerZ,
+		double halfX, double halfY, double halfZ,
+		double[] axes,
+		@Nullable AABB limit,
+		@Nullable OrientedBox base,
+		double shiftX, double shiftY, double shiftZ
 	) {
 		this.centerX = centerX;
 		this.centerY = centerY;
@@ -91,13 +99,22 @@ public final class OrientedBox {
 
 	public OrientedBox move(double x, double y, double z) {
 		return new OrientedBox(
-			this.centerX + x, this.centerY + y, this.centerZ + z, this.halfX, this.halfY, this.halfZ, this.axes, this.limit == null ? null : this.limit.move(x, y, z),
-			this.base, this.shiftX + x, this.shiftY + y, this.shiftZ + z
+			this.centerX + x, this.centerY + y, this.centerZ + z,
+			this.halfX, this.halfY, this.halfZ,
+			this.axes,
+			this.limit == null ? null : this.limit.move(x, y, z),
+			this.base,
+			this.shiftX + x, this.shiftY + y, this.shiftZ + z
 		);
 	}
 
 	public OrientedBox limited(AABB limit) {
-		return new OrientedBox(this.centerX, this.centerY, this.centerZ, this.halfX, this.halfY, this.halfZ, this.axes, this.limit == null ? limit : overlap(this.limit, limit));
+		return new OrientedBox(
+			this.centerX, this.centerY, this.centerZ,
+			this.halfX, this.halfY, this.halfZ,
+			this.axes,
+			this.limit == null ? limit : overlap(this.limit, limit)
+		);
 	}
 
 	private static AABB overlap(AABB first, AABB second) {
@@ -118,7 +135,7 @@ public final class OrientedBox {
 		return center + this.axes[axis] * sx + this.axes[3 + axis] * sy + this.axes[6 + axis] * sz;
 	}
 
-	boolean level() {
+	boolean isLevel() {
 		return Math.abs(this.axes[1]) > 1D - 1.0E-9D || Math.abs(this.axes[4]) > 1D - 1.0E-9D || Math.abs(this.axes[7]) > 1D - 1.0E-9D;
 	}
 
@@ -146,6 +163,7 @@ public final class OrientedBox {
 
 	public boolean contains(double x, double y, double z) {
 		if (this.limit != null && !this.limit.contains(x, y, z)) return false;
+
 		final double dx = x - this.centerX;
 		final double dy = y - this.centerY;
 		final double dz = z - this.centerZ;
@@ -167,6 +185,7 @@ public final class OrientedBox {
 		final double px = fromX - this.centerX;
 		final double py = fromY - this.centerY;
 		final double pz = fromZ - this.centerZ;
+
 		for (int axis = 0; axis < 3; axis++) {
 			final double ax = this.axes[axis * 3];
 			final double ay = this.axes[axis * 3 + 1];
@@ -178,6 +197,7 @@ public final class OrientedBox {
 				if (Math.abs(start) > half) return false;
 				continue;
 			}
+
 			final double first = (-half - start) / step;
 			final double second = (half - start) / step;
 			final double near = Math.min(first, second);
@@ -192,6 +212,7 @@ public final class OrientedBox {
 			exit = Math.min(exit, far);
 			if (enter > exit) return false;
 		}
+
 		if (this.limit != null) {
 			for (int axis = 0; axis < 3; axis++) {
 				final double start = axis == 0 ? fromX : axis == 1 ? fromY : fromZ;
@@ -202,6 +223,7 @@ public final class OrientedBox {
 					if (start < min || start > max) return false;
 					continue;
 				}
+
 				final double first = (min - start) / step;
 				final double second = (max - start) / step;
 				final double near = Math.min(first, second);
@@ -216,7 +238,9 @@ public final class OrientedBox {
 				if (enter > exit) return false;
 			}
 		}
+
 		if (exit < 0D || enter > 1D) return false;
+
 		hit[0] = enter;
 		hit[1] = normalX;
 		hit[2] = normalY;
@@ -231,6 +255,7 @@ public final class OrientedBox {
 			solid = ConvexSolid.of(base);
 			base.solid = solid;
 		}
+
 		return solid;
 	}
 
@@ -256,9 +281,11 @@ public final class OrientedBox {
 	double rise(AABB box, double moveX, double moveZ, boolean square) {
 		final ConvexSolid solid = this.solid();
 		if (solid.isEmpty()) return Double.NaN;
+
 		final double halfX = (box.maxX - box.minX) * 0.5D - EPSILON;
 		final double halfZ = (box.maxZ - box.minZ) * 0.5D - EPSILON;
 		if (halfX <= 0D || halfZ <= 0D) return Double.NaN;
+
 		final double halfY = (box.maxY - box.minY) * 0.5D;
 		final double centerX = (box.minX + box.maxX) * 0.5D - this.shiftX + moveX;
 		final double centerY = (box.minY + box.maxY) * 0.5D - this.shiftY;
@@ -270,6 +297,7 @@ public final class OrientedBox {
 		final double[] maxes = square ? solid.frameMax : solid.max;
 		double enter = -Double.MAX_VALUE;
 		double exit = Double.MAX_VALUE;
+
 		for (int i = 0, count = square ? solid.frameCount : solid.count; i < count; i++) {
 			final double x = axes[i * 3];
 			final double y = axes[i * 3 + 1];
@@ -282,12 +310,14 @@ public final class OrientedBox {
 				if (low >= 0D || high <= 0D) return Double.NaN;
 				continue;
 			}
+
 			final double from = low / y;
 			final double to = high / y;
 			enter = Math.max(enter, Math.min(from, to));
 			exit = Math.min(exit, Math.max(from, to));
 			if (enter >= exit) return Double.NaN;
 		}
+
 		return exit > 0D ? exit : Double.NaN;
 	}
 
@@ -300,11 +330,14 @@ public final class OrientedBox {
 	double along(AABB box, double moveX, double moveY, double moveZ, double @Nullable [] normal) {
 		final ConvexSolid solid = this.solid();
 		if (solid.isEmpty()) return Double.NaN;
+
 		final boolean square = square((box.maxX - box.minX) * 0.5D, (box.maxZ - box.minZ) * 0.5D);
 		final double set = this.sweep(solid, box, moveX, moveY, moveZ, normal, square);
 		if (!square || !solid.turned || moveX != 0D || moveZ != 0D) return set;
+
 		final double lying = this.sweep(solid, box, 0D, moveY, 0D, null, false);
 		if (Double.isNaN(lying) || !Double.isNaN(set) && set <= lying) return set;
+
 		if (normal != null) this.sweep(solid, box, 0D, moveY, 0D, normal, false);
 		return lying;
 	}
@@ -325,6 +358,7 @@ public final class OrientedBox {
 		double touch = -Double.MAX_VALUE;
 		int entering = -1;
 		double sign = 0D;
+
 		for (int i = 0, count = square ? solid.frameCount : solid.count; i < count; i++) {
 			final double x = axes[i * 3];
 			final double y = axes[i * 3 + 1];
@@ -340,22 +374,27 @@ public final class OrientedBox {
 				if (low + skin >= 0D || high - skin <= 0D) return Double.NaN;
 				continue;
 			}
+
 			final double near = (rate > 0D ? low + skin : high - skin) / rate;
 			if (near > enter) {
 				enter = near;
 				entering = i;
 				sign = rate > 0D ? -1D : 1D;
 			}
+
 			touch = Math.max(touch, (rate > 0D ? low : high) / rate);
 			exit = Math.min(exit, (rate > 0D ? high - skin : low + skin) / rate);
 			if (enter >= exit) return Double.NaN;
 		}
+
 		if (entering < 0 || enter < 0D || enter > 1D || exit <= 0D) return Double.NaN;
+
 		if (normal != null) {
 			normal[0] = axes[entering * 3] * sign;
 			normal[1] = axes[entering * 3 + 1] * sign;
 			normal[2] = axes[entering * 3 + 2] * sign;
 		}
+
 		return Math.max(touch, 0D);
 	}
 
@@ -363,8 +402,10 @@ public final class OrientedBox {
 		final double halfX = (box.maxX - box.minX) * 0.5D;
 		final double halfZ = (box.maxZ - box.minZ) * 0.5D;
 		if (!square(halfX, halfZ)) return this.intersectsAround(box, 0D);
+
 		final ConvexSolid solid = this.solid();
 		if (solid.isEmpty()) return false;
+
 		final double centerX = (box.minX + box.maxX) * 0.5D - this.shiftX;
 		final double centerY = (box.minY + box.maxY) * 0.5D - this.shiftY;
 		final double centerZ = (box.minZ + box.maxZ) * 0.5D - this.shiftZ;
@@ -379,6 +420,7 @@ public final class OrientedBox {
 			final double radius = half * solid.frameSpread[i] + halfY * Math.abs(y);
 			if (center + radius <= solid.frameMin[i] + EPSILON || center - radius >= solid.frameMax[i] - EPSILON) return false;
 		}
+
 		return true;
 	}
 
@@ -396,6 +438,7 @@ public final class OrientedBox {
 		final double halfY = (maxY - minY) * 0.5D;
 		final double halfZ = (maxZ - minZ) * 0.5D + margin;
 		final double[] axes = solid.axes;
+
 		for (int i = 0; i < solid.count; i++) {
 			final double x = axes[i * 3];
 			final double y = axes[i * 3 + 1];
@@ -404,10 +447,12 @@ public final class OrientedBox {
 			final double radius = halfX * Math.abs(x) + halfY * Math.abs(y) + halfZ * Math.abs(z);
 			if (center + radius <= solid.min[i] + EPSILON || center - radius >= solid.max[i] - EPSILON) return false;
 		}
+
 		return true;
 	}
 
-	boolean turnedLevel() {
+	// FIXME (name): does this require being level?
+	boolean isTurnedAndLevel() {
 		return this.solid().turned;
 	}
 
@@ -415,12 +460,15 @@ public final class OrientedBox {
 		final ConvexSolid first = this.solid();
 		final ConvexSolid second = other.solid();
 		if (first.isEmpty() || second.isEmpty()) return false;
+
 		for (int i = 0; i < first.normals.length; i += 3) {
 			if (parts(first, this, second, other, first.normals[i], first.normals[i + 1], first.normals[i + 2])) return false;
 		}
+
 		for (int i = 0; i < second.normals.length; i += 3) {
 			if (parts(first, this, second, other, second.normals[i], second.normals[i + 1], second.normals[i + 2])) return false;
 		}
+
 		for (int i = 0; i < first.edges.length; i += 3) {
 			for (int j = 0; j < second.edges.length; j += 3) {
 				final double x = first.edges[i + 1] * second.edges[j + 2] - first.edges[i + 2] * second.edges[j + 1];
@@ -430,11 +478,14 @@ public final class OrientedBox {
 				if (length > 1.0E-9D && parts(first, this, second, other, x / length, y / length, z / length)) return false;
 			}
 		}
+
 		return true;
 	}
 
 	private static boolean parts(ConvexSolid first, OrientedBox firstBox, ConvexSolid second, OrientedBox secondBox, double x, double y, double z) {
-		final double firstShift = (firstBox.shiftX - secondBox.shiftX) * x + (firstBox.shiftY - secondBox.shiftY) * y + (firstBox.shiftZ - secondBox.shiftZ) * z;
+		final double firstShift = (firstBox.shiftX - secondBox.shiftX) * x
+			+ (firstBox.shiftY - secondBox.shiftY) * y
+			+ (firstBox.shiftZ - secondBox.shiftZ) * z;
 		double firstMin = Double.MAX_VALUE;
 		double firstMax = -Double.MAX_VALUE;
 		for (int i = 0; i < first.vertices.length; i += 3) {
@@ -442,6 +493,7 @@ public final class OrientedBox {
 			firstMin = Math.min(firstMin, along);
 			firstMax = Math.max(firstMax, along);
 		}
+
 		double secondMin = Double.MAX_VALUE;
 		double secondMax = -Double.MAX_VALUE;
 		for (int i = 0; i < second.vertices.length; i += 3) {
@@ -449,6 +501,7 @@ public final class OrientedBox {
 			secondMin = Math.min(secondMin, along);
 			secondMax = Math.max(secondMax, along);
 		}
+
 		return firstMax <= secondMin + EPSILON || secondMax <= firstMin + EPSILON;
 	}
 

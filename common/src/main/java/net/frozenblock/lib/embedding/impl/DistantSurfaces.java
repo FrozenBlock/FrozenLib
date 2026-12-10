@@ -41,14 +41,17 @@ public final class DistantSurfaces {
 
 	public static BlockState seenFromAfar(ChunkAccess chunk, BlockPos pos, BlockState primary) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return primary;
+
 		final LevelChunkSection[] sections = chunk.getSections();
 		final int index = chunk.getSectionIndex(pos.getY());
 		if (index < 0 || index >= sections.length) return primary;
+
 		return seenFromAfar(sections[index], pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, primary);
 	}
 
 	public static BlockState seenFromAfar(LevelChunkSection section, int x, int y, int z, BlockState primary) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return primary;
+
 		final List<Embed> parts = CellPartStorage.of(section).frozenLib$getParts(x, y, z);
 		final FluidState fluid = LoggedFluidStorage.of(section).frozenLib$getLoggedFluid(x, y, z);
 		if (parts.isEmpty() && fluid.isEmpty()) return primary;
@@ -60,6 +63,7 @@ public final class DistantSurfaces {
 				? part.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
 				: part.state().getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			if (shape.isEmpty()) continue;
+
 			final double partTop = part.offset().y + shape.max(Direction.Axis.Y);
 			if (partTop >= top) {
 				top = partTop;
@@ -82,6 +86,7 @@ public final class DistantSurfaces {
 			final int z = SectionPos.sectionRelativeZ(tile);
 			seen = substitute(section, states, seen, x, y, z);
 		}
+
 		if (fluids != null) {
 			for (int y = 0; y < 16; y++) {
 				for (int z = 0; z < 16; z++) {
@@ -91,11 +96,11 @@ public final class DistantSurfaces {
 				}
 			}
 		}
+
 		return seen == null ? states : seen;
 	}
 
-	@Nullable
-	private static PalettedContainer<BlockState> substitute(
+	private static @Nullable PalettedContainer<BlockState> substitute(
 		LevelChunkSection section,
 		PalettedContainer<BlockState> states,
 		@Nullable PalettedContainer<BlockState> seen,
@@ -106,6 +111,7 @@ public final class DistantSurfaces {
 		final BlockState primary = states.get(x, y, z);
 		final BlockState surface = seenFromAfar(section, x, y, z, primary);
 		if (surface == primary) return seen;
+
 		final PalettedContainer<BlockState> copy = seen == null ? states.copy() : seen;
 		copy.getAndSetUnchecked(x, y, z, surface);
 		return copy;

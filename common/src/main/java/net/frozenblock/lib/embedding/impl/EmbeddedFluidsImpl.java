@@ -64,12 +64,15 @@ public final class EmbeddedFluidsImpl {
 		final BlockState state = section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 		if (!fluid.isEmpty() && !(transit ? LoggedFluidRules.canHold(state, fluid) : LoggedFluidRules.canLog(state, fluid))) return false;
 		if (!transit && !fluid.isEmpty() && EmbeddedBlocksImpl.refusesFluid(level, pos, state, fluid)) return false;
+
 		final FluidSides.Sides sides = state.getFluidState().isEmpty() && !fluid.isSource() ? FluidSides.of(state) : null;
 		if (sides != null) return DividedFluids.fill(level, pos, sides, fluid, flags);
+
 		if (!transit && !fluid.isEmpty() && state.getBlock() instanceof LiquidBlockContainer container
 			&& container.canPlaceLiquid(null, level, pos, state, fluid)) {
 			return container.placeLiquid(level, pos, state, fluid);
 		}
+
 		return store(level, chunk, section, pos, state, fluid, flags);
 	}
 
@@ -95,6 +98,7 @@ public final class EmbeddedFluidsImpl {
 		logged.frozenLib$setSides(x, y, z, null);
 		final FluidState previous = logged.frozenLib$setLoggedFluid(x, y, z, fluid);
 		if (previous == fluid && !hadSides) return false;
+
 		if (previous.isEmpty() && !fluid.isEmpty() && level instanceof ServerLevel serverLevel) EmbeddedBlocksImpl.wash(serverLevel, pos, fluid);
 
 		chunk.markUnsaved();
@@ -103,6 +107,7 @@ public final class EmbeddedFluidsImpl {
 		} else if (!fluid.isEmpty()) {
 			level.scheduleTick(pos, fluid.getType(), fluid.getType().getTickDelay(level));
 		}
+
 		return true;
 	}
 
@@ -132,6 +137,7 @@ public final class EmbeddedFluidsImpl {
 
 	public static void scheduleOtherSides(ScheduledTickAccess ticks, LevelReader level, BlockPos pos, Fluid scheduled, @Nullable FluidState[] sides) {
 		if (sides == null) return;
+
 		for (FluidState side : sides) {
 			if (!side.isEmpty() && side.getType() != scheduled) ticks.scheduleTick(pos, side.getType(), side.getType().getTickDelay(level));
 		}
@@ -143,11 +149,12 @@ public final class EmbeddedFluidsImpl {
 	public static FluidState tickedFluid(Level level, BlockPos pos, Fluid type) {
 		final FluidState logged = level.getFluidState(pos);
 		if (logged.isEmpty() || logged.getType() == type) return logged;
+
 		final FluidState[] sides = DividedFluids.sides(level, pos);
 		if (sides == null) return logged;
-		for (FluidState side : sides) {
-			if (side.getType() == type) return side;
-		}
+
+		for (FluidState side : sides) if (side.getType() == type) return side;
+
 		return logged;
 	}
 
@@ -188,6 +195,7 @@ public final class EmbeddedFluidsImpl {
 			for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
 				final ChunkAccess chunk = chunks.getChunkNow(chunkX, chunkZ);
 				if (chunk == null) continue;
+
 				final LevelChunkSection[] sections = chunk.getSections();
 				for (int sectionY = minSectionY; sectionY <= maxSectionY; sectionY++) {
 					final int index = chunk.getSectionIndexFromSectionY(sectionY);
@@ -195,11 +203,13 @@ public final class EmbeddedFluidsImpl {
 				}
 			}
 		}
+
 		return false;
 	}
 
 	public static boolean hasLoggedFluid(LevelReader level, BlockPos pos) {
 		if (level.isOutsideBuildHeight(pos)) return false;
+
 		final ChunkAccess chunk = level.getChunk(pos);
 		return !LoggedFluidStorage.of(chunk, pos.getY()).frozenLib$getLoggedFluid(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15).isEmpty();
 	}
@@ -209,14 +219,18 @@ public final class EmbeddedFluidsImpl {
 			final FluidState held = DividedFluids.facing(level, pos, level.getFluidState(pos), pos.relative(direction.getOpposite()));
 			if (!held.isEmpty() && !held.is(fluid.getType())) return true;
 		}
+
 		if (EmbeddedBlocksImpl.refusesFluid(level, pos, state, fluid) || CellSpace.reachingRefuses(level, pos, fluid)) return true;
 		if (!LoggedFluidRules.canLog(state, fluid)) return false;
+
 		final FluidSides.Sides sides = FluidSides.of(state);
 		if (sides != null) {
 			DividedFluids.spreadInto(level, pos, sides, direction, fluid);
 			return true;
 		}
+
 		if (state.getBlock() instanceof LiquidBlockContainer container && container.canPlaceLiquid(null, level, pos, state, fluid)) return false;
+
 		return setLogged(level, pos, fluid, Block.UPDATE_ALL);
 	}
 
@@ -259,6 +273,7 @@ public final class EmbeddedFluidsImpl {
 	private static void scheduleFluidTick(ServerLevel level, BlockPos pos) {
 		final FluidState fluid = level.getFluidState(pos);
 		if (fluid.isEmpty()) return;
+
 		final BlockPos at = pos.immutable();
 		level.scheduleTick(at, fluid.getType(), tickDelay(level, at, fluid));
 		if (!fluid.isSource()) scheduleOtherSides(level, level, at, fluid.getType(), DividedFluids.sides(level, at));

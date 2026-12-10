@@ -24,7 +24,7 @@ import java.util.List;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.caffeinemc.mods.sodium.client.world.cloned.ChunkRenderContext;
 import net.frozenblock.lib.embedding.api.Embed;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
+import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.EncasedTile;
 import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
@@ -53,7 +53,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(LevelSlice.class)
 public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluidRenderView {
-
 	@Shadow
 	@Final
 	private static int SECTION_ARRAY_SIZE;
@@ -65,6 +64,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	private int originBlockZ;
 	@Shadow
 	private BoundingBox volume;
+
 	@Unique
 	private SectionContents @Nullable [] frozenLib$sections;
 	@Unique
@@ -148,7 +148,10 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	}
 
 	@ModifyReturnValue(method = "getFluidState", at = @At("RETURN"))
-	private FluidState frozenLib$addLoggedFluid(FluidState original, @Local(argsOnly = true) BlockPos pos) {
+	private FluidState frozenLib$addLoggedFluid(
+		FluidState original,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return this.frozenLib$hasFluids && original.isEmpty() ? this.frozenLib$getLoggedFluid(pos) : original;
 	}
 
@@ -174,17 +177,15 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public BlockState frozenLib$getEncased(BlockPos pos) {
+	public @Nullable BlockState frozenLib$getEncased(BlockPos pos) {
 		final EncasedTile cell = this.frozenLib$getEncasedCell(pos);
 		return cell == null ? null : cell.state();
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public EncasedTile frozenLib$getEncasedCell(BlockPos pos) {
+	public @Nullable EncasedTile frozenLib$getEncasedCell(BlockPos pos) {
 		final SectionContents contents = this.frozenLib$section(pos.getX(), pos.getY(), pos.getZ());
 		return contents == null ? null : contents.encased(pos.getX(), pos.getY(), pos.getZ());
 	}
@@ -228,7 +229,11 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 		final SectionContents[] sections = this.frozenLib$sections;
 		if (sections == null || !this.volume.isInside(x, y, z)) return null;
 
-		return sections[LevelSlice.getLocalSectionIndex((x - this.originBlockX) >> 4, (y - this.originBlockY) >> 4, (z - this.originBlockZ) >> 4)];
+		return sections[LevelSlice.getLocalSectionIndex(
+			(x - this.originBlockX) >> 4,
+			(y - this.originBlockY) >> 4,
+			(z - this.originBlockZ) >> 4
+		)];
 	}
 
 	@Unique
@@ -246,6 +251,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 				}
 			}
 		}
+
 		return this.frozenLib$casting == 2;
 	}
 
@@ -269,16 +275,19 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	private OverlayCasters.Holder frozenLib$cloneAt(int sectionX, int sectionY, int sectionZ) {
 		final OverlayCasters.Holder[] clones = this.frozenLib$clones;
 		if (clones == null) return null;
+
 		final int x = sectionX - (this.originBlockX >> 4);
 		final int y = sectionY - (this.originBlockY >> 4);
 		final int z = sectionZ - (this.originBlockZ >> 4);
 		if (x < 0 || y < 0 || z < 0 || x > 2 || y > 2 || z > 2) return null;
+
 		return clones[LevelSlice.getLocalSectionIndex(x, y, z)];
 	}
 
 	@Unique
 	@Override
 	public boolean frozenLib$contentsNear(BlockPos pos) {
+
 		if (!this.frozenLib$hasContents) return false;
 		final int sectionX = SectionPos.blockToSectionCoord(pos.getX());
 		final int sectionY = SectionPos.blockToSectionCoord(pos.getY());
@@ -288,6 +297,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 			this.frozenLib$nearTiles = CellMeshing.near(this, sectionX, sectionY, sectionZ);
 			this.frozenLib$nearSection = section;
 		}
+
 		return CellMeshing.near(this.frozenLib$nearTiles, pos);
 	}
 
@@ -302,6 +312,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 			this.frozenLib$reachedTiles = Drapes.reached(this, sectionX, sectionY, sectionZ);
 			this.frozenLib$reachedSection = section;
 		}
+
 		return this.frozenLib$reachedTiles;
 	}
 
@@ -330,11 +341,13 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	public boolean frozenLib$casts(BlockPos pos) {
 		final OverlayCasters.Holder[] clones = this.frozenLib$clones;
 		if (clones == null || !this.volume.isInside(pos.getX(), pos.getY(), pos.getZ())) return false;
+
 		final OverlayCasters.Holder clone = clones[LevelSlice.getLocalSectionIndex(
 			(pos.getX() - this.originBlockX) >> 4,
 			(pos.getY() - this.originBlockY) >> 4,
 			(pos.getZ() - this.originBlockZ) >> 4
 		)];
+
 		return clone != null && OverlayCasters.holds(clone.frozenLib$casters(), pos.getX(), pos.getY(), pos.getZ());
 	}
 

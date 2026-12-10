@@ -33,13 +33,13 @@ import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
 import net.caffeinemc.mods.sodium.client.util.task.CancellationToken;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
+import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.frozenblock.lib.embedding.impl.FluidSides;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
 import net.frozenblock.lib.embedding.impl.client.CellTesselator;
 import net.frozenblock.lib.embedding.impl.client.DividedFluidRendering;
 import net.frozenblock.lib.embedding.impl.client.ShaderBlockIds;
-import net.frozenblock.lib.embedding.impl.client.SodiumMemberRenderer;
+import net.frozenblock.lib.embedding.impl.client.sodium.SodiumMemberRenderer;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.BlockPos;
@@ -61,9 +61,9 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 	@WrapMethod(
 		method = "execute(Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lnet/caffeinemc/mods/sodium/client/util/task/CancellationToken;)Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;"
 	)
-	private ChunkBuildOutput frozenLib$finishCells(ChunkBuildContext context, CancellationToken token, Operation<ChunkBuildOutput> original) {
+	private ChunkBuildOutput frozenLib$finishCells(ChunkBuildContext buildContext, CancellationToken cancellationToken, Operation<ChunkBuildOutput> original) {
 		try {
-			return original.call(context, token);
+			return original.call(buildContext, cancellationToken);
 		} finally {
 			CellMeshing.endIfActive();
 		}
@@ -78,18 +78,19 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 		)
 	)
 	private void frozenLib$beginCells(
-		ChunkBuildContext context,
-		CancellationToken token,
+		ChunkBuildContext buildContext,
+		CancellationToken cancellationToken,
 		CallbackInfoReturnable<ChunkBuildOutput> info,
-		@Local BlockRenderer renderer,
-		@Local LevelSlice slice,
-		@Local BlockRenderCache cache,
-		@Local BuiltSectionInfo.Builder renderData
+		@Local(name = "blockRenderer") BlockRenderer blockRenderer,
+		@Local(name = "slice") LevelSlice slice,
+		@Local(name = "cache") BlockRenderCache cache,
+		@Local(name = "renderData") BuiltSectionInfo.Builder renderData
 	) {
 		CellMeshing.endIfActive();
-		((SodiumMemberRenderer) renderer).frozenLib$beginSection(cache, renderData);
+		((SodiumMemberRenderer) blockRenderer).frozenLib$beginSection(cache, renderData);
 		if (!((Object) slice instanceof CellPartRenderView view)) return;
-		if (ShaderBlockIds.PRESENT) view.frozenLib$setShaderRenderer(renderer);
+
+		if (ShaderBlockIds.PRESENT) view.frozenLib$setShaderRenderer(blockRenderer);
 		if (view.frozenLib$hasContents()) CellMeshing.begin(view);
 	}
 
@@ -100,7 +101,11 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;isSolidRender()Z"
 		)
 	)
-	private boolean frozenLib$occludeFilledCell(boolean original, @Local LevelSlice slice, @Local(ordinal = 0) BlockPos.MutableBlockPos pos) {
+	private boolean frozenLib$occludeFilledCell(
+		boolean original,
+		@Local(name = "slice") LevelSlice slice,
+		@Local(name = "blockPos") BlockPos.MutableBlockPos pos
+	) {
 		if (original) return true;
 		return (Object) slice instanceof CellPartRenderView view && view.frozenLib$hasContents() && view.frozenLib$isFilled(pos);
 	}
@@ -112,7 +117,11 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getFluidState()Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$addLoggedFluid(FluidState original, @Local LevelSlice slice, @Local(ordinal = 0) BlockPos.MutableBlockPos pos) {
+	private FluidState frozenLib$addLoggedFluid(
+		FluidState original,
+		@Local(name = "slice") LevelSlice slice,
+		@Local(name = "blockPos") BlockPos.MutableBlockPos pos
+	) {
 		return (Object) slice instanceof CellPartRenderView view && view.frozenLib$hasFluids() && original.isEmpty() ? slice.getFluidState(pos) : original;
 	}
 
@@ -124,7 +133,13 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 		),
 		index = 0
 	)
-	private BlockStateModel frozenLib$decorate(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, @Local LevelSlice slice) {
+	private BlockStateModel frozenLib$decorate(
+		BlockStateModel model,
+		BlockState state,
+		BlockPos pos,
+		BlockPos origin,
+		@Local(name = "slice") LevelSlice slice
+	) {
 		return (Object) slice instanceof CellPartRenderView view && (!view.frozenLib$hasContents() || !view.frozenLib$contentsNear(pos))
 			? CellTesselator.decorated(slice, pos, state, model)
 			: model;
@@ -143,9 +158,10 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 		BlockState state,
 		BlockPos pos,
 		BlockPos origin,
-		@Local LevelSlice slice
+		@Local(name = "slice") LevelSlice slice
 	) {
 		if (!((Object) slice instanceof CellPartRenderView view) || !view.frozenLib$hasContents() || !view.frozenLib$contentsNear(pos)) return true;
+
 		((SodiumMemberRenderer) renderer).frozenLib$cellDrawer().tile(model, state, pos, origin, slice, view);
 		return false;
 	}
@@ -168,6 +184,7 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 		ChunkBuildBuffers buffers
 	) {
 		if (!((Object) slice instanceof CellPartRenderView view) || !view.frozenLib$hasContents() && !view.frozenLib$hasFluids()) return true;
+
 		frozenLib$renderCellFluid(renderer, slice, state, fluid, pos, origin, collector, buffers, view);
 		return false;
 	}
@@ -189,6 +206,7 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 		final FluidSides.Sides geometry = sides == null || !state.getFluidState().isEmpty() ? null : FluidSides.of(state);
 		view.frozenLib$enter(pos);
 		if (fluids) DividedFluidRendering.beginTile(slice, pos, view, fluid);
+
 		try {
 			if (geometry != null && geometry.count() == sides.length) {
 				for (int index = 0; index < sides.length; index++) {

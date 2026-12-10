@@ -36,12 +36,12 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
-abstract class FrozenJsonProvider<B> implements DataProvider {
+abstract class FrozenLibJsonProvidewr<B> implements DataProvider {
 	private final PackOutput.PathProvider paths;
 	private final CompletableFuture<HolderLookup.Provider> registries;
 	private final Map<Identifier, B> files = new LinkedHashMap<>();
 
-	FrozenJsonProvider(PackOutput output, PackOutput.Target target, String directory, CompletableFuture<HolderLookup.Provider> registries) {
+	FrozenLibJsonProvidewr(PackOutput output, PackOutput.Target target, String directory, CompletableFuture<HolderLookup.Provider> registries) {
 		this.paths = output.createPathProvider(target, directory);
 		this.registries = registries;
 	}
@@ -76,11 +76,12 @@ abstract class FrozenJsonProvider<B> implements DataProvider {
 					problems.add(id + ": " + exception.getMessage());
 				}
 			});
-			if (!problems.isEmpty()) {
-				return CompletableFuture.failedFuture(new IllegalStateException(this.getName() + ":\n" + String.join("\n", problems)));
-			}
+
+			if (!problems.isEmpty()) return CompletableFuture.failedFuture(new IllegalStateException(this.getName() + ":\n" + String.join("\n", problems)));
+
 			final List<CompletableFuture<?>> saved = new ArrayList<>(written.size());
 			written.forEach((id, json) -> saved.add(DataProvider.saveStable(output, json, this.paths.json(id))));
+
 			return CompletableFuture.allOf(saved.toArray(CompletableFuture[]::new));
 		});
 	}

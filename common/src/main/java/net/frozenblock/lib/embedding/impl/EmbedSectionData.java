@@ -80,8 +80,7 @@ public final class EmbedSectionData {
 		PENDING.set(section);
 	}
 
-	@Nullable
-	public static LevelChunkSection takePending() {
+	public static @Nullable LevelChunkSection takePending() {
 		final LevelChunkSection section = PENDING.get();
 		if (section != null) PENDING.remove();
 		return section;
@@ -120,6 +119,7 @@ public final class EmbedSectionData {
 		for (int i = 0; i < sectionTags.size(); i++) {
 			final CompoundTag sectionTag = sectionTags.getCompound(i).orElse(null);
 			if (sectionTag == null || !holdsData(sectionTag)) continue;
+
 			final int sectionY = sectionTag.getByteOr("Y", (byte) 0);
 			final int index = chunk.getSectionIndexFromSectionY(sectionY);
 			if (index >= 0 && index < sections.length) read(sectionTag, sections[index], where(chunk.getPos().x(), sectionY, chunk.getPos().z()));
@@ -161,6 +161,7 @@ public final class EmbedSectionData {
 			encasedData.add(tile | (long) cell.parts().size() << COUNT_SHIFT | (long) writer.state(cell.state()) << STATE_SHIFT);
 			for (Embed embed : cell.parts()) encasedParts.add(writer.embed(tile, embed));
 			if (cell.blockEntity().isEmpty() && cell.display().isEmpty()) continue;
+
 			final CompoundTag extra = new CompoundTag();
 			extra.putShort(TILE, tile);
 			cell.blockEntity().ifPresent(tag -> extra.put(BLOCK_ENTITY, tag.copy()));
@@ -179,6 +180,7 @@ public final class EmbedSectionData {
 			if (!encasedParts.isEmpty()) tag.putLongArray(ENCASED_PARTS, encasedParts.toLongArray());
 			if (!extras.isEmpty()) tag.put(ENCASED_DATA, extras);
 		}
+
 		sectionTag.put(KEY, tag);
 	}
 

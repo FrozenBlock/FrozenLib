@@ -29,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.lighting.LightEngine;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -56,7 +57,7 @@ public abstract class MoonriseBlockStarLightEngineMixin {
 		@Local(argsOnly = true, ordinal = 2) int z,
 		@Local(ordinal = 0) BlockState state
 	) {
-		if (original >= 15 || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return original;
+		if (original >= LightEngine.MAX_LEVEL || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return original;
 		return Math.max(original, CellLights.emission(chunks, x, y, z));
 	}
 
@@ -74,7 +75,7 @@ public abstract class MoonriseBlockStarLightEngineMixin {
 		@Local BlockPos pos,
 		@Local(ordinal = 0) BlockState state
 	) {
-		if (original >= 15 || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return original;
+		if (original >= LightEngine.MAX_LEVEL || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return original;
 		return Math.max(original, CellLights.emission(chunk, pos.getX(), pos.getY(), pos.getZ()));
 	}
 
@@ -90,6 +91,7 @@ public abstract class MoonriseBlockStarLightEngineMixin {
 		final List<BlockPos> embedded = new ArrayList<>();
 		CellLights.forEachSource(chunk, (pos, state) -> embedded.add(pos.immutable()));
 		if (embedded.isEmpty()) return original;
+
 		final List<BlockPos> sources = new ArrayList<>(original.size() + embedded.size());
 		sources.addAll(original);
 		sources.addAll(embedded);

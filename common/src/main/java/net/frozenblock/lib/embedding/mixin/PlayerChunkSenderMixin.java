@@ -37,8 +37,10 @@ public class PlayerChunkSenderMixin {
 	private static void frozenLib$sendLoggedFluids(ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk, CallbackInfo info) {
 		final LoggedFluidsChunkPacket packet = LoggedFluidsChunkPacket.of(chunk);
 		if (packet != null) NetworkingHelper.sendToPlayer(connection.player, packet);
+
 		final CellContentsChunkPacket contents = CellContentsChunkPacket.of(chunk);
 		if (contents != null) NetworkingHelper.sendToPlayer(connection.player, contents);
+
 		EmbedBlockEntities.send(connection.player, chunk);
 	}
 }

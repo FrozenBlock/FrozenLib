@@ -37,6 +37,5 @@ public interface CellPartSection {
 	/**
 	 * @return what the section holds besides its blocks, or null while it has held nothing
 	 */
-	@Nullable
-	ChunkSectionContents frozenLib$heldContents();
+	@Nullable ChunkSectionContents frozenLib$heldContents();
 }

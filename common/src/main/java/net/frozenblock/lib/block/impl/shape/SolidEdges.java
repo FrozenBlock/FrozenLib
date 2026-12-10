@@ -20,6 +20,7 @@ package net.frozenblock.lib.block.impl.shape;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.minecraft.world.phys.AABB;
@@ -54,6 +55,7 @@ final class SolidEdges {
 				for (int j = i + 1; j < planes; j++) line(solids, a, i, a, j, dir, point, lines);
 				for (int b = a + 1; b < solids.length; b++) {
 					if (!bounds[a].intersects(bounds[b])) continue;
+
 					for (int j = 0; j < solids[b].length / 4; j++) line(solids, a, i, b, j, dir, point, lines);
 				}
 			}
@@ -63,6 +65,7 @@ final class SolidEdges {
 
 	private static double[] planes(OrientedBox box) {
 		final double[] planes = new double[box.limit == null ? 24 : 48];
+
 		for (int axis = 0; axis < 3; axis++) {
 			final double x = box.axes[axis * 3];
 			final double y = box.axes[axis * 3 + 1];
@@ -73,6 +76,7 @@ final class SolidEdges {
 			set(planes, axis * 2, x / length, y / length, z / length, center + half);
 			set(planes, axis * 2 + 1, -x / length, -y / length, -z / length, -center + half);
 		}
+
 		if (box.limit != null) {
 			set(planes, 6, 1D, 0D, 0D, box.limit.maxX);
 			set(planes, 7, -1D, 0D, 0D, -box.limit.minX);
@@ -81,6 +85,7 @@ final class SolidEdges {
 			set(planes, 10, 0D, 0D, 1D, box.limit.maxZ);
 			set(planes, 11, 0D, 0D, -1D, -box.limit.minZ);
 		}
+
 		return planes;
 	}
 
@@ -107,6 +112,7 @@ final class SolidEdges {
 		double dz = ax * by - ay * bx;
 		final double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
 		if (length < PARALLEL) return;
+
 		dx /= length;
 		dy /= length;
 		dz /= length;
@@ -133,10 +139,12 @@ final class SolidEdges {
 			for (int plane = 0; plane < solid.length / 4; plane++) {
 				final double along = solid[plane * 4] * dx + solid[plane * 4 + 1] * dy + solid[plane * 4 + 2] * dz;
 				if (Math.abs(along) < PARALLEL) continue;
+
 				final double at = (solid[plane * 4 + 3] - (solid[plane * 4] * point[0] + solid[plane * 4 + 1] * point[1] + solid[plane * 4 + 2] * point[2])) / along;
 				if (at > range[0] + DISTANCE && at < range[1] - DISTANCE) cuts.add(at);
 			}
 		}
+
 		cuts.add(range[1]);
 		final double[] sorted = cuts.toDoubleArray();
 		Arrays.sort(sorted);
@@ -144,6 +152,7 @@ final class SolidEdges {
 			final double from = sorted[piece];
 			final double to = sorted[piece + 1];
 			if (to - from <= DISTANCE) continue;
+
 			final double middle = (from + to) * 0.5D;
 			if (bends(solids, point[0] + dx * middle, point[1] + dy * middle, point[2] + dz * middle, dx, dy, dz)) lines.add(dx, dy, dz, point, from, to);
 		}
@@ -152,6 +161,7 @@ final class SolidEdges {
 	private static boolean clip(double[] solid, int own, int other, double[] dir, double[] point, double[] range) {
 		for (int plane = 0; plane < solid.length / 4; plane++) {
 			if (plane == own || plane == other) continue;
+
 			final double nx = solid[plane * 4];
 			final double ny = solid[plane * 4 + 1];
 			final double nz = solid[plane * 4 + 2];
@@ -161,6 +171,7 @@ final class SolidEdges {
 				if (room < -DISTANCE) return false;
 				continue;
 			}
+
 			final double at = room / along;
 			if (along > 0D) {
 				range[1] = Math.min(range[1], at);
@@ -169,6 +180,7 @@ final class SolidEdges {
 			}
 			if (range[0] >= range[1]) return false;
 		}
+
 		return true;
 	}
 
@@ -187,6 +199,7 @@ final class SolidEdges {
 			sideY = 0D;
 			sideZ = dx / length;
 		}
+
 		final double upX = dy * sideZ - dz * sideY;
 		final double upY = dz * sideX - dx * sideZ;
 		final double upZ = dx * sideY - dy * sideX;
@@ -213,10 +226,12 @@ final class SolidEdges {
 			}
 			if (!inside) continue;
 			if (length >= TURN - ANGLE) return false;
+
 			arcs.add(start);
 			arcs.add(length);
 		}
 		if (arcs.isEmpty()) return false;
+
 		return !coversAllOrHalf(arcs.toDoubleArray());
 	}
 
@@ -225,6 +240,7 @@ final class SolidEdges {
 	 */
 	private static double[] overlap(double firstStart, double firstLength, double secondStart, double secondLength) {
 		if (firstLength >= TURN) return new double[]{normalize(secondStart), secondLength};
+
 		final double offset = normalize(secondStart - firstStart);
 		double from = Math.max(0D, offset);
 		double to = Math.min(firstLength, offset + secondLength);
@@ -233,6 +249,7 @@ final class SolidEdges {
 			to = Math.min(firstLength, offset + secondLength - TURN);
 		}
 		if (to - from <= ANGLE) return new double[]{0D, 0D};
+
 		return new double[]{normalize(firstStart + from), to - from};
 	}
 
@@ -248,7 +265,8 @@ final class SolidEdges {
 				pieces.add(new double[]{start, end});
 			}
 		}
-		pieces.sort((first, second) -> Double.compare(first[0], second[0]));
+		pieces.sort(Comparator.comparingDouble(doubles -> doubles[0]));
+
 		final List<double[]> merged = new ArrayList<>();
 		for (double[] piece : pieces) {
 			final double[] last = merged.isEmpty() ? null : merged.getLast();
@@ -258,13 +276,16 @@ final class SolidEdges {
 				merged.add(piece.clone());
 			}
 		}
+
 		if (merged.size() > 1 && merged.getFirst()[0] <= ANGLE && merged.getLast()[1] >= TURN - ANGLE) {
 			merged.getFirst()[0] = merged.getLast()[0] - TURN;
 			merged.removeLast();
 		}
+
 		double covered = 0D;
 		for (double[] piece : merged) covered += piece[1] - piece[0];
 		if (covered >= TURN - ANGLE) return true;
+
 		return merged.size() == 1 && Math.abs(covered - Math.PI) <= ANGLE;
 	}
 
@@ -291,6 +312,7 @@ final class SolidEdges {
 				start = -to;
 				end = -from;
 			}
+
 			final double along = point[0] * x + point[1] * y + point[2] * z;
 			final double footX = point[0] - x * along;
 			final double footY = point[1] - y * along;
@@ -300,14 +322,17 @@ final class SolidEdges {
 			for (int i = 0; i < this.lines.size(); i++) {
 				final double[] line = this.lines.get(i);
 				if (line[0] * x + line[1] * y + line[2] * z < 1D - ANGLE) continue;
+
 				final double gapX = line[3] - footX;
 				final double gapY = line[4] - footY;
 				final double gapZ = line[5] - footZ;
 				if (gapX * gapX + gapY * gapY + gapZ * gapZ > DISTANCE * DISTANCE * 100D) continue;
+
 				this.spans.get(i).add(start);
 				this.spans.get(i).add(end);
 				return;
 			}
+
 			this.lines.add(new double[]{x, y, z, footX, footY, footZ});
 			final DoubleArrayList span = new DoubleArrayList();
 			span.add(start);
@@ -322,7 +347,8 @@ final class SolidEdges {
 				final double[] span = this.spans.get(i).toDoubleArray();
 				final Integer[] order = new Integer[span.length / 2];
 				for (int k = 0; k < order.length; k++) order[k] = k;
-				Arrays.sort(order, (first, second) -> Double.compare(span[first * 2], span[second * 2]));
+				Arrays.sort(order, Comparator.comparingDouble(integer -> span[integer * 2]));
+
 				double from = Double.NaN;
 				double to = Double.NaN;
 				for (int k : order) {
@@ -332,12 +358,15 @@ final class SolidEdges {
 						to = Math.max(to, end);
 						continue;
 					}
+
 					if (!Double.isNaN(from)) emit(out, line, from, to);
 					from = start;
 					to = end;
 				}
+
 				if (!Double.isNaN(from)) emit(out, line, from, to);
 			}
+
 			return out.toDoubleArray();
 		}
 

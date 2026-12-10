@@ -43,8 +43,7 @@ public final class CastQuads {
 		CASTERS.get().put(quad, caster);
 	}
 
-	@Nullable
-	public static BlockState caster(BakedQuad quad) {
+	public static @Nullable BlockState caster(BakedQuad quad) {
 		final Reference2ObjectOpenHashMap<BakedQuad, BlockState> casters = CASTERS.get();
 		return casters.isEmpty() ? null : casters.get(quad);
 	}

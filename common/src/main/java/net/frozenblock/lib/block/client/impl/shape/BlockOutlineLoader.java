@@ -21,7 +21,7 @@ import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.impl.shape.BlockShapeData;
-import net.frozenblock.lib.block.impl.shape.BlockShapeFiles;
+import net.frozenblock.lib.block.impl.shape.BlockShapeLoader;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;
@@ -37,8 +37,8 @@ import org.jetbrains.annotations.ApiStatus;
 @ClientOnly
 @ApiStatus.Internal
 @UtilityClass
-public final class BlockOutlineFiles {
-	public static final FileToIdConverter OUTLINE_FILES = FileToIdConverter.json("frozenlib/block_outline");
+public final class BlockOutlineLoader {
+	public static final FileToIdConverter OUTLINE_FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/block_outline");
 	private static volatile List<BlockShapeData.RawFile> files = List.of();
 
 	public static void init() {
@@ -54,7 +54,7 @@ public final class BlockOutlineFiles {
 	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.RawFile>> {
 		@Override
 		protected List<BlockShapeData.RawFile> prepare(ResourceManager manager, ProfilerFiller profiler) {
-			return BlockShapeFiles.read(manager, OUTLINE_FILES);
+			return BlockShapeLoader.read(manager, OUTLINE_FILES);
 		}
 
 		@Override

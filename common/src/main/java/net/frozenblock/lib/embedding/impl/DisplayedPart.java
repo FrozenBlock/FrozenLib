@@ -24,8 +24,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 public interface DisplayedPart {
 
-	@Nullable
-	Embed frozenLib$getDisplayedPart();
+	@Nullable Embed frozenLib$getDisplayedPart();
 
 	void frozenLib$setDisplayedPart(@Nullable Embed part);
 }

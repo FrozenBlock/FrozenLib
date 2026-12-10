@@ -22,8 +22,8 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 @UtilityClass
+// TODO: should these be serializable?
 public final class EmbedTypes {
-
 	public enum LogMode {
 		NONE,
 		SHAPED,

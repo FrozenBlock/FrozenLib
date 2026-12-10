@@ -53,9 +53,11 @@ public abstract class SerializableChunkDataMixin {
 	) {
 		final ChunkAccess unwrapped = chunk instanceof ImposterProtoChunk imposter ? imposter.getWrapped() : chunk;
 		if (!(unwrapped instanceof LevelChunk levelChunk)) return;
+
 		for (SerializableChunkData.SectionData data : info.getReturnValue().sectionData()) {
 			final LevelChunkSection copy = data.chunkSection();
 			if (copy == null) continue;
+
 			final int index = levelChunk.getSectionIndexFromSectionY(data.y());
 			if (index >= 0 && index < levelChunk.getSectionsCount()) EmbedBlockEntities.snapshot(levelChunk, index, copy);
 		}
@@ -104,28 +106,29 @@ public abstract class SerializableChunkDataMixin {
 				EmbedSectionData.read(
 					sectionTag,
 					section,
-					EmbedSectionData.where(chunkData.getIntOr(SerializableChunkData.X_POS_TAG, 0), sectionY, chunkData.getIntOr(SerializableChunkData.Z_POS_TAG, 0))
+					EmbedSectionData.where(
+						chunkData.getIntOr(SerializableChunkData.X_POS_TAG, 0),
+						sectionY,
+						chunkData.getIntOr(SerializableChunkData.Z_POS_TAG, 0)
+					)
 				);
 			}
 		}
 	}
 
 	@Unique
-	@Nullable
-	private static CompoundTag frozenLib$sectionTag(ListTag sectionTags, int y) {
+	private static @Nullable CompoundTag frozenLib$sectionTag(ListTag sectionTags, int y) {
 		for (int i = 0; i < sectionTags.size(); i++) {
 			final CompoundTag sectionTag = sectionTags.getCompound(i).orElse(null);
 			if (sectionTag != null && sectionTag.getByteOr("Y", (byte) 0) == (byte) y) return sectionTag;
 		}
+
 		return null;
 	}
 
 	@Unique
-	@Nullable
-	private static LevelChunkSection frozenLib$section(SerializableChunkData parsed, int y) {
-		for (SerializableChunkData.SectionData data : parsed.sectionData()) {
-			if (data.y() == y) return data.chunkSection();
-		}
+	private static @Nullable LevelChunkSection frozenLib$section(SerializableChunkData parsed, int y) {
+		for (SerializableChunkData.SectionData data : parsed.sectionData()) if (data.y() == y) return data.chunkSection();
 		return null;
 	}
 }

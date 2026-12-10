@@ -33,11 +33,9 @@ public interface CellPartRenderView {
 
 	List<Embed> frozenLib$getParts(BlockPos pos);
 
-	@Nullable
-	BlockState frozenLib$getEncased(BlockPos pos);
+	@Nullable BlockState frozenLib$getEncased(BlockPos pos);
 
-	@Nullable
-	EncasedTile frozenLib$getEncasedCell(BlockPos pos);
+	@Nullable EncasedTile frozenLib$getEncasedCell(BlockPos pos);
 
 	boolean frozenLib$hasContents();
 

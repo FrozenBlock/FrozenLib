@@ -65,8 +65,7 @@ public record EncasedTile(BlockState state, List<Embed> parts, Optional<Compound
 		return new EncasedTile(state, this.parts, this.blockEntity, this.display);
 	}
 
-	@Nullable
-	public BlockEntity createBlockEntity(ServerLevel level, BlockPos pos) {
+	public @Nullable BlockEntity createBlockEntity(ServerLevel level, BlockPos pos) {
 		if (this.blockEntity.isEmpty() || !this.state.hasBlockEntity()) return null;
 
 		final BlockEntity entity = BlockEntity.loadStatic(pos, this.state, this.blockEntity.get().copy(), level.registryAccess());

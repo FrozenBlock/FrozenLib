@@ -53,9 +53,9 @@ public final class FluidSides {
 	/**
 	 * @return the sides of the tile, or null when the block does not divide it in two or more
 	 */
-	@Nullable
-	public static Sides of(BlockState state) {
+	public static @Nullable Sides of(BlockState state) {
 		if (!EmbedRulesImpl.dividesFluids(state)) return null;
+
 		final int current = BlockShapes.generation();
 		if (generation != current) {
 			CACHE.clear();
@@ -69,9 +69,11 @@ public final class FluidSides {
 		final VoxelShape shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 		for (AABB box : shape.toAabbs()) {
 			if (box.maxY <= 0D || box.minY >= 1D) continue;
+
 			for (int x = 0; x < GRID; x++) {
 				final double centerX = (x + 0.5D) / GRID;
 				if (centerX < box.minX || centerX > box.maxX) continue;
+
 				for (int z = 0; z < GRID; z++) {
 					final double centerZ = (z + 0.5D) / GRID;
 					if (centerZ >= box.minZ && centerZ <= box.maxZ) blocked[x + z * GRID] = true;
@@ -98,14 +100,17 @@ public final class FluidSides {
 					final int nx = x + step[0];
 					final int nz = z + step[1];
 					if (nx < 0 || nz < 0 || nx >= GRID || nz >= GRID) continue;
+
 					final int next = nx + nz * GRID;
 					if (blocked[next] || visited[next]) continue;
+
 					visited[next] = true;
 					queue.add(next);
 				}
 			}
 			if (edge) sides.add(cells);
 		}
+
 		if (sides.size() < 2) return Optional.empty();
 
 		final int count = sides.size();
@@ -121,6 +126,7 @@ public final class FluidSides {
 			}
 			rects.add(rects(cells));
 		}
+
 		return Optional.of(new Sides(sides.toArray(BitSet[]::new), contacts, List.copyOf(rects)));
 	}
 
@@ -137,6 +143,7 @@ public final class FluidSides {
 			}
 			remapped[side] = strongest;
 		}
+
 		return remapped;
 	}
 
@@ -146,6 +153,7 @@ public final class FluidSides {
 		for (int z = 0; z < GRID; z++) {
 			for (int x = 0; x < GRID; x++) {
 				if (!left.get(x + z * GRID)) continue;
+
 				int width = 1;
 				while (x + width < GRID && left.get(x + width + z * GRID)) width++;
 				int depth = 1;
@@ -160,6 +168,7 @@ public final class FluidSides {
 				rects.add(new float[]{(float) x / GRID, (float) z / GRID, (float) (x + width) / GRID, (float) (z + depth) / GRID});
 			}
 		}
+
 		return List.copyOf(rects);
 	}
 
@@ -169,6 +178,7 @@ public final class FluidSides {
 	 * @param rects per side, its floor plan as {minX, minZ, maxX, maxZ} rectangles
 	 */
 	public record Sides(BitSet[] cells, int[][] contacts, List<List<float[]>> rects) {
+
 		public int count() {
 			return this.cells.length;
 		}

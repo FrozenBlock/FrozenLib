@@ -43,9 +43,9 @@ public final class EncasedDisplays {
 		DISPLAYS.clear();
 	}
 
-	@Nullable
-	public static BlockEntity get(BlockPos pos, EncasedTile cell) {
+	public static @Nullable BlockEntity tryGetBlockEntity(BlockPos pos, EncasedTile cell) {
 		if (!(cell.state().getBlock() instanceof EntityBlock block)) return null;
+
 		final ClientLevel level = Minecraft.getInstance().level;
 		if (level == null) return null;
 
@@ -55,6 +55,7 @@ public final class EncasedDisplays {
 
 		final BlockEntity entity = block.newBlockEntity(pos.immutable(), cell.state());
 		if (entity == null) return null;
+
 		entity.setLevel(level);
 		cell.display().ifPresent(tag -> entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag)));
 		if (DISPLAYS.size() >= MAX_DISPLAYS) DISPLAYS.clear();

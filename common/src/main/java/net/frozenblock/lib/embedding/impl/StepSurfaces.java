@@ -80,6 +80,7 @@ public final class StepSurfaces {
 		}
 		final Surface cached = STATES.get(host);
 		if (cached != null) return cached;
+
 		final VoxelShape shape = surface(host);
 		Surface surface = BY_SHAPE.get(shape);
 		if (surface == null) {
@@ -87,6 +88,7 @@ public final class StepSurfaces {
 			BY_SHAPE.put(shape, surface);
 		}
 		STATES.put(host, surface);
+
 		return surface;
 	}
 
@@ -106,6 +108,7 @@ public final class StepSurfaces {
 		final List<Step> joined = new ArrayList<>();
 		for (int i = steps.size() - 1; i >= 0; i--) {
 			if (taken[i]) continue;
+
 			final Step top = steps.get(i);
 			VoxelShape footprint = top.footprint();
 			final List<Footing> footings = new ArrayList<>(top.footings());
@@ -113,11 +116,13 @@ public final class StepSurfaces {
 			for (int j = i - 1; j >= 0; j--) {
 				final Step lower = steps.get(j);
 				if (taken[j] || top.height() - lower.height() > JOIN + EDGE || !touches(footprint, lower.footprint())) continue;
+
 				taken[j] = true;
 				footprint = Shapes.or(footprint, lower.footprint());
 				footings.addAll(lower.footings());
 				tiers.add(new Tier(top.height() - lower.height(), lower.footprint()));
 			}
+
 			joined.add(tiers.size() == 1 ? top : new Step(top.height(), footprint.optimize(), List.copyOf(footings), List.copyOf(tiers)));
 		}
 		joined.sort(Comparator.comparingDouble(Step::height));
@@ -132,55 +137,51 @@ public final class StepSurfaces {
 				if (x >= -EDGE && z >= -EDGE && (x > EDGE || z > EDGE)) return true;
 			}
 		}
+
 		return false;
 	}
 
 	public static double ceiling(BlockState host, double height) {
 		if (!coversTile(host)) return Double.POSITIVE_INFINITY;
+
 		double next = Double.POSITIVE_INFINITY;
 		for (Step step : of(host)) {
 			if (step.height() > height + EDGE) next = Math.min(next, step.height());
 		}
 		if (next < Double.POSITIVE_INFINITY) return next;
+
 		return height < 1D - EDGE ? 1D : Double.POSITIVE_INFINITY;
 	}
 
 	public static boolean flush(BlockState host, Embed part, VoxelShape shape) {
 		if (!restsOnStep(part) || layerAt(host, part.offset().y) == null) return false;
+
 		final double ceiling = ceiling(host, part.offset().y);
 		return ceiling < Double.POSITIVE_INFINITY && shape.max(Direction.Axis.Y) + part.offset().y >= ceiling - EDGE;
 	}
 
-	@Nullable
-	public static Step at(BlockState host, double height) {
+	public static @Nullable Step at(BlockState host, double height) {
 		return at(of(host), height);
 	}
 
-	@Nullable
-	public static Step layerAt(BlockState host, double height) {
+	public static @Nullable Step layerAt(BlockState host, double height) {
 		return at(layers(host), height);
 	}
 
-	@Nullable
-	private static Step at(List<Step> steps, double height) {
-		for (Step step : steps) {
-			if (Math.abs(step.height() - height) <= EDGE) return step;
-		}
+	private static @Nullable Step at(List<Step> steps, double height) {
+		for (Step step : steps) if (Math.abs(step.height() - height) <= EDGE) return step;
 		return null;
 	}
 
-	@Nullable
-	public static Step nearest(BlockState host, double x, double z) {
+	public static @Nullable Step nearest(BlockState host, double x, double z) {
 		return nearest(of(host), x, z);
 	}
 
-	@Nullable
-	public static Step nearestLayer(BlockState host, double x, double z) {
+	public static @Nullable Step nearestLayer(BlockState host, double x, double z) {
 		return nearest(layers(host), x, z);
 	}
 
-	@Nullable
-	private static Step nearest(List<Step> steps, double x, double z) {
+	private static @Nullable Step nearest(List<Step> steps, double x, double z) {
 		Step under = null;
 		for (Step step : steps) {
 			if (step.contains(x, z) && (under == null || step.height() > under.height())) under = step;
@@ -200,11 +201,13 @@ public final class StepSurfaces {
 				}
 			}
 		}
+
 		return found;
 	}
 
 	public static VoxelShape cut(BlockState host, double height, VoxelShape shape) {
 		if (!stepped(host)) return shape;
+
 		Step step = layerAt(host, height);
 		if (step == null) step = at(host, height);
 		if (step == null) return shape;
@@ -215,6 +218,7 @@ public final class StepSurfaces {
 			final VoxelShape part = OrientedShape.and(shape, tier.footprint());
 			cut = OrientedShape.or(cut, tier.drop() < EDGE || part.isEmpty() ? part : part.move(new Vec3(0D, -tier.drop(), 0D)));
 		}
+
 		return cut;
 	}
 
@@ -237,6 +241,7 @@ public final class StepSurfaces {
 	public static VoxelShape surface(BlockState host) {
 		final VoxelShape filed = BlockShapes.surface(host);
 		if (filed != null) return filed;
+
 		final VoxelShape collision = host.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		if (collision.isEmpty()) {
 			final VoxelShape occlusion = host.getOcclusionShape();
@@ -246,6 +251,7 @@ public final class StepSurfaces {
 
 		final VoxelShape occlusion = host.getOcclusionShape();
 		if (!occlusion.isEmpty() && occlusion.max(Direction.Axis.Y) <= 1D + EDGE) return occlusion;
+
 		return Shapes.join(host.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), Shapes.block(), BooleanOp.AND);
 	}
 
@@ -260,16 +266,19 @@ public final class StepSurfaces {
 		for (AABB box : shape.toAabbs()) {
 			if (box.maxY > EDGE && box.maxY <= 1D + EDGE) heights.add(box.maxY);
 		}
+
 		final List<Step> steps = new ArrayList<>();
 		for (double height : heights) {
 			final VoxelShape below = flatten(Shapes.join(shape, Shapes.create(new AABB(0D, height - EDGE, 0D, 1D, height, 1D)), BooleanOp.AND));
 			final VoxelShape above = flatten(Shapes.join(shape, Shapes.create(new AABB(0D, height, 0D, 1D, height + EDGE, 1D)), BooleanOp.AND));
 			final VoxelShape footprint = Shapes.join(below, above, BooleanOp.ONLY_FIRST);
 			if (footprint.isEmpty()) continue;
+
 			final List<Footing> footings = new ArrayList<>();
 			for (AABB box : footprint.toAabbs()) footings.add(new Footing(box.minX, box.minZ, box.maxX, box.maxZ, height));
 			steps.add(new Step(height, footprint, List.copyOf(footings), List.of(new Tier(0D, footprint))));
 		}
+
 		return List.copyOf(steps);
 	}
 
@@ -293,6 +302,7 @@ public final class StepSurfaces {
 			for (AABB box : this.footprint.toAabbs()) {
 				if (x >= box.minX - EDGE && x <= box.maxX + EDGE && z >= box.minZ - EDGE && z <= box.maxZ + EDGE) return true;
 			}
+
 			return false;
 		}
 	}

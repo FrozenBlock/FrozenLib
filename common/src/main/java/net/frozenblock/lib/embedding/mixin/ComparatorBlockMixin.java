@@ -42,9 +42,9 @@ public abstract class ComparatorBlockMixin {
 	private boolean frozenLib$embedsGiveOutput(
 		BlockState state, Operation<Boolean> original,
 		@Local(argsOnly = true) Level level,
-		@Local(ordinal = 1) BlockPos target
+		@Local(name = "targetPos") BlockPos targetPos
 	) {
-		return original.call(state) || EmbeddedBlocksImpl.hasAnalogPart(level, target, state);
+		return original.call(state) || EmbeddedBlocksImpl.hasAnalogPart(level, targetPos, state);
 	}
 
 	@WrapOperation(

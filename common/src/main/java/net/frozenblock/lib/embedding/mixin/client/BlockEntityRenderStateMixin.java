@@ -18,27 +18,29 @@
 package net.frozenblock.lib.embedding.mixin.client;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.frozenblock.lib.embedding.impl.client.PartDisplays;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @ClientOnly
 @Mixin(BlockEntityRenderState.class)
 public abstract class BlockEntityRenderStateMixin {
 
-	@ModifyVariable(method = "extractBase", at = @At("HEAD"), argsOnly = true)
-	private static ModelFeatureRenderer.@Nullable CrumblingOverlay frozenLib$showEmbedded(
-		ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress,
+	@Inject(method = "extractBase", at = @At("HEAD"))
+	private static void frozenLib$showEmbedded(
+		CallbackInfo info,
+		@Local(argsOnly = true) LocalRef<ModelFeatureRenderer.CrumblingOverlay> breakProgress,
 		@Local(argsOnly = true) BlockEntity blockEntity,
 		@Local(argsOnly = true) BlockEntityRenderState state
 	) {
 		PartDisplays.place(blockEntity, state);
-		return breakProgress == null ? null : PartDisplays.crack(blockEntity, breakProgress);
+		if (breakProgress != null && breakProgress.get() != null) breakProgress.set(PartDisplays.crack(blockEntity, breakProgress.get()));
 	}
 }

@@ -56,6 +56,7 @@ public final class UnderWaterAmbientSoundInstanceHandler {
 
 	public static SoundEngine.PlayResult tryPlayVanillaSound(SoundInstance sound, SoundManager soundManager) {
 		if (isPlayingVanillaSound()) return SoundEngine.PlayResult.NOT_STARTED;
+
 		if (sound instanceof UnderLiquidAmbientSoundInstance tickable) VANILLA_SOUNDS.add(tickable);
 		return soundManager.play(sound);
 	}

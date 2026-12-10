@@ -63,18 +63,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayerGameMode.class)
 public abstract class ServerPlayerGameModeMixin implements CellPartTarget {
-
-	@Shadow
-	protected ServerLevel level;
 	@Shadow
 	@Final
 	protected ServerPlayer player;
+	@Shadow
+	protected ServerLevel level;
+
 	@Unique
-	@Nullable
-	private BlockPos frozenLib$targetPos;
+	@Nullable private BlockPos frozenLib$targetPos;
 	@Unique
-	@Nullable
-	private Embed frozenLib$targetPart;
+	@Nullable private Embed frozenLib$targetPart;
 	@Unique
 	private long frozenLib$broadcastTick = Long.MIN_VALUE;
 	@Unique
@@ -88,9 +86,8 @@ public abstract class ServerPlayerGameModeMixin implements CellPartTarget {
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public Embed frozenLib$getTarget(BlockPos pos) {
+	public @Nullable Embed frozenLib$getTarget(BlockPos pos) {
 		return pos.equals(this.frozenLib$targetPos) ? this.frozenLib$targetPart : null;
 	}
 
@@ -132,6 +129,7 @@ public abstract class ServerPlayerGameModeMixin implements CellPartTarget {
 	private boolean frozenLib$restrictedOnPart(ServerPlayer player, Level level, BlockPos pos, GameType mode, Operation<Boolean> original) {
 		final Embed part = this.frozenLib$getTarget(pos);
 		if (part == null || !EmbeddedBlocksImpl.get(level, pos).contains(part)) return original.call(player, level, pos, mode);
+
 		return CellPartContext.call(level, pos, part, () -> original.call(player, level, pos, mode));
 	}
 
@@ -145,6 +143,7 @@ public abstract class ServerPlayerGameModeMixin implements CellPartTarget {
 	private BlockState frozenLib$targetPartState(ServerLevel level, BlockPos pos, Operation<BlockState> original) {
 		final Embed part = this.frozenLib$getTarget(pos);
 		if (part == null) return original.call(level, pos);
+
 		return EmbeddedBlocksImpl.get(level, pos).contains(part) ? part.state() : Blocks.AIR.defaultBlockState();
 	}
 
@@ -184,6 +183,7 @@ public abstract class ServerPlayerGameModeMixin implements CellPartTarget {
 	) {
 		final Embed part = this.frozenLib$getTarget(pos);
 		if (part == null) return original.call(block, level, pos, state, player);
+
 		return CellPartContext.call(level, pos, part, () -> original.call(block, level, pos, state, player));
 	}
 
@@ -289,10 +289,12 @@ public abstract class ServerPlayerGameModeMixin implements CellPartTarget {
 		CallbackInfo info
 	) {
 		if (!this.level.isLoaded(pos)) return;
+
 		if (pos.equals(this.frozenLib$targetPos)) {
 			NetworkingHelper.sendToPlayer(this.player, CellContentsUpdatePacket.of(this.level, pos));
 			EmbedBlockEntities.sendTile(this.player, this.level, pos);
 		}
+
 		if (this.player.connection instanceof LoggedFluidResyncs resyncs && EmbeddedFluidsImpl.hasLoggedFluid(this.level, pos)) resyncs.frozenLib$resyncLoggedFluid(pos);
 	}
 }

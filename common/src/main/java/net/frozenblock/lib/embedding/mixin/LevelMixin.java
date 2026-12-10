@@ -47,17 +47,21 @@ public abstract class LevelMixin {
 	@Unique
 	private int frozenLib$removing;
 	@Unique
-	@Nullable
-	private Long2ObjectMap<LoggedFluidReactions.Restored> frozenLib$pendingRestores;
+	@Nullable private Long2ObjectMap<LoggedFluidReactions.Restored> frozenLib$pendingRestores;
 
 	@ModifyReturnValue(method = "getBlockState", at = @At("RETURN"))
-	private BlockState frozenLib$partInContext(BlockState original, @Local(argsOnly = true) BlockPos pos) {
+	private BlockState frozenLib$partInContext(
+		BlockState original,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return EmbedViews.anyOpen() ? EmbedViews.seen(Level.class.cast(this), pos, original) : original;
 	}
 
 	@ModifyReturnValue(method = "getBlockEntity", at = @At("RETURN"))
-	@Nullable
-	private BlockEntity frozenLib$partBlockEntity(@Nullable BlockEntity original, @Local(argsOnly = true) BlockPos pos) {
+	private @Nullable BlockEntity frozenLib$partBlockEntity(
+		@Nullable BlockEntity original,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return CellPartContext.isOpen() ? EmbedBlockEntities.inFrame(Level.class.cast(this), pos, original) : original;
 	}
 
@@ -122,7 +126,11 @@ public abstract class LevelMixin {
 		),
 		argsOnly = true
 	)
-	private BlockState frozenLib$restoreCellContents(BlockState state, @Local(argsOnly = true) BlockPos pos, @Local LevelChunk chunk) {
+	private BlockState frozenLib$restoreCellContents(
+		BlockState state,
+		@Local(argsOnly = true) BlockPos pos,
+		@Local(name = "chunk") LevelChunk chunk
+	) {
 		final Level level = Level.class.cast(this);
 		if (level.isClientSide()) return state;
 		final ChunkSectionContents contents = ((CellPartSection) chunk.getSection(chunk.getSectionIndex(pos.getY()))).frozenLib$heldContents();
@@ -144,8 +152,7 @@ public abstract class LevelMixin {
 			target = "Lnet/minecraft/world/level/chunk/LevelChunk;setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;"
 		)
 	)
-	@Nullable
-	private BlockState frozenLib$finishRestore(
+	private @Nullable BlockState frozenLib$finishRestore(
 		@Nullable BlockState previous,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true, ordinal = 0) int flags

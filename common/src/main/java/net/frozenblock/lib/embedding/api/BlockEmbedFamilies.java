@@ -30,7 +30,7 @@ import net.minecraft.world.level.material.Fluid;
  * {@code data/<namespace>/tags/block/embed_family/<name>.json} ({@code tags/fluid/} for fluids).
  */
 @UtilityClass
-public final class EmbedFamilies {
+public final class BlockEmbedFamilies {
 	public static final Identifier WATER = FrozenLibConstants.id("water");
 	public static final Identifier LAVA = FrozenLibConstants.id("lava");
 	public static final Identifier SNOW_LAYER = FrozenLibConstants.id("snow_layer");

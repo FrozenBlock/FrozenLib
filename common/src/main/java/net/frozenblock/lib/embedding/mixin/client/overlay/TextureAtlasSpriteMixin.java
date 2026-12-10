@@ -15,19 +15,30 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl.client;
+package net.frozenblock.lib.embedding.mixin.client.overlay;
 
+import net.frozenblock.lib.embedding.impl.client.CastSprite;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
-import net.minecraft.core.BlockPos;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 
-/**
- * Where Sodium lights the member being drawn, when that is not the host's tile; null lights at the host.
- */
 @ClientOnly
-@ApiStatus.Internal
-public interface SodiumMemberLight {
+@Mixin(TextureAtlasSprite.class)
+public abstract class TextureAtlasSpriteMixin implements CastSprite {
 
-	void frozenLib$lightAt(@Nullable BlockPos pos);
+	@Unique
+	private volatile boolean frozenLib$cast;
+
+	@Unique
+	@Override
+	public boolean frozenLib$isCast() {
+		return this.frozenLib$cast;
+	}
+
+	@Unique
+	@Override
+	public void frozenLib$markCast() {
+		this.frozenLib$cast = true;
+	}
 }

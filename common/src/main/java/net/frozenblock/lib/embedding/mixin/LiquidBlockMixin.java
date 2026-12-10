@@ -65,9 +65,9 @@ public abstract class LiquidBlockMixin {
 		)
 	)
 	private FluidState frozenLib$fluidFacingThisTile(
-		Level level, BlockPos queried, Operation<FluidState> original,
-		@Local(argsOnly = true) BlockPos pos
+		Level level, BlockPos pos, Operation<FluidState> original,
+		@Local(argsOnly = true) BlockPos argPos
 	) {
-		return DividedFluids.seenFrom(level, queried, original.call(level, queried), pos);
+		return DividedFluids.seenFrom(level, pos, original.call(level, pos), argPos);
 	}
 }

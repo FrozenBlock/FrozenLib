@@ -27,6 +27,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -68,8 +69,7 @@ public final class BlockShapeData {
 	/**
 	 * @return the parsed file, or null if it can't be read, with the reasons added to {@code problems}
 	 */
-	@Nullable
-	public static File read(RawFile raw, boolean outline, List<String> problems) {
+	public static @Nullable File read(RawFile raw, boolean outline, List<String> problems) {
 		final String where = raw.id() + " (" + raw.pack() + ")";
 		final JsonElement root;
 		try {
@@ -78,6 +78,7 @@ public final class BlockShapeData {
 			problems.add(where + ": not valid JSON: " + exception.getMessage());
 			return null;
 		}
+
 		if (!(root instanceof JsonObject object)) {
 			problems.add(where + ": must be an object");
 			return null;
@@ -86,30 +87,74 @@ public final class BlockShapeData {
 		final Reader reader = new Reader(where, outline, problems);
 		for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
 			if ((outline ? FILE_KEYS : DATA_FILE_KEYS).contains(entry.getKey())) continue;
+
 			final boolean drawn = !outline && entry.getKey().equals("shape");
 			problems.add(where + ": unknown field \"" + entry.getKey() + "\"" + (drawn ? "; shape files give a \"selection\" and a \"collision\"" : ""));
 		}
 
 		final List<String> blocks = reader.blocks(object.get("blocks"));
-		final Spec shape = outline && object.has("shape") ? reader.spec(object.get("shape"), "shape", true) : null;
-		final Spec selection = !object.has("selection") ? null : outline
-			? reader.selection(object.get("selection"), "selection")
-			: reader.spec(object.get("selection"), "selection", false);
-		final Spec collision = !outline && object.has("collision") ? reader.spec(object.get("collision"), "collision", true) : null;
-		final Spec body = !outline && object.has("body") ? reader.spec(object.get("body"), "body", true) : null;
-		final Spec surface = !outline && object.has("surface") ? reader.spec(object.get("surface"), "surface", true) : null;
-		final Boolean randomOffset = object.has("random_offset") ? reader.flag(object.get("random_offset"), "random_offset") : null;
-		final Boolean clientSelections = !outline && object.has("client_selections") ? reader.flag(object.get("client_selections"), "client_selections") : null;
-		final List<Case> cases = object.has("cases") ? reader.cases(object.get("cases")) : List.of();
-		final List<Connection> connections = outline && object.has("connect") ? reader.connections(object.get("connect")) : List.of();
-		final boolean shaped = shape != null || selection != null || collision != null || body != null || surface != null || !cases.isEmpty() || !connections.isEmpty();
-		final boolean asked = object.has("shape") || object.has("selection") || object.has("collision") || object.has("body") || object.has("surface")
-			|| object.has("cases") || object.has("connect") || object.has("client_selections");
-		final boolean everyBlock = !outline && !object.has("blocks") && object.has("client_selections")
-			&& !object.has("selection") && !object.has("collision") && !object.has("body") && !object.has("surface") && !object.has("cases");
+		final Spec shape = outline && object.has("shape")
+			? reader.spec(object.get("shape"), "shape", true)
+			: null;
+		final Spec selection = !object.has("selection")
+			? null
+			: outline
+				? reader.selection(object.get("selection"), "selection")
+				: reader.spec(object.get("selection"), "selection", false);
+		final Spec collision = !outline && object.has("collision")
+			? reader.spec(object.get("collision"), "collision", true)
+			: null;
+		final Spec body = !outline && object.has("body")
+			? reader.spec(object.get("body"), "body", true)
+			: null;
+		final Spec surface = !outline && object.has("surface")
+			? reader.spec(object.get("surface"), "surface", true)
+			: null;
+		final Boolean randomOffset = object.has("random_offset")
+			? reader.flag(object.get("random_offset"), "random_offset")
+			: null;
+		final Boolean clientSelections = !outline && object.has("client_selections")
+			? reader.flag(object.get("client_selections"), "client_selections")
+			: null;
+		final List<Case> cases = object.has("cases")
+			? reader.cases(object.get("cases"))
+			: List.of();
+		final List<Connection> connections = outline && object.has("connect")
+			? reader.connections(object.get("connect"))
+			: List.of();
+		final boolean shaped = shape != null
+			|| selection != null
+			|| collision != null
+			|| body != null
+			|| surface != null
+			|| !cases.isEmpty()
+			|| !connections.isEmpty();
+		final boolean asked = object.has("shape")
+			|| object.has("selection")
+			|| object.has("collision")
+			|| object.has("body")
+			|| object.has("surface")
+			|| object.has("cases")
+			|| object.has("connect")
+			|| object.has("client_selections");
+		final boolean everyBlock = !outline
+			&& !object.has("blocks")
+			&& object.has("client_selections")
+			&& !object.has("selection")
+			&& !object.has("collision")
+			&& !object.has("body")
+			&& !object.has("surface")
+			&& !object.has("cases");
+
 		if (blocks.isEmpty() && !everyBlock) problems.add(where + ": \"blocks\" names no blocks");
 		if (!asked) {
-			problems.add(where + ": needs " + (outline ? "\"shape\", \"selection\", \"cases\" or \"connect\"" : "\"selection\", \"collision\", \"body\", \"surface\", \"cases\" or \"client_selections\""));
+			problems.add(
+				where + ": needs " + (
+					outline ?
+						"\"shape\", \"selection\", \"cases\" or \"connect\""
+						: "\"selection\", \"collision\", \"body\", \"surface\", \"cases\" or \"client_selections\""
+				)
+			);
 		}
 
 		if (blocks.isEmpty() && !everyBlock || !shaped && clientSelections == null) return null;
@@ -158,15 +203,16 @@ public final class BlockShapeData {
 
 		public double resolve(BlockState state) {
 			if (this.property == null) return this.degrees;
+
 			final Property<?> property = state.getBlock().getStateDefinition().getProperty(this.property);
 			if (property instanceof IntegerProperty integer) {
 				final List<Integer> values = integer.getPossibleValues();
 				final double step = Double.isNaN(this.step) ? 360D / values.size() : this.step;
 				return this.degrees + (state.getValue(integer) - values.getFirst()) * step;
-			}
-			if (property instanceof EnumProperty<?> enumProperty && state.getValue(enumProperty) instanceof Direction direction && direction.getAxis().isHorizontal()) {
+			} else if (property instanceof EnumProperty<?> enumProperty && state.getValue(enumProperty) instanceof Direction direction && direction.getAxis().isHorizontal()) {
 				return this.degrees + (direction.toYRot() + 180D) % 360D;
 			}
+
 			return this.degrees;
 		}
 	}
@@ -189,12 +235,14 @@ public final class BlockShapeData {
 		@Nullable
 		public Direction resolve(BlockState state) {
 			if (this.when != null && !this.when.matches(state)) return null;
+
 			Direction direction = this.direction;
 			if (direction == null) {
 				final Property<?> property = this.property == null ? null : state.getBlock().getStateDefinition().getProperty(this.property);
 				if (!(property instanceof EnumProperty<?> enumProperty) || !(state.getValue(enumProperty) instanceof Direction value)) return null;
 				direction = value;
 			}
+
 			return switch (this.turn) {
 				case NONE -> direction;
 				case OPPOSITE -> direction.getOpposite();
@@ -226,40 +274,35 @@ public final class BlockShapeData {
 		List<Connection> connections,
 		@Nullable Boolean clientSelections
 	) {
-		@Nullable
-		public Spec shapeFor(BlockState state) {
+		public @Nullable Spec shapeFor(BlockState state) {
 			for (Case entry : this.cases) {
 				if (entry.shape() != null && entry.matches(state)) return entry.shape();
 			}
 			return this.shape;
 		}
 
-		@Nullable
-		public Spec selectionFor(BlockState state) {
+		public @Nullable Spec selectionFor(BlockState state) {
 			for (Case entry : this.cases) {
 				if (entry.selection() != null && entry.matches(state)) return entry.selection();
 			}
 			return this.selection;
 		}
 
-		@Nullable
-		public Spec collisionFor(BlockState state) {
+		public @Nullable Spec collisionFor(BlockState state) {
 			for (Case entry : this.cases) {
 				if (entry.collision() != null && entry.matches(state)) return entry.collision();
 			}
 			return this.collision;
 		}
 
-		@Nullable
-		public Spec bodyFor(BlockState state) {
+		public @Nullable Spec bodyFor(BlockState state) {
 			for (Case entry : this.cases) {
 				if (entry.body() != null && entry.matches(state)) return entry.body();
 			}
 			return this.body;
 		}
 
-		@Nullable
-		public Spec surfaceFor(BlockState state) {
+		public @Nullable Spec surfaceFor(BlockState state) {
 			for (Case entry : this.cases) {
 				if (entry.surface() != null && entry.matches(state)) return entry.surface();
 			}
@@ -285,8 +328,9 @@ public final class BlockShapeData {
 
 	private record Reader(String where, boolean outline, List<String> problems) {
 		private List<String> blocks(@Nullable JsonElement element) {
+			if (element == null) return Collections.emptyList();
+
 			final List<String> blocks = new ArrayList<>();
-			if (element == null) return blocks;
 			final JsonArray entries;
 			if (element instanceof JsonArray array) {
 				entries = array;
@@ -294,61 +338,101 @@ public final class BlockShapeData {
 				entries = new JsonArray();
 				entries.add(element);
 			}
+
 			for (int i = 0; i < entries.size(); i++) {
 				final JsonElement entry = entries.get(i);
 				if (!(entry instanceof JsonPrimitive primitive) || !primitive.isString()) {
 					this.problem("blocks[" + i + "]", "must be a block id or a #tag");
 					continue;
 				}
+
 				final String name = primitive.getAsString();
 				if (Identifier.tryParse(name.startsWith("#") ? name.substring(1) : name) == null) {
 					this.problem("blocks[" + i + "]", "\"" + name + "\" is not a valid id");
 					continue;
 				}
+
 				blocks.add(name);
 			}
+
 			return blocks;
 		}
 
 		private List<Case> cases(JsonElement element) {
-			final List<Case> cases = new ArrayList<>();
 			if (!(element instanceof JsonArray array)) {
 				this.problem("cases", "must be a list");
-				return cases;
+				return Collections.emptyList();
 			}
+
+			final List<Case> cases = new ArrayList<>();
 			for (int i = 0; i < array.size(); i++) {
 				final String path = "cases[" + i + "]";
 				if (!(array.get(i) instanceof JsonObject entry)) {
 					this.problem(path, "must be an object");
 					continue;
 				}
+
 				for (String key : entry.keySet()) {
 					if (!(this.outline ? CASE_KEYS : DATA_CASE_KEYS).contains(key)) this.problem(path, "unknown field \"" + key + "\"");
 				}
 				final Optional<StatePropertiesPredicate> read = this.when(entry.get("when"), path);
 				if (read == null) continue;
 				final StatePropertiesPredicate when = read.orElse(null);
-				final Spec shape = this.outline && entry.has("shape") ? this.spec(entry.get("shape"), path + ".shape", true) : null;
-				final Spec selection = !entry.has("selection") ? null : this.outline
-					? this.selection(entry.get("selection"), path + ".selection")
-					: this.spec(entry.get("selection"), path + ".selection", false);
-				final Spec collision = !this.outline && entry.has("collision") ? this.spec(entry.get("collision"), path + ".collision", true) : null;
-				final Spec body = !this.outline && entry.has("body") ? this.spec(entry.get("body"), path + ".body", true) : null;
-				final Spec surface = !this.outline && entry.has("surface") ? this.spec(entry.get("surface"), path + ".surface", true) : null;
-				final Boolean randomOffset = entry.has("random_offset") ? this.flag(entry.get("random_offset"), path + ".random_offset") : null;
-				if (shape == null && selection == null && collision == null && body == null && surface == null && randomOffset == null) {
-					if (!entry.has("shape") && !entry.has("selection") && !entry.has("collision") && !entry.has("body") && !entry.has("surface") && !entry.has("random_offset")) {
-						this.problem(path, "needs " + (this.outline ? "a \"shape\", a \"selection\"" : "a \"selection\", a \"collision\", a \"body\", a \"surface\"") + " or \"random_offset\"");
+				final Spec shape = this.outline && entry.has("shape")
+					? this.spec(entry.get("shape"), path + ".shape", true)
+					: null;
+				final Spec selection = !entry.has("selection")
+					? null
+					: this.outline
+						? this.selection(entry.get("selection"), path + ".selection")
+						: this.spec(entry.get("selection"), path + ".selection", false);
+				final Spec collision = !this.outline && entry.has("collision")
+					? this.spec(entry.get("collision"), path + ".collision", true)
+					: null;
+				final Spec body = !this.outline && entry.has("body")
+					? this.spec(entry.get("body"), path + ".body", true)
+					: null;
+				final Spec surface = !this.outline && entry.has("surface")
+					? this.spec(entry.get("surface"), path + ".surface", true)
+					: null;
+				final Boolean randomOffset = entry.has("random_offset")
+					? this.flag(entry.get("random_offset"), path + ".random_offset")
+					: null;
+
+				if (shape == null
+					&& selection == null
+					&& collision == null
+					&& body == null
+					&& surface == null
+					&& randomOffset == null
+				) {
+					if (!entry.has("shape")
+						&& !entry.has("selection")
+						&& !entry.has("collision")
+						&& !entry.has("body")
+						&& !entry.has("surface")
+						&& !entry.has("random_offset")
+					) {
+						this.problem(
+							path,
+							"needs "
+								+ (
+									this.outline
+										? "a \"shape\", a \"selection\""
+										: "a \"selection\", a \"collision\", a \"body\", a \"surface\""
+								)
+								+ " or \"random_offset\""
+						);
 					}
 					continue;
 				}
 				cases.add(new Case(when, shape, selection, collision, body, surface, randomOffset));
 			}
+
 			return cases;
 		}
 
-		@Nullable
-		private Spec selection(JsonElement element, String path) {
+		private @Nullable Spec selection(JsonElement element, String path) {
 			if (element instanceof JsonPrimitive primitive && primitive.isString()) {
 				final String name = primitive.getAsString().toLowerCase(Locale.ROOT);
 				if (name.equals("same")) return new Named(Kind.SAME);
@@ -357,30 +441,33 @@ public final class BlockShapeData {
 					return null;
 				}
 			}
+
 			return this.spec(element, path, false);
 		}
 
-		@Nullable
-		private Boolean flag(JsonElement element, String path) {
+		private @Nullable Boolean flag(JsonElement element, String path) {
 			if (element instanceof JsonPrimitive primitive && primitive.isBoolean()) return primitive.getAsBoolean();
 			this.problem(path, "must be true or false");
 			return null;
 		}
 
 		private List<Connection> connections(JsonElement element) {
-			final List<Connection> connections = new ArrayList<>();
 			if (!(element instanceof JsonArray array)) {
 				this.problem("connect", "must be a list");
-				return connections;
+				return Collections.emptyList();
 			}
+
+			final List<Connection> connections = new ArrayList<>();
 			for (int i = 0; i < array.size(); i++) {
 				final String path = "connect[" + i + "]";
 				if (!(array.get(i) instanceof JsonObject entry)) {
 					this.problem(path, "must be an object");
 					continue;
 				}
+
 				final Optional<StatePropertiesPredicate> read = this.when(entry.get("when"), path);
 				if (read == null) continue;
+
 				final StatePropertiesPredicate when = read.orElse(null);
 				final JsonElement to = entry.get("to");
 				if (to instanceof JsonPrimitive primitive && primitive.isString()) {
@@ -389,6 +476,7 @@ public final class BlockShapeData {
 						this.problem(path + ".to", "\"" + primitive.getAsString() + "\" is not a direction");
 						continue;
 					}
+
 					connections.add(new Connection(when, direction, null, Turn.NONE));
 				} else if (to instanceof JsonObject object && object.get("property") instanceof JsonPrimitive property && property.isString()) {
 					Turn turn = Turn.NONE;
@@ -400,6 +488,7 @@ public final class BlockShapeData {
 							continue;
 						}
 					}
+
 					connections.add(new Connection(when, null, property.getAsString(), turn));
 				} else {
 					this.problem(path + ".to", "must be a direction or {\"property\": ..., \"turn\": ...}");
@@ -411,49 +500,60 @@ public final class BlockShapeData {
 		/**
 		 * @return empty when there is no {@code when}, or null if it can't be read
 		 */
-		@Nullable
-		private Optional<StatePropertiesPredicate> when(@Nullable JsonElement element, String path) {
+		private @Nullable Optional<StatePropertiesPredicate> when(@Nullable JsonElement element, String path) {
 			if (element == null) return Optional.empty();
+
 			final DataResult<StatePropertiesPredicate> read = StatePropertiesPredicate.CODEC.parse(JsonOps.INSTANCE, element);
 			if (read.error().isPresent()) {
 				this.problem(path + ".when", read.error().get().message() + "; the entry is left out");
 				return null;
 			}
+
 			return read.result();
 		}
 
-		@Nullable
-		private Spec spec(JsonElement element, String path, boolean selectable) {
+		private @Nullable Spec spec(JsonElement element, String path, boolean selectable) {
 			if (element instanceof JsonPrimitive primitive && primitive.isString()) {
 				final String name = primitive.getAsString().toLowerCase(Locale.ROOT);
 				for (Kind kind : Kind.values()) {
 					if (!kind.name().toLowerCase(Locale.ROOT).equals(name)) continue;
+
 					if (kind == Kind.SAME) {
 						this.problem(path, "\"same\" is only for the \"selection\" of outline files");
 						return null;
 					}
+
 					if (kind == Kind.SELECTION && !selectable) {
 						this.problem(path, "a selection can't be made of the selection itself");
 						return null;
 					}
+
 					return new Named(kind);
 				}
-				this.problem(path, "\"" + primitive.getAsString() + "\" is not a shape (outline, collision, interaction, full, empty" + (selectable ? ", selection" : "") + ")");
+				this.problem(
+					path,
+					"\"" + primitive.getAsString() + "\" is not a shape (outline, collision, interaction, full, empty" + (selectable ? ", selection" : "") + ")"
+				);
 				return null;
 			}
+
 			if (element instanceof JsonArray array) return this.boxes(array, null, path);
+
 			if (!(element instanceof JsonObject object)) {
 				this.problem(path, "must be a shape name, a list of boxes or an object");
 				return null;
 			}
+
 			if (object.has("union")) {
 				for (String key : object.keySet()) {
 					if (!key.equals("union")) this.problem(path, "\"" + key + "\" is ignored beside \"union\"");
 				}
+
 				if (!(object.get("union") instanceof JsonArray parts)) {
 					this.problem(path + ".union", "must be a list of shapes");
 					return null;
 				}
+
 				final List<Spec> specs = new ArrayList<>();
 				for (int i = 0; i < parts.size(); i++) {
 					final Spec part = this.spec(parts.get(i), path + ".union[" + i + "]", selectable);
@@ -461,13 +561,13 @@ public final class BlockShapeData {
 				}
 				return specs.isEmpty() ? null : new Union(List.copyOf(specs));
 			}
+
 			if (object.get("boxes") instanceof JsonArray boxes) return this.boxes(boxes, object, path);
 			this.problem(path, "an object shape needs \"boxes\" or \"union\"");
 			return null;
 		}
 
-		@Nullable
-		private Spec boxes(JsonArray array, @Nullable JsonObject object, String path) {
+		private @Nullable Spec boxes(JsonArray array, @Nullable JsonObject object, String path) {
 			final String boxesPath = object == null ? path : path + ".boxes";
 			final List<AABB> boxes = new ArrayList<>();
 			for (int i = 0; i < array.size(); i++) {
@@ -479,10 +579,12 @@ public final class BlockShapeData {
 				}
 				boxes.add(new AABB(box[0] / 16D, box[1] / 16D, box[2] / 16D, box[3] / 16D, box[4] / 16D, box[5] / 16D));
 			}
+
 			if (boxes.isEmpty()) {
 				this.problem(boxesPath, "has no boxes");
 				return null;
 			}
+
 			Angle x = Angle.ZERO;
 			Angle y = Angle.ZERO;
 			Angle z = Angle.ZERO;
@@ -491,24 +593,29 @@ public final class BlockShapeData {
 				x = this.angle(object.get("x"), path + ".x");
 				y = this.angle(object.get("y"), path + ".y");
 				z = this.angle(object.get("z"), path + ".z");
+
 				if (object.has("pivot")) {
 					final double[] read = this.numbers(object.get("pivot"), 3, path + ".pivot");
 					if (read != null) pivot = new double[]{read[0] / 16D, read[1] / 16D, read[2] / 16D};
 				}
+
 				for (String key : object.keySet()) {
 					if (!BOX_KEYS.contains(key)) this.problem(path, "unknown field \"" + key + "\"");
 				}
 			}
+
 			return new Boxes(List.copyOf(boxes), x, y, z, pivot);
 		}
 
 		private Angle angle(@Nullable JsonElement element, String path) {
 			if (element == null) return Angle.ZERO;
+
 			if (element instanceof JsonPrimitive primitive && primitive.isNumber()) {
 				if (Double.isFinite(primitive.getAsDouble())) return new Angle(primitive.getAsDouble(), null, Double.NaN);
 				this.problem(path, "must be a finite number of degrees");
 				return Angle.ZERO;
 			}
+
 			if (element instanceof JsonObject object && object.get("property") instanceof JsonPrimitive property && property.isString()) {
 				final double step = object.get("step") instanceof JsonPrimitive value && value.isNumber() ? value.getAsDouble() : Double.NaN;
 				final double offset = object.get("offset") instanceof JsonPrimitive value && value.isNumber() ? value.getAsDouble() : 0D;
@@ -516,8 +623,10 @@ public final class BlockShapeData {
 					this.problem(path, "\"step\" and \"offset\" must be finite numbers");
 					return Angle.ZERO;
 				}
+
 				return new Angle(offset, property.getAsString(), step);
 			}
+
 			this.problem(path, "must be degrees or {\"property\": ..., \"step\": ..., \"offset\": ...}");
 			return Angle.ZERO;
 		}
@@ -527,12 +636,14 @@ public final class BlockShapeData {
 				this.problem(path, "must be a list of " + count + " numbers");
 				return null;
 			}
+
 			final double[] numbers = new double[count];
 			for (int i = 0; i < count; i++) {
 				if (!(array.get(i) instanceof JsonPrimitive primitive) || !primitive.isNumber()) {
 					this.problem(path, "must be a list of " + count + " numbers");
 					return null;
 				}
+
 				numbers[i] = primitive.getAsDouble();
 				if (!Double.isFinite(numbers[i])) {
 					this.problem(path, "must be a list of " + count + " finite numbers");

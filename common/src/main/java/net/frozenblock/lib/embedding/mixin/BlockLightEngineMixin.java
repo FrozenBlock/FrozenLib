@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LightChunk;
 import net.minecraft.world.level.lighting.BlockLightEngine;
+import net.minecraft.world.level.lighting.LightEngine;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -35,8 +36,12 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class BlockLightEngineMixin {
 
 	@ModifyReturnValue(method = "getEmission", at = @At("RETURN"))
-	private int frozenLib$addLoggedEmission(int original, @Local(argsOnly = true) long blockNode, @Local(argsOnly = true) BlockState state) {
-		if (original >= 15 || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return original;
+	private int frozenLib$addLoggedEmission(
+		int original,
+		@Local(argsOnly = true) long blockNode,
+		@Local(argsOnly = true) BlockState state
+	) {
+		if (original >= LightEngine.MAX_LEVEL || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return original;
 
 		final int x = BlockPos.getX(blockNode);
 		final int y = BlockPos.getY(blockNode);
@@ -53,6 +58,7 @@ public abstract class BlockLightEngineMixin {
 		if (original == 0 && !((LayerLightSectionStorageAccessor) engine.frozenLib$getStorage()).frozenLib$lightOnInSection(SectionPos.blockToSection(blockNode))) {
 			return original;
 		}
+
 		return emission;
 	}
 }

@@ -27,7 +27,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
+import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.frozenblock.lib.embedding.impl.FluidSides;
 import net.frozenblock.lib.embedding.impl.client.CastQuads;
 import net.frozenblock.lib.embedding.impl.client.CellBlockRenderer;
@@ -168,6 +168,7 @@ public abstract class SectionCompilerMixin {
 		@Local(ordinal = 2) BlockPos pos
 	) {
 		if (original) return true;
+
 		final CellPartRenderView view = (CellPartRenderView) region;
 		return view.frozenLib$hasContents() && view.frozenLib$isFilled(pos);
 	}
@@ -229,14 +230,16 @@ public abstract class SectionCompilerMixin {
 		float z,
 		BlockAndTintGetter level,
 		BlockPos pos,
-		BlockState state,
+		BlockState blockState,
 		BlockStateModel model,
 		long seed
 	) {
 		if (!(level instanceof CellPartRenderView view) || !view.frozenLib$hasContents() || !view.frozenLib$contentsNear(pos)) return true;
+
 		final VanillaCellDrawer drawer = ((SectionCompileOutputs) view).frozenLib$cellDrawer();
 		if (drawer == null) return true;
-		drawer.tile(renderer, output, x, y, z, level, pos, state, model, seed, view);
+
+		drawer.tile(renderer, output, x, y, z, level, pos, blockState, model, seed, view);
 		return false;
 	}
 
@@ -255,11 +258,12 @@ public abstract class SectionCompilerMixin {
 		BlockAndTintGetter level,
 		BlockPos pos,
 		FluidRenderer.Output output,
-		BlockState state,
-		FluidState fluid
+		BlockState blockState,
+		FluidState fluidState
 	) {
 		if (!(level instanceof CellPartRenderView view) || !view.frozenLib$hasContents() && !view.frozenLib$hasFluids()) return true;
-		frozenLib$tesselateCellFluid(renderer, level, pos, output, state, fluid, view);
+
+		frozenLib$tesselateCellFluid(renderer, level, pos, output, blockState, fluidState, view);
 		return false;
 	}
 

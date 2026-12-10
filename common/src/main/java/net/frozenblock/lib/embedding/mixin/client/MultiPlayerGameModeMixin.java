@@ -69,23 +69,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @ClientOnly
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
-
-	@Unique
-	private static final int FROZENLIB$PART_BREAK_DELAY = 5;
 	@Shadow
 	@Final
 	private Minecraft minecraft;
 	@Shadow
 	private int destroyDelay;
+
 	@Unique
-	@Nullable
-	private Embed frozenLib$destroyPart;
+	private static final int FROZENLIB$PART_BREAK_DELAY = 5;
 	@Unique
-	@Nullable
-	private BlockPos frozenLib$sentPos;
+	@Nullable private Embed frozenLib$destroyPart;
 	@Unique
-	@Nullable
-	private Embed frozenLib$sentPart;
+	@Nullable private BlockPos frozenLib$sentPos;
+	@Unique
+	@Nullable private Embed frozenLib$sentPart;
 
 	@Unique
 	@Nullable
@@ -129,9 +126,8 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public Embed frozenLib$destroyedPart(Level level, BlockPos pos) {
+	public @Nullable Embed frozenLib$destroyedPart(Level level, BlockPos pos) {
 		if (!this.frozenLib$isTargetingPart(pos)) return null;
 		return EmbeddedBlocksImpl.get(level, pos).contains(this.frozenLib$destroyPart) ? this.frozenLib$destroyPart : null;
 	}
@@ -165,7 +161,10 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 	}
 
 	@ModifyReturnValue(method = "sameDestroyTarget", at = @At("RETURN"))
-	private boolean frozenLib$samePart(boolean original, @Local(argsOnly = true) BlockPos pos) {
+	private boolean frozenLib$setSamePartIfAimedAtSame(
+		boolean original,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return original && Objects.equals(this.frozenLib$aimedPart(pos), this.frozenLib$destroyPart);
 	}
 

@@ -50,13 +50,13 @@ public abstract class StructureTemplateMixin {
 	@Inject(method = "fillFromWorld", at = @At("RETURN"))
 	private void frozenLib$captureCells(
 		Level level,
-		BlockPos origin,
+		BlockPos position,
 		Vec3i size,
 		boolean includeEntities,
 		List<Block> ignoreBlocks,
 		CallbackInfo info
 	) {
-		this.frozenLib$cells = StructureCells.capture(level, origin, size, ignoreBlocks);
+		this.frozenLib$cells = StructureCells.capture(level, position, size, ignoreBlocks);
 	}
 
 	@Inject(method = "save", at = @At("RETURN"))
@@ -66,7 +66,7 @@ public abstract class StructureTemplateMixin {
 	}
 
 	@Inject(method = "loadFrom", at = @At("RETURN"))
-	private void frozenLib$loadCells(HolderGetter<Block> blocks, CompoundTag tag, CallbackInfo info) {
+	private void frozenLib$loadCells(HolderGetter<Block> blockLookup, CompoundTag tag, CallbackInfo info) {
 		this.frozenLib$cells = tag.read(StructureCells.KEY, StructureCells.CODEC)
 			.map(cells -> StructureCells.within(cells, StructureTemplate.class.cast(this).getSize()))
 			.orElse(null);
@@ -79,11 +79,11 @@ public abstract class StructureTemplateMixin {
 		BlockPos referencePos,
 		StructurePlaceSettings settings,
 		RandomSource random,
-		int flags,
+		int updateMode,
 		Operation<Boolean> original
 	) {
 		return CellReplaceContext.replacing(() -> {
-			final boolean placed = original.call(level, position, referencePos, settings, random, flags);
+			final boolean placed = original.call(level, position, referencePos, settings, random, updateMode);
 			final List<StructureCells.Cell> cells = this.frozenLib$cells;
 			if (placed && cells != null) StructureCells.place(level, position, settings, cells);
 			return placed;

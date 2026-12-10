@@ -27,8 +27,7 @@ public interface MovingCellContents {
 
 	void frozenLib$setContents(EmbeddedBlocksImpl.Contents contents);
 
-	@Nullable
-	EmbeddedBlocksImpl.Contents frozenLib$getContents();
+	@Nullable EmbeddedBlocksImpl.Contents frozenLib$getContents();
 
 	void frozenLib$placeContents(Level level, BlockPos pos);
 }

@@ -37,7 +37,7 @@ public abstract class SetBlockCommandMixin {
 			target = "Lnet/minecraft/commands/arguments/blocks/BlockInput;place(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;I)Z"
 		)
 	)
-	private static boolean frozenLib$replaceWholeCell(BlockInput block, ServerLevel level, BlockPos pos, int flags, Operation<Boolean> original) {
-		return CellReplaceContext.replacing(() -> original.call(block, level, pos, flags));
+	private static boolean frozenLib$replaceWholeCell(BlockInput block, ServerLevel level, BlockPos pos, int update, Operation<Boolean> original) {
+		return CellReplaceContext.replacing(() -> original.call(block, level, pos, update));
 	}
 }

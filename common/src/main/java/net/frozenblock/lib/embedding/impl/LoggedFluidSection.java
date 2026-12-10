@@ -27,8 +27,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 public interface LoggedFluidSection {
 
-	@Nullable
-	PalettedContainer<FluidState> frozenLib$getLoggedFluids();
+	@Nullable PalettedContainer<FluidState> frozenLib$getLoggedFluids();
 
 	void frozenLib$setLoggedFluids(@Nullable PalettedContainer<FluidState> fluids);
 
@@ -40,11 +39,9 @@ public interface LoggedFluidSection {
 
 	void frozenLib$setEncased(Short2ObjectMap<EncasedTile> encased);
 
-	@Nullable
-	EncasedTile frozenLib$getEncasedCell(int x, int y, int z);
+	@Nullable EncasedTile frozenLib$getEncasedCell(int x, int y, int z);
 
-	@Nullable
-	default BlockState frozenLib$getEncased(int x, int y, int z) {
+	default @Nullable BlockState frozenLib$getEncased(int x, int y, int z) {
 		final EncasedTile cell = this.frozenLib$getEncasedCell(x, y, z);
 		return cell == null ? null : cell.state();
 	}

@@ -81,8 +81,7 @@ public abstract class CollisionUtilMixin {
 		),
 		require = 0
 	)
-	@Nullable
-	private static AABB frozenLib$keepTurnedBoxes(
+	private static @Nullable AABB frozenLib$keepTurnedBoxes(
 		@Nullable AABB original,
 		@Local(name = "blockCollision") VoxelShape shape
 	) {

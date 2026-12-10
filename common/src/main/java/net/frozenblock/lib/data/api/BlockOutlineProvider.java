@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Writes block outline files to {@code assets/<namespace>/frozenlib/block_outline/}.
  */
-public abstract class BlockOutlineProvider extends FrozenJsonProvider<BlockOutlineProvider.OutlineFile> {
+public abstract class BlockOutlineProvider extends FrozenLibJsonProvidewr<BlockOutlineProvider.OutlineFile> {
 	private static final JsonPrimitive SAME = new JsonPrimitive("same");
 
 	protected BlockOutlineProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {

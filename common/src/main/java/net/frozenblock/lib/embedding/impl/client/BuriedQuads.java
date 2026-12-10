@@ -54,8 +54,7 @@ public final class BuriedQuads {
 	/**
 	 * @return the opaque shapes around a tile that holds embeds, or null when there are none
 	 */
-	@Nullable
-	public static Tile forTile(BlockAndTintGetter level, CellPartRenderView view, BlockPos pos, BlockState primary, List<Embed> parts) {
+	public static @Nullable Tile forTile(BlockAndTintGetter level, CellPartRenderView view, BlockPos pos, BlockState primary, List<Embed> parts) {
 		final Boxes boxes = new Boxes();
 		final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 		int ownFrom = 0;
@@ -71,6 +70,7 @@ public final class BuriedQuads {
 					if (own) ownTo = boxes.count;
 					for (Embed part : own ? parts : view.frozenLib$getParts(at)) {
 						if (!occludes(part.state())) continue;
+
 						final VoxelShape shape = part.state().getOcclusionShape();
 						final VoxelShape placed = part.offset().equals(Vec3.ZERO) ? shape : StepSurfaces.cut(state, part, shape.move(part.offset()));
 						if (placed == shape) {
@@ -82,7 +82,9 @@ public final class BuriedQuads {
 				}
 			}
 		}
+
 		if (boxes.count == 0) return null;
+
 		final float[] values = Arrays.copyOf(boxes.values, boxes.count * 6);
 		if (ownTo == ownFrom || occlusionIsOutline(primary)) return new Tile(values, boxes.count, values, boxes.count);
 
@@ -105,7 +107,15 @@ public final class BuriedQuads {
 			OUTLINED.clear();
 			generation = current;
 		}
-		return OUTLINED.computeIfAbsent(state, key -> !Shapes.joinIsNotEmpty(key.getOcclusionShape(), key.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), BooleanOp.NOT_SAME));
+
+		return OUTLINED.computeIfAbsent(
+			state,
+			key -> !Shapes.joinIsNotEmpty(
+				key.getOcclusionShape(),
+				key.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO),
+				BooleanOp.NOT_SAME
+			)
+		);
 	}
 
 	private static final class Boxes {
@@ -120,7 +130,14 @@ public final class BuriedQuads {
 
 		private void add(VoxelShape shape, int dx, int dy, int dz) {
 			for (AABB box : shape.toAabbs()) {
-				this.add((float) box.minX + dx, (float) box.minY + dy, (float) box.minZ + dz, (float) box.maxX + dx, (float) box.maxY + dy, (float) box.maxZ + dz);
+				this.add(
+					(float) box.minX + dx,
+					(float) box.minY + dy,
+					(float) box.minZ + dz,
+					(float) box.maxX + dx,
+					(float) box.maxY + dy,
+					(float) box.maxZ + dz
+				);
 			}
 		}
 

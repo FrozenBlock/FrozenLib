@@ -27,10 +27,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @ClientOnly
 @Mixin(Minecraft.class)
-public abstract class MinecraftMixin {
+public class MinecraftMixin {
 
 	@Inject(method = "pick(F)V", at = @At("HEAD"))
 	private void frozenLib$aimAtMovingBlocks(float partialTicks, CallbackInfo info) {
-		AnimatedSelections.aimingAt(partialTicks);
+		AnimatedSelections.updatePartialTicks(partialTicks);
 	}
 }

@@ -41,6 +41,7 @@ public final class RailView {
 		depth[0]++;
 		OPEN.incrementAndGet();
 		EmbedViews.opened();
+
 		try {
 			return action.get();
 		} finally {
@@ -74,12 +75,14 @@ public final class RailView {
 
 	public static BlockState seen(Level level, BlockPos pos, BlockState original) {
 		if (OPEN.getPlain() == 0 || original.is(BlockTags.RAILS) || !EmbedRulesImpl.mayHoldContent(original) || DEPTH.get()[0] == 0) return original;
+
 		final Embed rail = rail(level, pos);
 		return rail == null ? original : rail.state();
 	}
 
 	public static double raise(Level level, BlockPos pos) {
 		if (level.getChunkAt(pos).getBlockState(pos).is(BlockTags.RAILS)) return 0D;
+
 		final Embed rail = rail(level, pos);
 		return rail == null ? 0D : rail.offset().y;
 	}
@@ -99,8 +102,7 @@ public final class RailView {
 		return up == null ? 1D : CellLines.climb(CellLines.reader(level), level, pos, pos.getY() + height, state, up);
 	}
 
-	@Nullable
-	private static Embed rail(Level level, BlockPos pos) {
+	private static @Nullable Embed rail(Level level, BlockPos pos) {
 		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
 			if (CellPartRules.isResting(part) && part.state().is(BlockTags.RAILS)) return part;
 		}

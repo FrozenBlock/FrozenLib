@@ -17,6 +17,7 @@
 
 package net.frozenblock.lib.embedding.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -36,9 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 @Mixin(OldMinecartBehavior.class)
 public abstract class OldMinecartBehaviorMixin extends MinecartBehavior {
@@ -85,6 +84,7 @@ public abstract class OldMinecartBehaviorMixin extends MinecartBehavior {
 		RailView.outside(() -> original.call(minecart, type, movement));
 	}
 
+	// TODO: use WrapOperation with @Slice
 	@ModifyArg(
 		method = "moveAlongTrack",
 		at = @At(
@@ -94,7 +94,10 @@ public abstract class OldMinecartBehaviorMixin extends MinecartBehavior {
 		),
 		index = 1
 	)
-	private double frozenLib$raiseOntoRail(double y, @Local BlockPos pos) {
+	private double frozenLib$raiseOntoRail(
+		double y,
+		@Local(name = "pos") BlockPos pos
+	) {
 		return y + RailView.raise(this.level(), pos) - (1D - RailView.rise(this.level(), pos));
 	}
 
@@ -107,7 +110,10 @@ public abstract class OldMinecartBehaviorMixin extends MinecartBehavior {
 		),
 		index = 1
 	)
-	private double frozenLib$leavePartialRampBack(double y, @Local BlockPos pos) {
+	private double frozenLib$leavePartialRampBack(
+		double y,
+		@Local(name = "pos") BlockPos pos
+	) {
 		return y + 1D - RailView.rise(this.level(), pos);
 	}
 
@@ -120,30 +126,39 @@ public abstract class OldMinecartBehaviorMixin extends MinecartBehavior {
 		),
 		index = 1
 	)
-	private double frozenLib$leavePartialRampForward(double y, @Local BlockPos pos) {
+	private double frozenLib$leavePartialRampForward(
+		double y,
+		@Local(name = "pos") BlockPos pos
+	) {
 		return y + 1D - RailView.rise(this.level(), pos);
 	}
 
 	@WrapMethod(method = "getPos")
-	@Nullable
-	private Vec3 frozenLib$findRaisedRailPos(double x, double y, double z, Operation<Vec3> original) {
+	private @Nullable Vec3 frozenLib$findRaisedRailPos(double x, double y, double z, Operation<Vec3> original) {
 		return RailView.call(() -> original.call(x, y, z));
 	}
 
 	@WrapMethod(method = "getPosOffs")
-	@Nullable
-	private Vec3 frozenLib$findRaisedRailOffset(double x, double y, double z, double offset, Operation<Vec3> original) {
+	private @Nullable Vec3 frozenLib$findRaisedRailOffset(double x, double y, double z, double offset, Operation<Vec3> original) {
 		return RailView.call(() -> original.call(x, y, z, offset));
 	}
 
-	@ModifyConstant(method = "moveAlongTrack", constant = @Constant(doubleValue = 0.0078125))
-	private double frozenLib$gentlerPartialSlopes(double slide, @Local BlockPos pos) {
+	@ModifyExpressionValue(
+		method = "moveAlongTrack",
+		at = @At(
+			value = "CONSTANT",
+			args = "doubleValue=0.0078125"
+		)
+	)
+	private double frozenLib$gentlerPartialSlopes(
+		double slide,
+		@Local(name = "pos") BlockPos pos
+	) {
 		return slide * RailView.rise(this.level(), pos);
 	}
 
 	@ModifyReturnValue(method = "getPos", at = @At("RETURN"))
-	@Nullable
-	private Vec3 frozenLib$raisedRailPos(
+	private @Nullable Vec3 frozenLib$raisedRailPos(
 		@Nullable Vec3 original,
 		@Local(argsOnly = true, ordinal = 0) double x,
 		@Local(argsOnly = true, ordinal = 1) double y,

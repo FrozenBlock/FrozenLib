@@ -32,8 +32,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class HopperBlockEntityMixin {
 
 	@ModifyReturnValue(method = "getBlockContainer", at = @At("RETURN"))
-	@Nullable
-	private static Container frozenLib$embedContainer(
+	private static @Nullable Container frozenLib$embedContainer(
 		@Nullable Container container,
 		@Local(argsOnly = true) Level level,
 		@Local(argsOnly = true) BlockPos pos

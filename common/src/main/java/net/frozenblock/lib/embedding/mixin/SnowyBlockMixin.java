@@ -39,11 +39,11 @@ public abstract class SnowyBlockMixin {
 		)
 	)
 	private boolean frozenLib$snowyUnderEmbeddedSnow(
-		BlockState above,
+		BlockState aboveState,
 		Operation<Boolean> original,
 		@Local(argsOnly = true) LevelReader level,
 		@Local(argsOnly = true, ordinal = 1) BlockPos abovePos
 	) {
-		return original.call(above) || LayerSnowfall.hasEmbeddedSnow(level, abovePos);
+		return original.call(aboveState) || LayerSnowfall.hasEmbeddedSnow(level, abovePos);
 	}
 }

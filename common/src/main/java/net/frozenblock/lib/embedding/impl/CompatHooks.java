@@ -66,8 +66,7 @@ public final class CompatHooks {
 	private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 	private static final Map<String, List<Late>> LATE = new ConcurrentHashMap<>();
 	private static final IExtension LATE_CHECK = new LateCheck();
-	@Nullable
-	private static LateHooks lateHooks;
+	@Nullable private static LateHooks lateHooks;
 	private static boolean lookedUp;
 
 	public static void checkTarget(String mod, String targetClassName) {
@@ -103,24 +102,23 @@ public final class CompatHooks {
 		return lateHooks != null && lateHooks.runLast();
 	}
 
-	@Nullable
-	private static AnnotationNode injector(MethodNode method) {
+	private static @Nullable AnnotationNode injector(MethodNode method) {
 		final AnnotationNode visible = injector(method.visibleAnnotations);
 		return visible != null ? visible : injector(method.invisibleAnnotations);
 	}
 
-	@Nullable
-	private static AnnotationNode injector(@Nullable List<AnnotationNode> annotations) {
+	private static @Nullable AnnotationNode injector(@Nullable List<AnnotationNode> annotations) {
 		if (annotations == null) return null;
+
 		for (AnnotationNode annotation : annotations) {
 			final AnnotationNode injector = unwrap(annotation);
 			if (injector != null) return injector;
 		}
+
 		return null;
 	}
 
-	@Nullable
-	private static AnnotationNode unwrap(AnnotationNode annotation) {
+	private static @Nullable AnnotationNode unwrap(AnnotationNode annotation) {
 		if (INJECTORS.contains(annotation.desc)) return annotation;
 		return value(annotation, "original") instanceof AnnotationNode original ? unwrap(original) : null;
 	}
@@ -129,14 +127,17 @@ public final class CompatHooks {
 		final List<Object> ats = list(value(injector, "at"));
 		for (Object selector : list(value(injector, "method"))) {
 			if (!(selector instanceof String text)) continue;
+
 			for (MethodNode method : target.methods) {
 				if (!selects(method.name, method.desc, member(text), '(')) continue;
 				if (ats.isEmpty()) return true;
+
 				for (Object at : ats) {
 					if (at instanceof AnnotationNode node && present(method, node)) return true;
 				}
 			}
 		}
+
 		return false;
 	}
 
@@ -144,14 +145,17 @@ public final class CompatHooks {
 		final Object kind = value(at, "value");
 		final Object target = value(at, "target");
 		if (!(target instanceof String text) || !(kind instanceof String type)) return true;
+
 		final boolean invoke = type.equals("INVOKE") || type.equals("INVOKE_ASSIGN");
 		final boolean field = type.equals("FIELD");
 		if (!invoke && !field) return true;
+
 		final String member = member(text);
 		for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null; instruction = instruction.getNext()) {
 			if (invoke && instruction instanceof MethodInsnNode call && selects(call.name, call.desc, member, '(')) return true;
 			if (field && instruction instanceof FieldInsnNode access && selects(access.name, ':' + access.desc, member, ':')) return true;
 		}
+
 		return false;
 	}
 
@@ -168,8 +172,7 @@ public final class CompatHooks {
 		return at < 0 ? name.equals(member) : name.equals(member.substring(0, at)) && desc.equals(member.substring(at));
 	}
 
-	@Nullable
-	private static Object value(AnnotationNode annotation, String key) {
+	private static @Nullable Object value(AnnotationNode annotation, String key) {
 		if (annotation.values == null) return null;
 		for (int i = 0; i + 1 < annotation.values.size(); i += 2) {
 			if (key.equals(annotation.values.get(i))) return annotation.values.get(i + 1);
@@ -191,6 +194,7 @@ public final class CompatHooks {
 				if (instruction instanceof InvokeDynamicInsnNode dynamic && references(dynamic, target.name, handler)) return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -230,8 +234,7 @@ public final class CompatHooks {
 	}
 
 	private record LateHooks(Extensions extensions, Field all, Field active) {
-		@Nullable
-		private static LateHooks find() {
+		private static @Nullable LateHooks find() {
 			try {
 				final Field all = Extensions.class.getDeclaredField("extensions");
 				all.setAccessible(true);
@@ -250,6 +253,7 @@ public final class CompatHooks {
 			try {
 				final List<IExtension> active = (List<IExtension>) this.active.get(this.extensions);
 				if (!active.isEmpty() && active.getLast() == LATE_CHECK) return true;
+
 				final List<IExtension> all = (List<IExtension>) this.all.get(this.extensions);
 				all.remove(LATE_CHECK);
 				all.add(LATE_CHECK);

@@ -43,7 +43,12 @@ public abstract class PoweredRailBlockMixin {
 
 	@WrapMethod(method = "findPoweredRailSignal")
 	private boolean frozenLib$searchFromRail(
-		Level level, BlockPos pos, BlockState state, boolean forward, int searchDepth, Operation<Boolean> original
+		Level level,
+		BlockPos pos,
+		BlockState state,
+		boolean forward,
+		int searchDepth,
+		Operation<Boolean> original
 	) {
 		final BlockPos outerPos = FROZENLIB$SEARCH_POS.get();
 		final BlockState outerState = FROZENLIB$SEARCH_STATE.get();

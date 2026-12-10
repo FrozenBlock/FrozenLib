@@ -59,8 +59,7 @@ public final class DividedFluids {
 	private static final EmbedThreadLocal<BlockPos> FACING_FROM = EmbedThreadLocal.create();
 	private static final BitSet ALL_CELLS = full();
 
-	@Nullable
-	private static Current current() {
+	private static @Nullable Current current() {
 		return TICKING.getPlain() == 0 ? null : CURRENT.get();
 	}
 
@@ -78,6 +77,7 @@ public final class DividedFluids {
 
 	public static FluidState facing(BlockGetter level, BlockPos queried, FluidState fluid) {
 		if (FACING.getPlain() == 0) return fluid;
+
 		final BlockPos from = FACING_FROM.get();
 		return from == null ? fluid : seenFrom(level, queried, fluid, from);
 	}
@@ -88,10 +88,10 @@ public final class DividedFluids {
 		return cells;
 	}
 
-	@Nullable
-	public static FluidState[] sides(BlockGetter level, BlockPos pos) {
+	public static @Nullable FluidState[] sides(BlockGetter level, BlockPos pos) {
 		final ChunkAccess chunk = EmbeddedBlocksImpl.chunk(level, pos);
 		if (chunk == null) return null;
+
 		return LoggedFluidStorage.of(chunk, pos.getY()).frozenLib$getSides(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 	}
 
@@ -101,6 +101,7 @@ public final class DividedFluids {
 			final Direction toward = direction(from, queried);
 			if (toward != null && toward.getAxis().isHorizontal() && current.sides().contact(current.side(), toward) == 0) return LoggedFluidStorage.empty();
 		}
+
 		return facing(level, queried, fluid, from);
 	}
 
@@ -123,10 +124,12 @@ public final class DividedFluids {
 		final Direction z = dz > 0 ? Direction.SOUTH : Direction.NORTH;
 		for (int side = 0; side < sides.length; side++) {
 			if (!sides[side].is(fluid)) continue;
+
 			if (dx != 0 && geometry.contact(side, x) != 0) alongX = true;
 			if (dz != 0 && geometry.contact(side, z) != 0) alongZ = true;
 			if (dx != 0 && dz != 0 && geometry.covers(side, FluidSides.cornerCell(dx > 0, dz > 0))) corner = true;
 		}
+
 		if (dx != 0 && dz != 0 && corner) return new int[]{dx, dz};
 		if (dx != 0 && dz != 0 && alongX && alongZ) return new int[]{dx, 0};
 		return new int[]{alongX ? dx : 0, alongZ ? dz : 0};
@@ -152,11 +155,13 @@ public final class DividedFluids {
 
 	public static FluidState facing(BlockGetter level, BlockPos pos, FluidState fluid, @Nullable BlockPos from) {
 		if (fluid.isEmpty()) return fluid;
+
 		final Current current = current();
 		if (current != null && current.pos().equals(pos)) {
 			final FluidState[] sides = sides(level, pos);
 			final FluidState own = sides == null || current.side() >= sides.length ? LoggedFluidStorage.empty() : sides[current.side()];
 			if (from == null || from.equals(pos)) return own;
+
 			final Direction toward = direction(pos, from);
 			return toward == null || reaches(current.sides(), current.side(), toward, null, -1) ? own : LoggedFluidStorage.empty();
 		}
@@ -164,17 +169,22 @@ public final class DividedFluids {
 
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return fluid;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(pos));
 		if (geometry == null || geometry.count() != sides.length) return fluid;
+
 		final Direction toward = direction(pos, from);
 		if (toward == null) return fluid;
 
-		final FluidSides.Sides asking = current != null && current.pos().equals(from) ? current.sides() : null;
+		final FluidSides.Sides asking = current != null && current.pos().equals(from)
+			? current.sides()
+			: null;
 		final int askingSide = asking == null ? -1 : current.side();
 		FluidState strongest = LoggedFluidStorage.empty();
 		for (int side = 0; side < sides.length; side++) {
 			if (reaches(geometry, side, toward, asking, askingSide)) strongest = strongest(strongest, sides[side]);
 		}
+
 		return strongest;
 	}
 
@@ -186,6 +196,7 @@ public final class DividedFluids {
 		if (!EmbedRulesImpl.dividesFluids(fromState) && !EmbedRulesImpl.dividesFluids(toState)) return true;
 		final Direction direction = direction(from, to);
 		if (direction == null) return true;
+
 		final Current current = current();
 		final FluidSides.Sides fromSides = current != null && current.pos().equals(from) ? current.sides() : FluidSides.of(fromState);
 		final FluidSides.Sides toSides = current != null && current.pos().equals(to) ? current.sides() : FluidSides.of(toState);
@@ -194,6 +205,7 @@ public final class DividedFluids {
 		final int fromSide = current != null && current.pos().equals(from) ? current.side() : -1;
 		final int toSide = current != null && current.pos().equals(to) ? current.side() : -1;
 		if (direction.getAxis().isVertical()) return cells(fromSides, fromSide).intersects(cells(toSides, toSide));
+
 		return (contact(fromSides, fromSide, direction) & contact(toSides, toSide, direction.getOpposite())) != 0;
 	}
 
@@ -205,6 +217,7 @@ public final class DividedFluids {
 	private static int contact(@Nullable FluidSides.Sides sides, int side, Direction direction) {
 		if (sides == null) return FluidSides.FULL_EDGE;
 		if (side >= 0) return sides.contact(side, direction);
+
 		int contact = 0;
 		for (int i = 0; i < sides.count(); i++) contact |= sides.contact(i, direction);
 		return contact;
@@ -218,12 +231,12 @@ public final class DividedFluids {
 		return cells;
 	}
 
-	@Nullable
-	private static Direction direction(BlockPos from, BlockPos to) {
+	private static @Nullable Direction direction(BlockPos from, BlockPos to) {
 		final int dx = to.getX() - from.getX();
 		final int dy = to.getY() - from.getY();
 		final int dz = to.getZ() - from.getZ();
 		if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) return null;
+
 		if (dx != 0) return dx > 0 ? Direction.EAST : Direction.WEST;
 		if (dy != 0) return dy > 0 ? Direction.UP : Direction.DOWN;
 		return dz > 0 ? Direction.SOUTH : Direction.NORTH;
@@ -234,16 +247,16 @@ public final class DividedFluids {
 	 *
 	 * @return null when no side of this tile is ticking
 	 */
-	@Nullable
-	public static Boolean setTicking(LevelAccessor level, BlockPos pos, FluidState fluid, @Block.UpdateFlags int flags) {
+	public static @Nullable Boolean setTicking(LevelAccessor level, BlockPos pos, FluidState fluid, @Block.UpdateFlags int flags) {
 		final Current current = current();
 		if (current == null || !current.pos().equals(pos)) return null;
+
 		return set(level, pos, current.sides(), side -> side == current.side(), flowing(level, fluid), flags);
 	}
 
 	public static FluidState flowing(LevelReader level, FluidState fluid) {
 		if (!fluid.isSource() || !(fluid.getType() instanceof FlowingFluid flowing)) return fluid;
-		final int amount = Math.max(1, 8 - ((FlowingFluidAccessor) flowing).frozenLib$getDropOff(level));
+		final int amount = Math.max(1, FluidState.AMOUNT_FULL - ((FlowingFluidAccessor) flowing).frozenLib$getDropOff(level));
 		return flowing.getFlowing(amount);
 	}
 
@@ -258,6 +271,7 @@ public final class DividedFluids {
 		final int askingSide = current != null && current.pos().equals(from) ? current.side() : -1;
 		final Direction face = direction.getOpposite();
 		final FluidState[] sides = sides(level, pos);
+
 		return set(
 			level,
 			pos,
@@ -283,15 +297,19 @@ public final class DividedFluids {
 		boolean changed = false;
 		for (int side = 0; side < sides.length; side++) {
 			if (!chosen.test(side) || sides[side] == fluid) continue;
+
 			sides[side] = fluid;
 			changed = true;
 		}
+
 		if (!changed) return false;
+
 		return EmbeddedFluidsImpl.storeSides(level, pos, sides, flags);
 	}
 
 	private static FluidState[] empty(int count) {
 		final FluidState[] sides = new FluidState[count];
+
 		Arrays.fill(sides, LoggedFluidStorage.empty());
 		return sides;
 	}
@@ -299,8 +317,10 @@ public final class DividedFluids {
 	public static FluidState touching(BlockGetter level, BlockPos pos, FluidState fluid, @Nullable AABB box) {
 		if (box == null) return fluid;
 		if (fluid.isEmpty()) return EmbeddedBlocksImpl.fillerFluid(level, pos);
+
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return fluid;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(pos));
 		if (geometry == null || geometry.count() != sides.length) return fluid;
 
@@ -311,33 +331,41 @@ public final class DividedFluids {
 		FluidState strongest = LoggedFluidStorage.empty();
 		for (int side = 0; side < sides.length; side++) {
 			if (sides[side].isEmpty()) continue;
-			search:
-			for (int x = fromX; x <= toX; x++) {
-				for (int z = fromZ; z <= toZ; z++) {
-					if (geometry.covers(side, x + z * FluidSides.GRID)) {
-						strongest = strongest(strongest, sides[side]);
-						break search;
+
+			search: {
+				for (int x = fromX; x <= toX; x++) {
+					for (int z = fromZ; z <= toZ; z++) {
+						if (geometry.covers(side, x + z * FluidSides.GRID)) {
+							strongest = strongest(strongest, sides[side]);
+							break search;
+						}
 					}
 				}
 			}
 		}
+
 		return strongest;
 	}
 
 	public static FluidState at(BlockGetter level, BlockPos pos, FluidState fluid, double x, double z) {
 		if (fluid.isEmpty()) return EmbeddedBlocksImpl.fillerFluid(level, pos);
+
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return fluid;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(pos));
 		if (geometry == null || geometry.count() != sides.length) return fluid;
+
 		return sides[geometry.at(x - pos.getX(), z - pos.getZ())];
 	}
 
 	public static boolean eyeInside(BlockGetter level, BlockPos pos, FluidState fluid, double eyeX, double eyeY, double eyeZ) {
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return true;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(pos));
 		if (geometry == null || geometry.count() != sides.length) return true;
+
 		final FluidState own = sides[geometry.at(eyeX - pos.getX(), eyeZ - pos.getZ())];
 		return own.is(fluid.getType()) && eyeY <= pos.getY() + own.getHeight(level, pos);
 	}
@@ -345,10 +373,10 @@ public final class DividedFluids {
 	/**
 	 * @return the strongest fluid among the sides of a divided tile that a moving entity runs into, or null when the tile is not divided
 	 */
-	@Nullable
-	public static FluidState collided(BlockGetter level, BlockPos pos, Entity entity, Vec3 from, Vec3 to) {
+	public static @Nullable FluidState collided(BlockGetter level, BlockPos pos, Entity entity, Vec3 from, Vec3 to) {
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return null;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(pos));
 		if (geometry == null || geometry.count() != sides.length) return null;
 
@@ -356,13 +384,23 @@ public final class DividedFluids {
 		for (int side = 0; side < sides.length; side++) {
 			final FluidState fluid = sides[side];
 			if (fluid.isEmpty()) continue;
+
 			final double top = pos.getY() + fluid.getHeight(level, pos);
 			final List<AABB> boxes = new ArrayList<>();
 			for (float[] rect : geometry.rects().get(side)) {
-				boxes.add(new AABB(pos.getX() + (double) rect[0], pos.getY(), pos.getZ() + (double) rect[1], pos.getX() + (double) rect[2], top, pos.getZ() + (double) rect[3]));
+				boxes.add(
+					new AABB(
+						pos.getX() + (double) rect[0],
+						pos.getY(),
+						pos.getZ() + (double) rect[1],
+						pos.getX() + (double) rect[2],
+						top,
+						pos.getZ() + (double) rect[3])
+				);
 			}
 			if (entity.collidedWithShapeMovingFrom(from, to, boxes)) strongest = strongest(strongest, fluid);
 		}
+
 		return strongest;
 	}
 
@@ -370,10 +408,10 @@ public final class DividedFluids {
 		return Math.clamp((int) Math.floor(coordinate * FluidSides.GRID), 0, FluidSides.GRID - 1);
 	}
 
-	@Nullable
-	public static VoxelShape clipShape(BlockGetter level, BlockPos pos, ClipContext.Fluid picks) {
+	public static @Nullable VoxelShape clipShape(BlockGetter level, BlockPos pos, ClipContext.Fluid picks) {
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return null;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(pos));
 		if (geometry == null || geometry.count() != sides.length) return null;
 
@@ -381,9 +419,11 @@ public final class DividedFluids {
 		for (int side = 0; side < sides.length; side++) {
 			final FluidState fluid = sides[side];
 			if (fluid.isEmpty() || !picks.canPick(fluid)) continue;
+
 			final double height = fluid.getHeight(level, pos);
 			for (float[] rect : geometry.rects().get(side)) shape = Shapes.or(shape, Shapes.box(rect[0], 0D, rect[1], rect[2], height, rect[3]));
 		}
+
 		return shape;
 	}
 
@@ -398,8 +438,10 @@ public final class DividedFluids {
 	 */
 	public static boolean tick(ServerLevel level, BlockPos pos, BlockState state, Fluid ticked) {
 		if (ticking(pos)) return false;
+
 		final FluidSides.Sides geometry = FluidSides.of(state);
 		if (geometry == null) return false;
+
 		final FluidState[] initial = sides(level, pos);
 		if (initial == null || initial.length != geometry.count()) return false;
 
@@ -407,6 +449,7 @@ public final class DividedFluids {
 		for (int side = 0; side < geometry.count(); side++) {
 			final FluidState[] sides = sides(level, at);
 			if (sides == null || sides.length != geometry.count()) break;
+
 			final FluidState fluid = sides[side];
 			if (fluid.isEmpty() || fluid.getType() != ticked || !(fluid.getType() instanceof FlowingFluid)) continue;
 
@@ -420,6 +463,7 @@ public final class DividedFluids {
 				CURRENT.set(outer);
 			}
 		}
+
 		return true;
 	}
 

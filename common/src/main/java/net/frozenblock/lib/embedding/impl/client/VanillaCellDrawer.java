@@ -41,8 +41,7 @@ public final class VanillaCellDrawer implements CellTesselator.MemberDrawer, Cel
 	private final SectionCompiler.Results results;
 	private final boolean cutoutLeaves;
 	private final BlockStateModelSet models;
-	@Nullable
-	private final Object platform;
+	@Nullable private final Object platform;
 	private ModelBlockRenderer renderer;
 	private BlockQuadOutput output;
 	private float x;
@@ -64,7 +63,8 @@ public final class VanillaCellDrawer implements CellTesselator.MemberDrawer, Cel
 		@Nullable Object platform
 	) {
 		this.quadOutput = quadOutput;
-		this.opaqueOutput = (x, y, z, quad, instance) -> (quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT ? quadOutput : opaqueQuadOutput).put(x, y, z, quad, instance);
+		this.opaqueOutput = (x, y, z, quad, instance) ->
+			(quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT ? quadOutput : opaqueQuadOutput).put(x, y, z, quad, instance);
 		this.results = results;
 		this.cutoutLeaves = cutoutLeaves;
 		this.models = models;

@@ -50,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockCulling {
-	private static final FileToIdConverter FILES = FileToIdConverter.json("frozenlib/culling");
+	private static final FileToIdConverter FILES = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/culling");
 	private static final Codec<Merge> MERGE = Codec.STRING.comapFlatMap(Merge::parse, merge -> merge.name().toLowerCase(Locale.ROOT));
 	private static final Codec<Edges> EDGES = Codec.STRING.comapFlatMap(Edges::parse, edges -> edges.name().toLowerCase(Locale.ROOT));
 	private static final Codec<Rule> RULE = RecordCodecBuilder.<Rule>create(instance -> instance.group(
@@ -76,6 +76,7 @@ public final class BlockCulling {
 		for (int i = 0; i < length; i++) {
 			if ((one.groups()[i] & other.groups()[i]) != 0L) return true;
 		}
+
 		return false;
 	}
 
@@ -106,9 +107,11 @@ public final class BlockCulling {
 				group++;
 			}
 			if (!member) continue;
+
 			if (rule.merge().orElse(null) == Merge.SAME_BLOCK) sameBlock = true;
 			if (rule.edges().orElse(null) == Edges.KEEP) keepsEdges = true;
 		}
+
 		final Info built = new Info(generation, groups, sameBlock, keepsEdges);
 		cached.frozenLib$setCulling(built);
 		return built;
@@ -146,16 +149,13 @@ public final class BlockCulling {
 	public record Info(int generation, long[] groups, boolean sameBlock, boolean keepsEdges) {
 		public boolean merges() {
 			if (this.sameBlock) return true;
-			for (long bits : this.groups) {
-				if (bits != 0L) return true;
-			}
+			for (long bits : this.groups) if (bits != 0L) return true;
 			return false;
 		}
 	}
 
 	public interface Cached {
-		@Nullable
-		Info frozenLib$culling();
+		@Nullable Info frozenLib$culling();
 
 		void frozenLib$setCulling(Info info);
 	}
@@ -173,7 +173,9 @@ public final class BlockCulling {
 						final JsonElement json = JsonParser.parseReader(reader);
 						RULE.parse(JsonOps.INSTANCE, json)
 							.ifSuccess(found::add)
-							.ifError(error -> FrozenLibConstants.LOGGER.error("Could not read block culling {} from {}: {}", id, resource.sourcePackId(), error.message()));
+							.ifError(error -> FrozenLibConstants.LOGGER.error(
+								"Could not read block culling {} from {}: {}", id, resource.sourcePackId(), error.message())
+							);
 					} catch (Exception exception) {
 						FrozenLibConstants.LOGGER.error("Could not read block culling {} from {}", id, resource.sourcePackId(), exception);
 					}

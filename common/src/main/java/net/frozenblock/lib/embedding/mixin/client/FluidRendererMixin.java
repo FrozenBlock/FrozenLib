@@ -19,6 +19,8 @@ package net.frozenblock.lib.embedding.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import net.frozenblock.lib.embedding.impl.FluidSides;
@@ -61,7 +63,7 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 	public abstract void tesselate(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState);
 
 	@Shadow
-	protected abstract float getHeight(BlockAndTintGetter level, Fluid type, BlockPos pos);
+	protected abstract float getHeight(BlockAndTintGetter level, Fluid fluidType, BlockPos pos);
 
 	@Shadow
 	protected abstract float calculateAverageHeight(
@@ -78,10 +80,10 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 		ChunkSectionLayer layer,
 		FluidRenderer.Output output,
 		float fx, float fy, float fz,
-		Vector3fc p0, float u0, float v0,
-		Vector3fc p1, float u1, float v1,
-		Vector3fc p2, float u2, float v2,
-		Vector3fc p3, float u3, float v3,
+		Vector3fc x0, float u0, float v0,
+		Vector3fc x1, float u1, float v1,
+		Vector3fc x2, float u2, float v2,
+		Vector3fc x3, float u3, float v3,
 		int color, int brightness, int lightCoords, Direction faceDir, boolean addBackFace
 	);
 
@@ -123,8 +125,12 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getFluidState()Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$addLoggedFluid(FluidState original, @Local(argsOnly = true) BlockAndTintGetter level) {
+	private FluidState frozenLib$addLoggedFluid(
+		FluidState original,
+		@Local(argsOnly = true) BlockAndTintGetter level
+	) {
 		if (!original.isEmpty() || level instanceof CellPartRenderView view && !view.frozenLib$hasFluids()) return original;
+
 		final BlockPos pos = this.frozenLib$queried;
 		return DividedFluidRendering.facing(level, pos, level.getFluidState(pos));
 	}
@@ -139,26 +145,38 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getFluidState()Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$addLoggedFluidHeight(FluidState original, @Local(argsOnly = true) BlockAndTintGetter level) {
+	private FluidState frozenLib$addLoggedFluidHeight(
+		FluidState original,
+		@Local(argsOnly = true) BlockAndTintGetter level
+	) {
 		if (!original.isEmpty() || level instanceof CellPartRenderView view && !view.frozenLib$hasFluids()) return original;
+
 		final BlockPos pos = this.frozenLib$queried;
 		return DividedFluidRendering.heightFacing(level, pos, level.getFluidState(pos));
 	}
 
-	@ModifyArg(
+	@WrapOperation(
 		method = "tesselate",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/block/FluidRenderer;calculateAverageHeight(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/material/Fluid;FFFLnet/minecraft/core/BlockPos;)F"
-		),
-		index = 5
+		)
 	)
-	private BlockPos frozenLib$rememberCorner(BlockAndTintGetter level, Fluid type, float self, float alongZ, float alongX, BlockPos corner) {
+	private float frozenLib$rememberCorner(
+		FluidRenderer instance,
+		BlockAndTintGetter level,
+		Fluid type,
+		float heightSelf,
+		float height2,
+		float height1,
+		BlockPos cornerPos,
+		Operation<Float> original
+	) {
 		this.frozenLib$cornerType = type;
-		this.frozenLib$cornerSelf = self;
-		this.frozenLib$cornerX = corner.getX();
-		this.frozenLib$cornerZ = corner.getZ();
-		return corner;
+		this.frozenLib$cornerSelf = heightSelf;
+		this.frozenLib$cornerX = cornerPos.getX();
+		this.frozenLib$cornerZ = cornerPos.getZ();
+		return original.call(instance, level, type, heightSelf, height2, height1, cornerPos);
 	}
 
 	@ModifyExpressionValue(
@@ -168,7 +186,11 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 			target = "Lnet/minecraft/client/renderer/block/FluidRenderer;calculateAverageHeight(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/material/Fluid;FFFLnet/minecraft/core/BlockPos;)F"
 		)
 	)
-	private float frozenLib$sharedCorner(float original, @Local(argsOnly = true) BlockAndTintGetter level, @Local(argsOnly = true) BlockPos pos) {
+	private float frozenLib$sharedCorner(
+		float original,
+		@Local(argsOnly = true) BlockAndTintGetter level,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		final int dx = this.frozenLib$cornerX - pos.getX();
 		final int dz = this.frozenLib$cornerZ - pos.getZ();
 		if (!DividedFluidRendering.sharesCorner(pos, dx, dz)) return original;
@@ -199,19 +221,19 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 		ChunkSectionLayer layer,
 		FluidRenderer.Output output,
 		float fx, float fy, float fz,
-		Vector3fc p0, float u0, float v0,
-		Vector3fc p1, float u1, float v1,
-		Vector3fc p2, float u2, float v2,
-		Vector3fc p3, float u3, float v3,
+		Vector3fc x0, float u0, float v0,
+		Vector3fc x1, float u1, float v1,
+		Vector3fc x2, float u2, float v2,
+		Vector3fc x3, float u3, float v3,
 		int color, int brightness, int lightCoords, Direction faceDir, boolean addBackFace,
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		if (DividedFluidRendering.inner(pos)) {
 			final float[] face = {
-				p0.x(), p0.y(), p0.z(), u0, v0,
-				p1.x(), p1.y(), p1.z(), u1, v1,
-				p2.x(), p2.y(), p2.z(), u2, v2,
-				p3.x(), p3.y(), p3.z(), u3, v3
+				x0.x(), x0.y(), x0.z(), u0, v0,
+				x1.x(), x1.y(), x1.z(), u1, v1,
+				x2.x(), x2.y(), x2.z(), u2, v2,
+				x3.x(), x3.y(), x3.z(), u3, v3
 			};
 			for (float[] piece : DividedFluidRendering.innerFaces(pos, face)) {
 				this.addFace(
@@ -228,12 +250,13 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 		if (!DividedFluidRendering.cuts(pos)) return true;
 
 		final List<float[]> pieces = DividedFluidRendering.clip(pos, new float[]{
-			fx + p0.x(), fy + p0.y(), fz + p0.z(), u0, v0,
-			fx + p1.x(), fy + p1.y(), fz + p1.z(), u1, v1,
-			fx + p2.x(), fy + p2.y(), fz + p2.z(), u2, v2,
-			fx + p3.x(), fy + p3.y(), fz + p3.z(), u3, v3
+			fx + x0.x(), fy + x0.y(), fz + x0.z(), u0, v0,
+			fx + x1.x(), fy + x1.y(), fz + x1.z(), u1, v1,
+			fx + x2.x(), fy + x2.y(), fz + x2.z(), u2, v2,
+			fx + x3.x(), fy + x3.y(), fz + x3.z(), u3, v3
 		});
 		if (pieces == null) return true;
+
 		for (float[] piece : pieces) {
 			this.addFace(
 				layer, output, fx, fy, fz,
@@ -244,6 +267,7 @@ public abstract class FluidRendererMixin implements DividedFluidRendering.Render
 				color, brightness, lightCoords, faceDir, addBackFace
 			);
 		}
+
 		return false;
 	}
 

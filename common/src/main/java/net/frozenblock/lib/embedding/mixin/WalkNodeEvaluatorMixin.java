@@ -60,7 +60,7 @@ public abstract class WalkNodeEvaluatorMixin {
 		FluidState original,
 		@Local(argsOnly = true) BlockGetter level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local BlockState state
+		@Local(name = "blockState") BlockState state
 	) {
 		if (!original.isEmpty() || !EmbedRulesImpl.mayHoldContent(state)) return original;
 		final FluidState logged = level.getFluidState(pos);
@@ -78,7 +78,7 @@ public abstract class WalkNodeEvaluatorMixin {
 		boolean original,
 		@Local(argsOnly = true) BlockGetter level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local BlockState state
+		@Local(name = "blockState") BlockState state
 	) {
 		return original && !(EmbedRulesImpl.mayHoldContent(state) && EmbeddedBlocksImpl.fillsCell(level, pos, state));
 	}

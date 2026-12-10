@@ -47,8 +47,7 @@ public final class SelectionReach {
 	 * @param hit the hit in the tile itself
 	 * @return the nearer of that and any neighboring selection reaching into the tile, credited to its own block
 	 */
-	@Nullable
-	public static BlockHitResult clip(BlockGetter level, ClipContext context, BlockPos pos, @Nullable BlockHitResult hit) {
+	public static @Nullable BlockHitResult clip(BlockGetter level, ClipContext context, BlockPos pos, @Nullable BlockHitResult hit) {
 		final BlockShapes.Reach reach = BlockShapes.reach();
 		final int[] offsets = reach.offsets();
 		if (offsets.length == 0 || !((SelectionClip) context).frozenLib$aimsAtSelections()) return hit;
@@ -63,6 +62,7 @@ public final class SelectionReach {
 		final int tileZ = pos.getZ();
 		double enter = 0D;
 		double exit = 1D;
+
 		if (dx != 0D) {
 			final double first = (tileX - from.x) / dx;
 			final double second = (tileX + 1D - from.x) / dx;
@@ -71,6 +71,7 @@ public final class SelectionReach {
 		} else if (from.x < tileX || from.x > tileX + 1D) {
 			return hit;
 		}
+
 		if (dy != 0D) {
 			final double first = (tileY - from.y) / dy;
 			final double second = (tileY + 1D - from.y) / dy;
@@ -79,6 +80,7 @@ public final class SelectionReach {
 		} else if (from.y < tileY || from.y > tileY + 1D) {
 			return hit;
 		}
+
 		if (dz != 0D) {
 			final double first = (tileZ - from.z) / dz;
 			final double second = (tileZ + 1D - from.z) / dz;
@@ -87,7 +89,9 @@ public final class SelectionReach {
 		} else if (from.z < tileZ || from.z > tileZ + 1D) {
 			return hit;
 		}
+
 		if (enter > exit) return hit;
+
 		final double lowX = from.x + dx * (dx >= 0D ? enter : exit) - tileX;
 		final double highX = from.x + dx * (dx >= 0D ? exit : enter) - tileX;
 		final double lowY = from.y + dy * (dy >= 0D ? enter : exit) - tileY;
@@ -106,6 +110,7 @@ public final class SelectionReach {
 		ChunkAccess chunk = null;
 		int chunkX = 0;
 		int chunkZ = 0;
+
 		for (int i = 0; i < offsets.length; i++) {
 			final int region = i * 6;
 			if (!(regions[region] <= highX & regions[region + 3] >= lowX & regions[region + 1] <= highY & regions[region + 4] >= lowY
@@ -116,6 +121,7 @@ public final class SelectionReach {
 			final int bit = offsets[i];
 			final int ownerY = tileY + 1 - bit / 3 % 3;
 			if (ownerY < minY || ownerY > maxY) continue;
+
 			if (owner == null) owner = new BlockPos.MutableBlockPos();
 			owner.set(tileX + 1 - bit / 9, ownerY, tileZ + 1 - bit % 3);
 			final int ownerChunkX = SectionPos.blockToSectionCoord(owner.getX());
@@ -126,11 +132,14 @@ public final class SelectionReach {
 				chunkX = ownerChunkX;
 				chunkZ = ownerChunkZ;
 			}
+
 			final BlockState state = chunk.getBlockState(owner);
 			if ((reach.of(state) & 1 << bit) == 0 || ((ClipGroupContext) context).frozenLib$passesThrough(state)) continue;
+
 			final ShapeGetter getter = BlockShapes.selectionGetter(state);
 			final AABB bounds = getter == null ? null : getter.reachBounds();
 			if (bounds == null) continue;
+
 			final double ownerX = owner.getX() - tileX;
 			final double ownerZ = owner.getZ() - tileZ;
 			final double fromTileY = ownerY - tileY;
@@ -138,6 +147,7 @@ public final class SelectionReach {
 				& bounds.minZ + ownerZ <= highZ & bounds.maxZ + ownerZ >= lowZ)) {
 				continue;
 			}
+
 			final double meets = meets(
 				Math.max(owner.getX() + bounds.minX, tileX), Math.max(ownerY + bounds.minY, tileY), Math.max(owner.getZ() + bounds.minZ, tileZ),
 				Math.min(owner.getX() + bounds.maxX, tileX + 1D), Math.min(ownerY + bounds.maxY, tileY + 1D), Math.min(owner.getZ() + bounds.maxZ, tileZ + 1D),
@@ -148,13 +158,17 @@ public final class SelectionReach {
 			final BlockPos at = owner.immutable();
 			final VoxelShape shape = getter.get(state, level, at, collision, getter.needsOwn() ? state.getShape(level, at, collision) : Shapes.empty());
 			if (shape.isEmpty()) continue;
+
 			final BlockHitResult partHit = level.clipWithInteractionOverride(from, to, at, shape, state);
 			if (partHit == null || beyond(partHit.getLocation(), pos, dx, dy, dz)) continue;
+
 			final double partDistance = partHit.getLocation().distanceToSqr(from);
 			if (partDistance >= distance) continue;
+
 			distance = partDistance;
 			closest = partHit;
 		}
+
 		return closest;
 	}
 
@@ -178,6 +192,7 @@ public final class SelectionReach {
 		double exit
 	) {
 		if (minX >= maxX || minY >= maxY || minZ >= maxZ) return -1D;
+
 		if (dx != 0D) {
 			final double first = (minX - from.x) / dx;
 			final double second = (maxX - from.x) / dx;
@@ -187,6 +202,7 @@ public final class SelectionReach {
 		} else if (from.x < minX || from.x > maxX) {
 			return -1D;
 		}
+
 		if (dy != 0D) {
 			final double first = (minY - from.y) / dy;
 			final double second = (maxY - from.y) / dy;
@@ -196,6 +212,7 @@ public final class SelectionReach {
 		} else if (from.y < minY || from.y > maxY) {
 			return -1D;
 		}
+
 		if (dz != 0D) {
 			final double first = (minZ - from.z) / dz;
 			final double second = (maxZ - from.z) / dz;
@@ -205,6 +222,7 @@ public final class SelectionReach {
 		} else if (from.z < minZ || from.z > maxZ) {
 			return -1D;
 		}
+
 		return enter;
 	}
 

@@ -62,8 +62,7 @@ public final class TurnedSlides {
 	private static final int PLANES = 8;
 	private static final int RECORDS = PLANES + SLIDES;
 	private static final int HEIGHTS = 32;
-	@Nullable
-	private static volatile Watcher watcher;
+	@Nullable private static volatile Watcher watcher;
 
 	public static void watch(@Nullable Watcher watcher) {
 		TurnedSlides.watcher = watcher;
@@ -83,10 +82,12 @@ public final class TurnedSlides {
 		motion.tiltedBelow = false;
 		motion.tilted = false;
 		motion.turnedNear = false;
+
 		if (motion.seenCount > 0) {
 			Arrays.fill(motion.seen, 0, motion.seenCount, null);
 			motion.seenCount = 0;
 		}
+
 		motion.mark = motion.marks + ++motion.moves;
 		motion.sweptMinX = Math.min(box.minX, box.minX + movement.x);
 		motion.sweptMinY = Math.min(box.minY, box.minY + movement.y);
@@ -119,10 +120,12 @@ public final class TurnedSlides {
 	public static boolean fallsAtLeast(Entity entity, double moveX, double moveZ, double height, boolean falls) {
 		final Motion motion = MOTION.get();
 		if (!motion.testedTurned) return falls;
+
 		final AABB moved = entity.getBoundingBox().move(moveX, 0D, moveZ);
 		final AABB around = moved.inflate(height + SKIN, 0D, height + SKIN).expandTowards(0D, -height - SKIN, 0D);
 		motion.prepare(gather(entity, around, motion));
 		if (overlaps(moved, motion)) return falls;
+
 		return descent(moved, height, motion) >= height - SKIN;
 	}
 
@@ -157,16 +160,21 @@ public final class TurnedSlides {
 				fallen += drop;
 				continue;
 			}
+
 			at = at.move(0D, -probe * fraction, 0D);
 			fallen += probe * fraction;
 			if (standable(faces)) return fallen;
 			int count = 0;
-			for (int face = 0, found = (int) faces[0]; face < found && count < PLANES; face++, count++) System.arraycopy(faces, 1 + face * FACE, planes, count * 3, 3);
+			for (int face = 0, found = (int) faces[0]; face < found && count < PLANES; face++, count++) {
+				System.arraycopy(faces, 1 + face * FACE, planes, count * 3, 3);
+			}
+
 			way[0] = 0D;
 			way[1] = -1D;
 			way[2] = 0D;
 			clip(way, planes, count);
 			if (!(way[1] < -1.0E-6D)) return fallen;
+
 			final double length = Math.min(height - fallen, DESCENT) / -way[1];
 			final double wayX = way[0] * length;
 			final double wayY = way[1] * length;
@@ -174,16 +182,17 @@ public final class TurnedSlides {
 			final double slid = first(at, wayX, wayY, wayZ, motion, faces);
 			final double part = Double.isNaN(slid) ? 1D : slid;
 			if (part <= 0D) return fallen;
+
 			at = at.move(wayX * part, wayY * part, wayZ * part);
 			fallen -= wayY * part;
 		}
+
 		return fallen;
 	}
 
 	private static boolean overlaps(AABB box, Motion motion) {
-		for (int i = 0; i < motion.turnedCount; i++) {
-			if (motion.turned[i].intersects(box)) return true;
-		}
+		for (int i = 0; i < motion.turnedCount; i++) if (motion.turned[i].intersects(box)) return true;
+
 		final double[] boxes = motion.boxes;
 		for (int i = 0, end = motion.boxCount * 6; i < end; i += 6) {
 			if (boxes[i] < box.maxX - SKIN && boxes[i + 3] > box.minX + SKIN && boxes[i + 1] < box.maxY - SKIN && boxes[i + 4] > box.minY + SKIN
@@ -191,6 +200,7 @@ public final class TurnedSlides {
 				return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -202,6 +212,7 @@ public final class TurnedSlides {
 		motion.gathering = false;
 		motion.sweeping = false;
 		if (!motion.limited && !motion.turnedNear) return collided;
+
 		final boolean tilted = motion.tilted;
 		final boolean tiltedBelow = motion.tiltedBelow;
 		final boolean near = motion.turnedNear;
@@ -225,6 +236,7 @@ public final class TurnedSlides {
 		final AABB around = around(box, movement, tilted, grounded ? Math.max(step, 0F) : 0F, keepsDown ? step : 0F);
 		final List<VoxelShape> colliders = gather(entity, around, motion);
 		motion.prepare(colliders);
+
 		final Watcher watching = entity.level().isClientSide() ? watcher : null;
 		final double[] faces = motion.faces;
 		final double fall = movement.y < 0D && (blocked || landed || rose) ? Shapes.collide(Direction.Axis.Y, box, colliders, movement.y) : 0D;
@@ -249,8 +261,10 @@ public final class TurnedSlides {
 				met[0] = 0D;
 			}
 		}
+
 		final Vec3 result = keepsDown && !slips ? keepDown(box, moved, motion, step) : moved;
 		if (watching != null && met != null) watching.moved(entity, box, movement, collided, result, met, contacts, slipping);
+
 		return result;
 	}
 
@@ -261,6 +275,7 @@ public final class TurnedSlides {
 				if (!Double.isNaN(turned.along(box, moveX, 0D, moveZ, null))) return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -276,7 +291,12 @@ public final class TurnedSlides {
 		final double below = Math.max(-movement.y, Math.min(down, length)) + PROBE;
 		final double above = Math.max(movement.y, up);
 		return new AABB(
-			box.minX + lowX - SKIN, box.minY - below - SKIN, box.minZ + lowZ - SKIN, box.maxX + highX + SKIN, box.maxY + above + SKIN, box.maxZ + highZ + SKIN
+			box.minX + lowX - SKIN,
+			box.minY - below - SKIN,
+			box.minZ + lowZ - SKIN,
+			box.maxX + highX + SKIN,
+			box.maxY + above + SKIN,
+			box.maxZ + highZ + SKIN
 		);
 	}
 
@@ -304,6 +324,7 @@ public final class TurnedSlides {
 		speed[0] = speedX;
 		speed[1] = speedY;
 		speed[2] = speedZ;
+
 		int slips = 0;
 		int count = 0;
 		for (int i = 0, records = (int) met[0]; i < records; i++) {
@@ -321,19 +342,23 @@ public final class TurnedSlides {
 			}
 		}
 		if (slips > 0) clip(speed, planes, slips);
+
 		final double[] way = motion.way;
 		way[0] = speed[0];
 		way[1] = speed[2];
 		if (count > 0) level(way, sides, count);
+
 		speed[0] = way[0] + (way[0] - speedX) * bounce;
 		speed[1] = speed[1] + (speed[1] - speedY) * bounce;
 		speed[2] = way[1] + (way[1] - speedZ) * bounce;
+
 		return speed;
 	}
 
 	private static void record(double[] met, int kind, double outX, double outY, double outZ) {
 		final int count = (int) met[0];
 		if (count >= (met.length - 1) / MET) return;
+
 		final int at = 1 + count * MET;
 		met[at] = kind;
 		met[at + 1] = outX;
@@ -344,6 +369,7 @@ public final class TurnedSlides {
 
 	private static void level(double[] move, double[] planes, int count) {
 		if (keeps(move[0], move[1], planes, count)) return;
+
 		double bestX = 0D;
 		double bestZ = 0D;
 		double best = 0D;
@@ -352,6 +378,7 @@ public final class TurnedSlides {
 			final double outZ = planes[i * 2 + 1];
 			final double into = move[0] * outX + move[1] * outZ;
 			if (into >= 0D) continue;
+
 			final double x = move[0] - into * outX;
 			final double z = move[1] - into * outZ;
 			final double kept = x * x + z * z;
@@ -361,6 +388,7 @@ public final class TurnedSlides {
 				best = kept;
 			}
 		}
+
 		move[0] = bestX;
 		move[1] = bestZ;
 	}
@@ -370,6 +398,7 @@ public final class TurnedSlides {
 		for (int i = 0; i < count; i++) {
 			if (x * planes[i * 2] + z * planes[i * 2 + 1] < -SETTLED * size) return false;
 		}
+
 		return true;
 	}
 
@@ -377,6 +406,7 @@ public final class TurnedSlides {
 		for (int i = 0; i < count; i++) {
 			if (planes[i * 2] * outX + planes[i * 2 + 1] * outZ > 1D - 1.0E-9D) return true;
 		}
+
 		return false;
 	}
 
@@ -556,7 +586,7 @@ public final class TurnedSlides {
 		}
 		for (int i = 0; i < motion.turnedCount; i++) {
 			final OrientedBox box = motion.turned[i];
-			for (int pass = 0, passes = box.turnedLevel() ? 2 : 1; pass < passes; pass++) {
+			for (int pass = 0, passes = box.isTurnedAndLevel() ? 2 : 1; pass < passes; pass++) {
 				final double rise = box.rise(from, moveX, moveZ, pass == 0);
 				if (!(rise <= step)) continue;
 				float height = (float) rise;
@@ -678,14 +708,19 @@ public final class TurnedSlides {
 	private static double first(AABB box, double moveX, double moveY, double moveZ, Motion motion, double[] faces) {
 		final double[] found = motion.found;
 		final double[] normal = motion.normal;
+
 		int count = 0;
 		for (int i = 0; i < motion.turnedCount; i++) count = found(found, count, motion.turned[i].along(box, moveX, moveY, moveZ, normal), normal, 1D);
+
 		final double[] boxes = motion.boxes;
 		for (int i = 0, end = motion.boxCount * 6; i < end; i += 6) count = found(found, count, along(box, moveX, moveY, moveZ, boxes, i, normal), normal, 0D);
+
 		faces[0] = 0D;
 		if (count == 0) return Double.NaN;
+
 		double nearest = found[0];
 		for (int i = 1; i < count; i++) nearest = Math.min(nearest, found[i * 5]);
+
 		final double length = Math.sqrt(moveX * moveX + moveY * moveY + moveZ * moveZ);
 		int kept = 0;
 		for (int i = 0; i < count && kept < FACES; i++) {
@@ -693,12 +728,14 @@ public final class TurnedSlides {
 			System.arraycopy(found, i * 5 + 1, faces, 1 + kept * FACE, FACE);
 			kept++;
 		}
+
 		faces[0] = kept;
 		return nearest;
 	}
 
 	private static int found(double[] found, int count, double fraction, double[] normal, double turned) {
 		if (Double.isNaN(fraction)) return count;
+
 		int at = count;
 		if (count == FOUND) {
 			at = 0;
@@ -707,11 +744,13 @@ public final class TurnedSlides {
 			}
 			if (!(fraction < found[at * 5])) return count;
 		}
+
 		found[at * 5] = fraction;
 		found[at * 5 + 1] = normal[0];
 		found[at * 5 + 2] = normal[1];
 		found[at * 5 + 3] = normal[2];
 		found[at * 5 + 4] = turned;
+
 		return at == count ? count + 1 : count;
 	}
 
@@ -721,6 +760,7 @@ public final class TurnedSlides {
 		double touch = -Double.MAX_VALUE;
 		int axis = -1;
 		double sign = 0D;
+
 		for (int i = 0; i < 3; i++) {
 			final double move = i == 0 ? moveX : i == 1 ? moveY : moveZ;
 			final double min = i == 0 ? box.minX : i == 1 ? box.minY : box.minZ;
@@ -741,10 +781,13 @@ public final class TurnedSlides {
 			exit = Math.min(exit, (move > 0D ? targetMax - min - SKIN : targetMin - max + SKIN) / move);
 			if (enter >= exit) return Double.NaN;
 		}
+
 		if (axis < 0 || enter < 0D || enter > 1D || exit <= 0D) return Double.NaN;
+
 		normal[0] = axis == 0 ? sign : 0D;
 		normal[1] = axis == 1 ? sign : 0D;
 		normal[2] = axis == 2 ? sign : 0D;
+
 		return Math.max(touch, 0D);
 	}
 
@@ -798,10 +841,8 @@ public final class TurnedSlides {
 		private long moves;
 		OrientedShape[] seen = new OrientedShape[8];
 		int seenCount;
-		@Nullable
-		private VoxelShape lastShape;
-		@Nullable
-		private AABB lastSingle;
+		@Nullable private VoxelShape lastShape;
+		@Nullable private AABB lastSingle;
 		final double[] faces = new double[1 + FACES * FACE];
 		final double[] met = new double[1 + RECORDS * MET];
 		final double[] tried = new double[1 + RECORDS * MET];
@@ -824,8 +865,7 @@ public final class TurnedSlides {
 		void prepare(List<VoxelShape> colliders) {
 			this.boxCount = 0;
 			this.turnedCount = 0;
-			for (int i = 0, size = colliders.size(); i < size; i++) {
-				final VoxelShape collider = colliders.get(i);
+			for (final VoxelShape collider : colliders) {
 				if (collider instanceof OrientedShape oriented) {
 					for (OrientedBox box : oriented.boxes()) {
 						if (this.turnedCount == this.turned.length) this.turned = Arrays.copyOf(this.turned, this.turnedCount * 2);
@@ -846,8 +886,7 @@ public final class TurnedSlides {
 		/**
 		 * @return the shape's only box, or null if it has more than one
 		 */
-		@Nullable
-		AABB single(VoxelShape shape) {
+		@Nullable AABB getShapeIfSingle(VoxelShape shape) {
 			if (shape != this.lastShape) {
 				this.lastSingle = OrientedShape.single(shape) ? shape.bounds() : null;
 				this.lastShape = shape;
@@ -857,6 +896,7 @@ public final class TurnedSlides {
 
 		private void add(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
 			if ((this.boxCount + 1) * 6 > this.boxes.length) this.boxes = Arrays.copyOf(this.boxes, this.boxes.length * 2);
+
 			final int at = this.boxCount++ * 6;
 			this.boxes[at] = minX;
 			this.boxes[at + 1] = minY;

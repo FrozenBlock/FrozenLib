@@ -47,20 +47,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @ClientOnly
 @Mixin(SectionCopy.class)
 public abstract class SectionCopyMixin implements LoggedFluidRenderView, CellPartRenderView, CellLightView, OverlayCasters.Holder, SectionContents.Holder {
-
 	@Shadow
 	@Final
 	private PalettedContainer<BlockState> section;
-	@Unique
-	@Nullable
-	private SectionContents frozenLib$contents;
-	@Unique
-	private volatile long @Nullable [] frozenLib$casters;
 
 	@Unique
-	@Nullable
+	@Nullable private SectionContents frozenLib$contents;
+	@Unique private volatile long @Nullable [] frozenLib$casters;
+
+	@Unique
 	@Override
-	public SectionContents frozenLib$contents() {
+	public @Nullable SectionContents frozenLib$contents() {
 		return this.frozenLib$contents;
 	}
 
@@ -106,17 +103,15 @@ public abstract class SectionCopyMixin implements LoggedFluidRenderView, CellPar
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public BlockState frozenLib$getEncased(BlockPos pos) {
+	public @Nullable BlockState frozenLib$getEncased(BlockPos pos) {
 		final EncasedTile cell = this.frozenLib$getEncasedCell(pos);
 		return cell == null ? null : cell.state();
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public EncasedTile frozenLib$getEncasedCell(BlockPos pos) {
+	public @Nullable EncasedTile frozenLib$getEncasedCell(BlockPos pos) {
 		final SectionContents contents = this.frozenLib$contents;
 		return contents == null ? null : contents.encased(pos.getX(), pos.getY(), pos.getZ());
 	}

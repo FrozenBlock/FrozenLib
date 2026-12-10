@@ -64,9 +64,8 @@ public final class CasingOverlay {
 			rects = new ArrayList<>();
 			this.rects[face.ordinal()] = rects;
 		}
-		for (float[] other : rects) {
-			if (Arrays.equals(other, rect)) return true;
-		}
+		for (float[] other : rects) if (Arrays.equals(other, rect)) return true;
+
 		rects.add(rect);
 		return true;
 	}
@@ -87,7 +86,16 @@ public final class CasingOverlay {
 			quad.packedUV2(),
 			quad.packedUV3(),
 			quad.direction(),
-			new BakedQuad.MaterialInfo(info.sprite(), ChunkSectionLayer.TRANSLUCENT, info.itemRenderType(), info.itemGlintRenderType(), info.itemGlintSpecialRenderType(), info.tintIndex(), info.shadeDirectionOverride(), info.lightEmission())
+			new BakedQuad.MaterialInfo(
+				info.sprite(),
+				ChunkSectionLayer.TRANSLUCENT,
+				info.itemRenderType(),
+				info.itemGlintRenderType(),
+				info.itemGlintSpecialRenderType(),
+				info.tintIndex(),
+				info.shadeDirectionOverride(),
+				info.lightEmission()
+			)
 		);
 	}
 
@@ -95,11 +103,11 @@ public final class CasingOverlay {
 		final int axis = face.getAxis().ordinal();
 		final float plane = plane(face);
 		if (position.get(axis) == plane) return position;
+
 		return new Vector3f(position).setComponent(axis, plane);
 	}
 
-	@Nullable
-	public List<float[]> pieces(Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ, @Nullable CasingClip clip) {
+	public @Nullable List<float[]> pieces(Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ, @Nullable CasingClip clip) {
 		final List<float[]> under = this.rects[face.ordinal()];
 		if (under == null || under.isEmpty() || !CasingClip.onCellFace(face, minX, minY, minZ, maxX, maxY, maxZ)) {
 			return clip == null ? null : clip.visible(face, minX, minY, minZ, maxX, maxY, maxZ);
@@ -113,6 +121,7 @@ public final class CasingOverlay {
 		for (float[] rect : under) {
 			final VoxelShape box = box(axis, rect[0], rect[1], rect[2], rect[3], rect[4], rect[5]);
 			if (!Shapes.joinIsNotEmpty(box, visible, BooleanOp.AND)) continue;
+
 			holes = Shapes.or(holes, box);
 			if (!Shapes.joinIsNotEmpty(box, visible, BooleanOp.ONLY_FIRST)) {
 				overlaid.add(rect);

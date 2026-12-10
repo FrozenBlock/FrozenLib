@@ -55,6 +55,7 @@ public abstract class ServerExplosionMixin {
 				EmbeddedBlocksImpl.explodeContents(level, pos, explosion, onHit);
 			}
 		}
+
 		original.call(state, level, pos, explosion, onHit);
 	}
 }

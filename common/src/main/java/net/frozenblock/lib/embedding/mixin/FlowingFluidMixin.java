@@ -68,8 +68,8 @@ public abstract class FlowingFluidMixin {
 		FluidState own,
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local(ordinal = 1) BlockPos belowPos,
-		@Local(ordinal = 1) BlockState belowState
+		@Local(name = "belowPos") BlockPos belowPos,
+		@Local(name = "belowState") BlockState belowState
 	) {
 		return EmbeddedFluidsImpl.cellFluid(level, belowPos, belowState, own, pos);
 	}
@@ -86,8 +86,8 @@ public abstract class FlowingFluidMixin {
 		FluidState own,
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local(ordinal = 1) BlockPos relativePos,
-		@Local(ordinal = 1) BlockState blockState
+		@Local(name = "relativePos") BlockPos relativePos,
+		@Local(name = "blockState") BlockState blockState
 	) {
 		return EmbeddedFluidsImpl.cellFluid(level, relativePos, blockState, own, pos);
 	}
@@ -104,8 +104,8 @@ public abstract class FlowingFluidMixin {
 		FluidState own,
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local BlockPos.MutableBlockPos mutablePos,
-		@Local(ordinal = 1) BlockState belowState
+		@Local(name = "mutablePos") BlockPos.MutableBlockPos mutablePos,
+		@Local(name = "belowState") BlockState belowState
 	) {
 		return EmbeddedFluidsImpl.cellFluid(level, mutablePos, belowState, own, pos);
 	}
@@ -122,8 +122,8 @@ public abstract class FlowingFluidMixin {
 		FluidState own,
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local(ordinal = 1) BlockPos abovePos,
-		@Local(ordinal = 1) BlockState aboveState
+		@Local(name = "abovePos") BlockPos abovePos,
+		@Local(name = "aboveState") BlockState aboveState
 	) {
 		return EmbeddedFluidsImpl.cellFluid(level, abovePos, aboveState, own, pos);
 	}
@@ -139,8 +139,8 @@ public abstract class FlowingFluidMixin {
 		FluidState own,
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local(ordinal = 1) BlockPos testPos,
-		@Local(ordinal = 1) BlockState testState
+		@Local(name = "testPos") BlockPos testPos,
+		@Local(name = "testState") BlockState testState
 	) {
 		return EmbeddedFluidsImpl.cellFluid(level, testPos, testState, own, pos);
 	}
@@ -156,8 +156,8 @@ public abstract class FlowingFluidMixin {
 		FluidState own,
 		@Local(argsOnly = true) LevelReader level,
 		@Local(argsOnly = true, ordinal = 0) BlockPos pos,
-		@Local(ordinal = 1) BlockPos testPos,
-		@Local(ordinal = 1) BlockState testState
+		@Local(name = "testPos") BlockPos testPos,
+		@Local(name = "testState") BlockState testState
 	) {
 		return EmbeddedFluidsImpl.cellFluid(level, testPos, testState, own, pos);
 	}
@@ -192,9 +192,9 @@ public abstract class FlowingFluidMixin {
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) BlockState state,
-		@Local Direction direction,
-		@Local(ordinal = 1) BlockPos relativePos,
-		@Local(ordinal = 1) BlockState blockState
+		@Local(name = "direction") Direction direction,
+		@Local(name = "relativePos") BlockPos relativePos,
+		@Local(name = "blockState") BlockState blockState
 	) {
 		return this.frozenLib$canNeighborReach(original, direction, level, pos, state, relativePos, blockState);
 	}
@@ -212,8 +212,8 @@ public abstract class FlowingFluidMixin {
 		@Local(argsOnly = true) ServerLevel level,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) BlockState state,
-		@Local(ordinal = 1) BlockPos abovePos,
-		@Local(ordinal = 1) BlockState aboveState
+		@Local(name = "abovePos") BlockPos abovePos,
+		@Local(name = "aboveState") BlockState aboveState
 	) {
 		return this.frozenLib$canNeighborReach(original, Direction.UP, level, pos, state, abovePos, aboveState);
 	}
@@ -233,6 +233,7 @@ public abstract class FlowingFluidMixin {
 		final Fluid fluid = Fluid.class.cast(this);
 		if (!LoggedFluidFlow.involves(neighborState, state, fluid)) return vanilla;
 		if (!passes) return false;
+
 		if (direction.getAxis().isVertical()) {
 			return LoggedFluidFlow.canPassFace(level, direction.getOpposite(), neighborPos, neighborState, pos, state, fluid, vanilla);
 		}
@@ -310,9 +311,9 @@ public abstract class FlowingFluidMixin {
 	private boolean frozenLib$fallIntoHeldWater(
 		boolean original,
 		@Local(argsOnly = true) ServerLevel level,
-		@Local(ordinal = 1) BlockPos belowPos,
-		@Local(ordinal = 1) BlockState belowState,
-		@Local(ordinal = 2) FluidState newBelowFluid
+		@Local(name = "belowPos") BlockPos belowPos,
+		@Local(name = "belowState") BlockState belowState,
+		@Local(name = "newBelowFluid") FluidState newBelowFluid
 	) {
 		return original || LoggedFluidReactions.quenchesHeld(level, belowPos, belowState, newBelowFluid.getType());
 	}
@@ -327,7 +328,9 @@ public abstract class FlowingFluidMixin {
 	) {
 		final boolean loggable = LoggedFluidRules.canLog(state, fluid);
 		final boolean blocksMotion = state.isSolid() && !state.is(Blocks.COBWEB) && !state.is(Blocks.BAMBOO_SAPLING);
-		final boolean holds = state.getBlock() instanceof LiquidBlockContainer || !blocksMotion ? original || loggable : loggable || !level.getFluidState(pos).isEmpty();
+		final boolean holds = state.getBlock() instanceof LiquidBlockContainer || !blocksMotion
+			? original || loggable
+			: loggable || !level.getFluidState(pos).isEmpty();
 		return holds && !EmbeddedBlocksImpl.refusesFluid(level, pos, state, fluid);
 	}
 
@@ -344,6 +347,7 @@ public abstract class FlowingFluidMixin {
 			info.cancel();
 			return;
 		}
+
 		if (DividedFluids.ticking(pos)) return;
 		if (EmbeddedFluidsImpl.hasLoggedFluid(level, pos) && LoggedFluidReactions.react(level, pos, fluidState)) info.cancel();
 	}

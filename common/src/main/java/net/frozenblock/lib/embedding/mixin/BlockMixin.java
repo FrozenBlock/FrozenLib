@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
+import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;

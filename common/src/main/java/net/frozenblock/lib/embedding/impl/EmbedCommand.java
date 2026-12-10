@@ -113,11 +113,13 @@ public final class EmbedCommand {
 		double height = 0D;
 		for (Embed other : parts) {
 			if (other == part || !CellPartRules.isResting(other)) continue;
+
 			if (other.offset().y < part.offset().y && other.offset().y > height) {
 				height = other.offset().y;
 				support = other.state();
 			}
 		}
+
 		return support;
 	}
 }

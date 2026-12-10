@@ -40,8 +40,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 public final class CellBlockRendererImpl {
 
-	@Nullable
-	public static Object prepare(SectionCompiler compiler, Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers, SectionBufferBuilderPack builders) {
+	public static @Nullable Object prepare(SectionCompiler compiler, Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers, SectionBufferBuilderPack builders) {
 		if (Renderer.get() != IndigoRenderer.INSTANCE) return null;
 		final SectionCompilerAccessor section = (SectionCompilerAccessor) compiler;
 		return new TerrainAltModelBlockRendererImpl(

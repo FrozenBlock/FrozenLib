@@ -21,6 +21,7 @@ import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -66,6 +67,7 @@ public final class Drapes {
 		if (!BlockOverlays.active()) return false;
 		if (!(level instanceof CellPartRenderView sources)) return true;
 		if (!sources.frozenLib$mayCast()) return false;
+
 		final long[] reached = sources.frozenLib$reached(pos);
 		if (reached != null) return OverlayCasters.holds(reached, pos.getX(), pos.getY(), pos.getZ());
 
@@ -78,6 +80,7 @@ public final class Drapes {
 				}
 			}
 		}
+
 		return false;
 	}
 
@@ -93,6 +96,7 @@ public final class Drapes {
 				for (int sz = -1; sz <= 1; sz++) {
 					final long[] casters = region.frozenLib$sectionCasters(sectionX + sx, sectionY + sy, sectionZ + sz);
 					if (casters == null || casters.length == 0) continue;
+
 					final int fromX = sx > 0 ? 0 : sx < 0 ? 15 : 0;
 					final int toX = sx > 0 ? 0 : 15;
 					final int fromY = sy > 0 ? 0 : sy < 0 ? 15 : 0;
@@ -104,6 +108,7 @@ public final class Drapes {
 							for (int y = fromY; y <= toY; y++) {
 								final int index = LoggedFluidStorage.pack(x, y, z);
 								if ((casters[index >>> 6] & 1L << index) == 0L) continue;
+
 								any |= mark(reached, reach, x + sx * 16, y + sy * 16, z + sz * 16);
 							}
 						}
@@ -111,6 +116,7 @@ public final class Drapes {
 				}
 			}
 		}
+
 		return any ? reached : OverlayCasters.NONE;
 	}
 
@@ -119,12 +125,15 @@ public final class Drapes {
 		for (int ox = -1; ox <= 1; ox++) {
 			final int tileX = x - ox;
 			if (tileX < 0 || tileX > 15) continue;
+
 			for (int oy = -1; oy <= 1; oy++) {
 				final int tileY = y - oy;
 				if (tileY < 0 || tileY > 15) continue;
+
 				for (int oz = -1; oz <= 1; oz++) {
 					final int tileZ = z - oz;
 					if (tileZ < 0 || tileZ > 15 || (reach & 1 << BlockOverlays.index(ox, oy, oz)) == 0) continue;
+
 					final int index = LoggedFluidStorage.pack(tileX, tileY, tileZ);
 					reached[index >>> 6] |= 1L << index;
 					any = true;
@@ -137,8 +146,7 @@ public final class Drapes {
 	/**
 	 * @param receiver the tile's only drawn block, or null when it draws several
 	 */
-	@Nullable
-	public static Drapes at(BlockAndTintGetter level, @Nullable CellPartRenderView view, BlockPos pos, @Nullable BlockState receiver) {
+	public static @Nullable Drapes at(BlockAndTintGetter level, @Nullable CellPartRenderView view, BlockPos pos, @Nullable BlockState receiver) {
 		if (!BlockOverlays.active()) return null;
 
 		final CellPartRenderView sources = level instanceof CellPartRenderView region ? region : null;
@@ -153,12 +161,14 @@ public final class Drapes {
 			for (int oy = -1; oy <= 1; oy++) {
 				for (int oz = -1; oz <= 1; oz++) {
 					if ((reach & 1 << BlockOverlays.index(ox, oy, oz)) == 0) continue;
+
 					tile.setWithOffset(pos, ox, oy, oz);
 					if (sources != null && !sources.frozenLib$casts(tile)) continue;
+
 					final List<Local> locals = cache == null ? locals(level, parts, tile.immutable()) : cache.of(level, parts, tile);
-					for (int i = 0; i < locals.size(); i++) {
-						final Local local = locals.get(i);
+					for (final Local local : locals) {
 						if (receiver != null && local.overlay().connects(receiver) || !local.reaches(ox, oy, oz)) continue;
+
 						if (found == null) found = new ArrayList<>(4);
 						found.add(local.at(ox, oy, oz));
 					}
@@ -178,14 +188,27 @@ public final class Drapes {
 		final BlockOverlays.Overlay own = BlockOverlays.overlay(primary);
 		if (own != null && !own.casts().isEmpty()) {
 			final Source source = new Source(
-				level, view, tile, primary, null, own, level.getBlockState(tile.below()), primary.getShape(level, tile), null, 0D, 0D, 0D
+				level,
+				view,
+				tile,
+				primary,
+				null,
+				own,
+				level.getBlockState(tile.below()),
+				primary.getShape(level, tile),
+				null,
+				0D,
+				0D,
+				0D
 			);
 			found = source.cast(found);
 		}
+
 		if (view != null) {
 			for (Embed part : view.frozenLib$getParts(tile)) {
 				final BlockOverlays.Overlay overlay = BlockOverlays.overlay(part.state());
 				if (overlay == null || overlay.casts().isEmpty()) continue;
+
 				final VoxelShape shape = StepSurfaces.cutAtOrigin(primary, part, part.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
 				final Source source = new Source(
 					level, view, tile, part.state(), part, overlay, primary, shape, footings(primary, part), part.offset().x, part.offset().y, part.offset().z
@@ -199,11 +222,12 @@ public final class Drapes {
 	/**
 	 * @return the areas a layer on a joined step rests on, as {minX, minZ, maxX, maxZ, base}, or null when it rests at one height
 	 */
-	@Nullable
-	private static List<double[]> footings(BlockState primary, Embed part) {
+	private static @Nullable List<double[]> footings(BlockState primary, Embed part) {
 		if (!part.layer() || part.offset().y <= 0D || !part.isCentered() || !StepSurfaces.stepped(primary)) return null;
+
 		final StepSurfaces.Step step = StepSurfaces.layerAt(primary, part.offset().y);
 		if (step == null || step.tiers().size() == 1) return null;
+
 		final List<double[]> footings = new ArrayList<>(step.footings().size());
 		for (StepSurfaces.Footing footing : step.footings()) footings.add(new double[]{footing.minX(), footing.minZ(), footing.maxX(), footing.maxZ(), footing.height()});
 		return footings;
@@ -216,6 +240,7 @@ public final class Drapes {
 			if (occupant.status() == BlockOverlays.Across.CONNECTED) return BlockOverlays.Across.CONNECTED;
 			found = BlockOverlays.Across.SOLID;
 		}
+
 		return found;
 	}
 
@@ -225,7 +250,8 @@ public final class Drapes {
 		for (double[] rect : footprint) {
 			if (rect[4] >= base - EDGE && at >= rect[along] - EDGE && at <= rect[2 + along] + EDGE) spans.add(new double[]{rect[normal], rect[2 + normal]});
 		}
-		spans.sort((a, b) -> Double.compare(a[0], b[0]));
+		spans.sort(Comparator.comparingDouble(a -> a[0]));
+
 		final double inside = plane + (positive ? -EDGE : EDGE);
 		double from = Double.NaN;
 		double to = Double.NaN;
@@ -256,6 +282,7 @@ public final class Drapes {
 				left.add(edge);
 				continue;
 			}
+
 			if (from > edge[0] + EDGE) left.add(new double[]{edge[0], from});
 			if (to < edge[1] - EDGE) left.add(new double[]{to, edge[1]});
 		}
@@ -273,6 +300,7 @@ public final class Drapes {
 			final boolean lowB = Math.abs(b - bounds[axes[1]]) <= FLAT;
 			final boolean highB = Math.abs(b - bounds[3 + axes[1]]) <= FLAT;
 			if (!(lowA || highA) || !(lowB || highB)) return false;
+
 			corners |= 1 << ((highA ? 1 : 0) | (highB ? 2 : 0));
 		}
 		return corners == 0b1111;
@@ -296,6 +324,7 @@ public final class Drapes {
 				cut.add(piece);
 				continue;
 			}
+
 			if (fromB - rect[axes[1]] > FLAT) cut.add(piece.part(axes, rect[axes[0]], rect[3 + axes[0]], rect[axes[1]], fromB));
 			if (rect[3 + axes[1]] - toB > FLAT) cut.add(piece.part(axes, rect[axes[0]], rect[3 + axes[0]], toB, rect[3 + axes[1]]));
 			if (fromA - rect[axes[0]] > FLAT) cut.add(piece.part(axes, rect[axes[0]], fromA, fromB, toB));
@@ -371,10 +400,12 @@ public final class Drapes {
 				first = face.getAxis() == Direction.Axis.X ? 2 : 0;
 				second = 1;
 			}
+
 			final boolean awayFirst = this.drape.along(first) != 0;
 			final boolean awaySecond = this.drape.along(second) != 0;
 			final float a = coordinate(first, x, y, z);
 			final float b = coordinate(second, x, y, z);
+
 			if (awayFirst && awaySecond) return new float[]{this.drape.away(first, a), this.drape.away(second, b)};
 			if (awayFirst) return new float[]{locked(face, second, x, y, z), this.drape.away(first, a)};
 			if (awaySecond) return new float[]{locked(face, first, x, y, z), this.drape.away(second, b)};
@@ -483,8 +514,7 @@ public final class Drapes {
 		double offsetY,
 		double offsetZ
 	) {
-		@Nullable
-		private List<Local> cast(@Nullable List<Local> found) {
+		private @Nullable List<Local> cast(@Nullable List<Local> found) {
 			if (this.shape.isEmpty()) return found;
 
 			final double lowest = this.shape.min(Direction.Axis.Y) + this.offsetY;
@@ -527,8 +557,7 @@ public final class Drapes {
 			return to >= -EDGE && from <= 1D + EDGE;
 		}
 
-		@Nullable
-		private List<Local> side(@Nullable List<Local> found, List<double[]> footprint, double[] rect, double base, double top, int dx, int dy, int dz, int direction) {
+		private @Nullable List<Local> side(@Nullable List<Local> found, List<double[]> footprint, double[] rect, double base, double top, int dx, int dy, int dz, int direction) {
 			final int normal = dx != 0 ? 0 : 1;
 			final int along = 1 - normal;
 			final boolean positive = (dx != 0 ? dx : dz) > 0;
@@ -537,6 +566,7 @@ public final class Drapes {
 			DoubleArrayList splits = null;
 			for (double[] other : footprint) {
 				if (other == rect || !crosses(other[normal], other[2 + normal], plane, positive)) continue;
+
 				if (other[4] >= rect[4] - EDGE) {
 					open = subtract(open, other[along], other[2 + along]);
 				} else {
@@ -560,10 +590,12 @@ public final class Drapes {
 						if (split > span[0] + EDGE && split < span[1] - EDGE) cuts[count++] = split;
 					}
 				}
+
 				for (Occupant occupant : occupants) {
 					if (occupant.from() > span[0] && occupant.from() < span[1]) cuts[count++] = occupant.from();
 					if (occupant.to() > span[0] && occupant.to() < span[1]) cuts[count++] = occupant.to();
 				}
+
 				Arrays.sort(cuts, 0, count);
 				for (int i = 1; i < count; i++) {
 					final double previous = cuts[i - 1];
@@ -582,11 +614,11 @@ public final class Drapes {
 					}
 				}
 			}
+
 			return found;
 		}
 
-		@Nullable
-		private List<Local> corner(@Nullable List<Local> found, List<double[]> footprint, double[] rect, double base, double top, int dx, int dy, int dz, int direction) {
+		private @Nullable List<Local> corner(@Nullable List<Local> found, List<double[]> footprint, double[] rect, double base, double top, int dx, int dy, int dz, int direction) {
 			final double cornerX = dx > 0 ? rect[2] : rect[0];
 			final double cornerZ = dz > 0 ? rect[3] : rect[1];
 			for (double[] other : footprint) {
@@ -607,8 +639,7 @@ public final class Drapes {
 			return this.add(found, rect, rect, base, top, dx, dy, dz, direction, status, onTile ? BlockOverlays.TILE : BlockOverlays.INNER, width, drop);
 		}
 
-		@Nullable
-		private List<Local> add(
+		private @Nullable List<Local> add(
 			@Nullable List<Local> found,
 			double[] reach,
 			double[] rect,
@@ -626,9 +657,11 @@ public final class Drapes {
 			List<BlockOverlays.Cast> casts = null;
 			for (BlockOverlays.Cast cast : this.overlay.casts()) {
 				if (!cast.toward(direction) || !cast.when().source(this.state, this.restsOn, status, edge, width, drop)) continue;
+
 				if (casts == null) casts = new ArrayList<>(2);
 				casts.add(cast);
 			}
+
 			if (casts == null) return found;
 
 			if (found == null) found = new ArrayList<>(4);
@@ -636,6 +669,7 @@ public final class Drapes {
 				reach, base, top, dx, dy, dz, new double[]{rect[0], base, rect[1], rect[2], top, rect[3]},
 				this.overlay, casts, this.tile.asLong(), this.part, this.state
 			));
+
 			return found;
 		}
 
@@ -661,17 +695,31 @@ public final class Drapes {
 					}
 				}
 			}
+
 			return occupants;
 		}
 
 		private void occupants(BlockPos at, int normal, boolean positive, double plane, double base, List<Occupant> occupants) {
 			final BlockState primary = this.level.getBlockState(at);
 			final boolean self = at.equals(this.tile);
-			if (!(self && this.part == null)) this.occupy(this.shapeOf(primary, at, null), 0D, 0D, 0D, normal, positive, plane, base, this.overlay.connects(primary), occupants);
+			if (!(self && this.part == null)) {
+				this.occupy(
+					this.shapeOf(primary, at, null),
+					0D,
+					0D,
+					0D,
+					normal,
+					positive,
+					plane, base,
+					this.overlay.connects(primary),
+					occupants
+				);
+			}
 			if (this.view == null) return;
 
 			for (Embed part : this.view.frozenLib$getParts(at)) {
 				if (self && part.equals(this.part)) continue;
+
 				this.occupy(
 					this.shapeOf(primary, at, part), part.offset().x, part.offset().y, part.offset().z,
 					normal, positive, plane, base, this.overlay.connects(part.state()), occupants
@@ -686,6 +734,7 @@ public final class Drapes {
 				final VoxelShape collision = primary.getCollisionShape(this.level, at, CollisionContext.empty());
 				return collision.max(Direction.Axis.Y) > 1D + EDGE ? StepSurfaces.surface(primary) : collision;
 			}
+
 			final BlockState state = part.state();
 			final VoxelShape shape = this.overlay.connects(state)
 				? state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
@@ -699,6 +748,7 @@ public final class Drapes {
 		) {
 			for (AABB box : shape.toAabbs()) {
 				if (box.minY + offsetY > base + EDGE || box.maxY + offsetY <= base + EDGE) continue;
+
 				final double near = normal == 0 ? box.minX + offsetX : box.minZ + offsetZ;
 				final double far = normal == 0 ? box.maxX + offsetX : box.maxZ + offsetZ;
 				if (!crosses(near, far, plane, positive)) continue;
@@ -719,11 +769,25 @@ public final class Drapes {
 				final boolean self = at.equals(this.tile);
 				final double localBase = base - lift;
 				if (lift >= 0 && !(self && this.part == null)) {
-					found = stronger(found, contains(this.shapeOf(primary, at, null), 0D, 0D, 0D, x - tileX, localBase, z - tileZ), this.overlay.connects(primary));
+					found = stronger(
+						found,
+						contains(
+							this.shapeOf(primary, at, null),
+							0D,
+							0D,
+							0D,
+							x - tileX,
+							localBase,
+							z - tileZ
+						),
+						this.overlay.connects(primary))
+					;
 				}
 				if (this.view == null) continue;
+
 				for (Embed part : this.view.frozenLib$getParts(at)) {
 					if (self && part.equals(this.part) || lift < 0 && part.offset().y <= 0D) continue;
+
 					final boolean inside = contains(this.shapeOf(primary, at, part), part.offset().x, part.offset().y, part.offset().z, x - tileX, localBase, z - tileZ);
 					found = stronger(found, inside, this.overlay.connects(part.state()));
 				}
@@ -743,6 +807,7 @@ public final class Drapes {
 					return true;
 				}
 			}
+
 			return false;
 		}
 
@@ -781,8 +846,7 @@ public final class Drapes {
 
 	public final class Member {
 		private final BlockState state;
-		@Nullable
-		private final Embed part;
+		@Nullable private final Embed part;
 		private final long tile;
 		private float @Nullable [] x;
 		private float @Nullable [] y;
@@ -805,8 +869,7 @@ public final class Drapes {
 		 * @param from the model part the face comes from, when known
 		 * @return the pieces to draw the face as, or null when no overlay paints it
 		 */
-		@Nullable
-		public List<Piece> pieces(Direction face, float[] bounds, @Nullable BlockStateModelPart from) {
+		public @Nullable List<Piece> pieces(Direction face, float[] bounds, @Nullable BlockStateModelPart from) {
 			final int normal = face.getAxis().ordinal();
 			if (bounds[3 + normal] - bounds[normal] > FLAT) return null;
 
@@ -817,22 +880,27 @@ public final class Drapes {
 			List<Piece> pieces = null;
 			for (Drape drape : Drapes.this.drapes) {
 				if (drape.sourceTile() == this.tile && Objects.equals(drape.sourcePart(), this.part) || drape.overlay().connects(this.state)) continue;
+
 				BlockOverlays.Cast chosen = null;
 				for (BlockOverlays.Cast cast : drape.casts()) {
 					if (!cast.paints(kind) || !drape.reaches(normal, plane, cast.reach())) continue;
+
 					if (cast.when().usesModels() && models == null) models = BlockOverlays.models(from, this.state);
 					if (!cast.when().target(this.state, models == null ? Set.of() : models)) continue;
+
 					chosen = cast;
 					break;
 				}
+
 				if (chosen == null || !chosen.draws()) continue;
+
 				if (pieces == null) pieces = List.of(new Piece(bounds.clone(), List.of()));
 				pieces = cut(pieces, new Hit(drape, chosen), axes);
 			}
 			if (pieces == null) return null;
-			for (Piece piece : pieces) {
-				if (!piece.hits().isEmpty()) return pieces;
-			}
+
+			for (Piece piece : pieces) if (!piece.hits().isEmpty()) return pieces;
+
 			return null;
 		}
 
@@ -840,8 +908,7 @@ public final class Drapes {
 		 * @param painted receives the cast quads, drawn after all of the face's quads
 		 * @return the quad cut into the pieces casts paint, or null when none paints it
 		 */
-		@Nullable
-		public List<BakedQuad> apply(BakedQuad quad, @Nullable BlockStateModelPart from, List<BakedQuad> painted) {
+		public @Nullable List<BakedQuad> apply(BakedQuad quad, @Nullable BlockStateModelPart from, List<BakedQuad> painted) {
 			final Direction face = quad.direction();
 			if (this.bounds == null) {
 				this.x = new float[4];
@@ -849,6 +916,7 @@ public final class Drapes {
 				this.z = new float[4];
 				this.bounds = new float[6];
 			}
+
 			final float[] x = this.x;
 			final float[] y = this.y;
 			final float[] z = this.z;
@@ -878,6 +946,7 @@ public final class Drapes {
 			for (Piece piece : pieces) rects.add(piece.rect());
 			final List<BakedQuad> split = CasingClip.split(quad, rects);
 			if (CellRendering.overlays() && CellRendering.baseOf(quad.materialInfo().sprite()) != null) return split;
+
 			final boolean tracked = CastQuads.tracked();
 			for (int i = 0; i < split.size(); i++) {
 				final BakedQuad piece = split.get(i);
@@ -887,11 +956,13 @@ public final class Drapes {
 					if (tracked) CastQuads.mark(cast, hit.drape().caster());
 					final BakedQuad.MaterialInfo overlay = hit.cast().overlay(piece.materialInfo().layer(), true);
 					if (overlay == null) continue;
+
 					final BakedQuad overlaid = painted(piece, hit, overlay);
 					painted.add(overlaid);
 					if (tracked) CastQuads.mark(overlaid, hit.drape().caster());
 				}
 			}
+
 			return split;
 		}
 	}

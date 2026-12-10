@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * Writes block culling files to {@code assets/<namespace>/frozenlib/culling/}. Each file is one rule: the blocks in it merge
  * as a group or with their own kind, or keep their edges.
  */
-public abstract class BlockCullingProvider extends FrozenJsonProvider<BlockCullingProvider.Rule> {
+public abstract class BlockCullingProvider extends FrozenLibJsonProvidewr<BlockCullingProvider.Rule> {
 
 	protected BlockCullingProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		super(output, PackOutput.Target.RESOURCE_PACK, "frozenlib/culling", registries);

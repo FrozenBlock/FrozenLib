@@ -46,6 +46,7 @@ public abstract class CollisionBoxRendererMixin {
 	)
 	private List<AABB> frozenLib$drawTurnedBoxesAsTheyAre(VoxelShape shape, Operation<List<AABB>> original) {
 		if (!(shape instanceof OrientedShape turned)) return original.call(shape);
+
 		CollisionDebug.drawTurned(turned);
 		return List.of();
 	}

@@ -48,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class AnimatedSelections {
-	private static final Vec3 BOTTOM_CENTER = new Vec3(0.5D, 0D, 0.5D);
+	private static final Vec3 BOTTOM_CENTER = Vec3.atBottomCenterOf(BlockPos.ZERO);
 	private static final Direction[] DIRECTIONS = Direction.values();
 	private static final ShapeGetter[] MOVED = new ShapeGetter[DIRECTIONS.length];
 	private static final ShapeGetter[] LIDS = new ShapeGetter[DIRECTIONS.length];
@@ -58,13 +58,25 @@ public final class AnimatedSelections {
 
 	static {
 		for (Direction direction : DIRECTIONS) {
-			MOVED[direction.ordinal()] = ShapeGetter.animated(ShapeGetter.BLOCK.inflate(Math.abs(direction.getStepX()), Math.abs(direction.getStepY()), Math.abs(direction.getStepZ())));
-			LIDS[direction.ordinal()] = ShapeGetter.animated(ShapeGetter.BLOCK.expandTowards(direction.getStepX() * 0.5D, direction.getStepY() * 0.5D, direction.getStepZ() * 0.5D));
+			MOVED[direction.ordinal()] = ShapeGetter.animated(
+				ShapeGetter.BLOCK.inflate(
+					Math.abs(direction.getStepX()),
+					Math.abs(direction.getStepY()),
+					Math.abs(direction.getStepZ())
+				)
+			);
+			LIDS[direction.ordinal()] = ShapeGetter.animated(
+				ShapeGetter.BLOCK.expandTowards(
+					direction.getStepX() * 0.5D,
+					direction.getStepY() * 0.5D,
+					direction.getStepZ() * 0.5D
+				)
+			);
 		}
 	}
 
-	public static void aimingAt(float partialTick) {
-		AnimatedSelections.partialTick = partialTick;
+	public static void updatePartialTicks(float partialTicks) {
+		AnimatedSelections.partialTick = partialTicks;
 	}
 
 	@Nullable
@@ -91,24 +103,24 @@ public final class AnimatedSelections {
 
 	static VoxelShape shape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		final BlockEntity entity = level.getBlockEntity(pos);
-		final float partial = level instanceof Level world && world.isClientSide() ? partialTick : 1F;
-		if (entity instanceof PistonMovingBlockEntity moving) return moved(moving, level, pos, context, partial);
+		final float patrialTicks = level instanceof Level world && world.isClientSide() ? partialTick : 1F;
+		if (entity instanceof PistonMovingBlockEntity moving) return moving(moving, level, pos, context, patrialTicks);
 		if (entity instanceof ShulkerBoxBlockEntity box && state.getBlock() instanceof ShulkerBoxBlock) {
-			final AABB lid = Shulker.getProgressAabb(1F, state.getValue(ShulkerBoxBlock.FACING), 0.5F * box.getProgress(partial), BOTTOM_CENTER);
+			final AABB lid = Shulker.getProgressAabb(1F, state.getValue(ShulkerBoxBlock.FACING), 0.5F * box.getProgress(patrialTicks), BOTTOM_CENTER);
 			return Shapes.create(lid);
 		}
 		return state.getShape(level, pos, context);
 	}
 
-	private static VoxelShape moved(PistonMovingBlockEntity moving, BlockGetter level, BlockPos pos, CollisionContext context, float partial) {
-		final float progress = moving.getProgress(partial);
+	private static VoxelShape moving(PistonMovingBlockEntity moving, BlockGetter level, BlockPos pos, CollisionContext context, float partialTicks) {
+		final float progress = moving.getProgress(partialTicks);
 		BlockState shown = moving.getMovedState();
 		VoxelShape base = Shapes.empty();
 		if (shown.is(Blocks.PISTON_HEAD)) {
 			shown = shown.setValue(PistonHeadBlock.SHORT, progress <= 0.5F);
 		} else if (moving.isSourcePiston() && !moving.isExtending() && shown.getBlock() instanceof PistonBaseBlock) {
 			final BlockState extended = shown.setValue(PistonBaseBlock.EXTENDED, true);
-			base = BlockShapes.selection(extended, level, pos, context, extended.getShape(level, pos, context));
+			base = BlockShapes.getSelectionShape(extended, level, pos, context, extended.getShape(level, pos, context));
 			shown = Blocks.PISTON_HEAD.defaultBlockState()
 				.setValue(PistonHeadBlock.TYPE, shown.is(Blocks.STICKY_PISTON) ? PistonType.STICKY : PistonType.DEFAULT)
 				.setValue(PistonHeadBlock.FACING, shown.getValue(PistonBaseBlock.FACING))
@@ -116,8 +128,8 @@ public final class AnimatedSelections {
 		}
 		if (shown.isAir()) return base;
 
-		final VoxelShape own = BlockShapes.selection(shown, level, pos, context, shown.getShape(level, pos, context));
-		final VoxelShape moved = own.move(moving.getXOff(partial), moving.getYOff(partial), moving.getZOff(partial));
+		final VoxelShape own = BlockShapes.getSelectionShape(shown, level, pos, context, shown.getShape(level, pos, context));
+		final VoxelShape moved = own.move(moving.getXOff(partialTicks), moving.getYOff(partialTicks), moving.getZOff(partialTicks));
 		return base.isEmpty() ? moved : OrientedShape.or(base, moved);
 	}
 }

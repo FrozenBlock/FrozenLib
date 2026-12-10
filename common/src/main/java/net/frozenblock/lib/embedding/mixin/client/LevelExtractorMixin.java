@@ -62,11 +62,12 @@ public abstract class LevelExtractorMixin {
 		BlockPos pos,
 		CollisionContext context,
 		Operation<VoxelShape> original,
-		@Local BlockHitResult hit
+		@Local(name = "blockHitResult") BlockHitResult blockHitResult
 	) {
 		final List<Embed> parts = EmbeddedBlocksImpl.get(level, pos);
-		final int target = EmbeddedBlocksImpl.target(level, pos, state, parts, hit.getLocation(), context);
+		final int target = EmbeddedBlocksImpl.target(level, pos, state, parts, blockHitResult.getLocation(), context);
 		if (target < 0) return BlockOutlines.aimed(state, level, pos, context, original.call(state, level, pos, context));
+
 		final Embed part = parts.get(target);
 		return StepSurfaces.cut(level, pos, part, BlockShapes.partOutline(part.state(), level, pos, context, part.state().getShape(level, pos, context)).move(part.offset()));
 	}
@@ -87,7 +88,7 @@ public abstract class LevelExtractorMixin {
 		ClientLevel level,
 		BlockPos pos,
 		Operation<BlockState> original,
-		@Local SortedSet<BlockDestructionProgress> progresses
+		@Local(name = "progresses") SortedSet<BlockDestructionProgress> progresses
 	) {
 		final Embed part = CellPartsClient.breakingPart(level, progresses.last().getId(), pos);
 		if (part == null) return original.call(level, pos);

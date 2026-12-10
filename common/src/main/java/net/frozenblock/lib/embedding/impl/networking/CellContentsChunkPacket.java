@@ -43,17 +43,18 @@ public record CellContentsChunkPacket(int chunkX, int chunkZ, List<Section> sect
 		CellContentsChunkPacket::create
 	);
 
-	@Nullable
-	public static CellContentsChunkPacket of(LevelChunk chunk) {
+	public static @Nullable CellContentsChunkPacket of(LevelChunk chunk) {
 		List<Section> sections = null;
 		final LevelChunkSection[] chunkSections = chunk.getSections();
 		for (int index = 0; index < chunkSections.length; index++) {
 			final Short2ObjectMap<List<Embed>> parts = CellPartStorage.of(chunkSections[index]).frozenLib$getParts();
 			final Short2ObjectMap<EncasedTile> encased = LoggedFluidStorage.of(chunkSections[index]).frozenLib$getEncased();
 			if (parts.isEmpty() && encased.isEmpty()) continue;
+
 			if (sections == null) sections = new ArrayList<>();
 			sections.add(new Section(chunk.getSectionYFromSectionIndex(index), parts, encased));
 		}
+
 		if (sections == null) return null;
 
 		final ChunkPos pos = chunk.getPos();

@@ -21,6 +21,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
@@ -40,7 +41,6 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @ClientOnly
@@ -54,7 +54,10 @@ public abstract class ClientLevelMixin {
 			target = "Lnet/minecraft/client/multiplayer/prediction/BlockStatePredictionHandler;isPredicting()Z"
 		)
 	)
-	private boolean frozenLib$setPartWithoutPrediction(boolean predicting, @Local(argsOnly = true) BlockPos pos) {
+	private boolean frozenLib$setPartWithoutPrediction(
+		boolean predicting,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return predicting && CellPartContext.owner(ClientLevel.class.cast(this), pos) == null;
 	}
 
@@ -86,23 +89,24 @@ public abstract class ClientLevelMixin {
 			target = "Lnet/minecraft/client/multiplayer/ClientLevel;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$animateFillerFluid(FluidState fluid, @Local(argsOnly = true) BlockPos.MutableBlockPos pos) {
+	private FluidState frozenLib$animateFillerFluid(
+		FluidState fluid,
+		@Local(argsOnly = true) BlockPos.MutableBlockPos pos
+	) {
 		return fluid.isEmpty() ? EmbeddedBlocksImpl.fillerFluid(ClientLevel.class.cast(this), pos) : fluid;
 	}
 
-	@ModifyVariable(method = "doAddParticle", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-	private double frozenLib$offsetPartParticleX(double x) {
-		return x + CellPartsClient.particleOffset().x;
-	}
-
-	@ModifyVariable(method = "doAddParticle", at = @At("HEAD"), argsOnly = true, ordinal = 1)
-	private double frozenLib$offsetPartParticleY(double y) {
-		return y + CellPartsClient.particleOffset().y;
-	}
-
-	@ModifyVariable(method = "doAddParticle", at = @At("HEAD"), argsOnly = true, ordinal = 2)
-	private double frozenLib$offsetPartParticleZ(double z) {
-		return z + CellPartsClient.particleOffset().z;
+	@Inject(method = "doAddParticle", at = @At("HEAD"))
+	private void frozenLib$offsetPartParticles(
+		CallbackInfo info,
+		@Local(argsOnly = true, ordinal = 0) LocalDoubleRef x,
+		@Local(argsOnly = true, ordinal = 1) LocalDoubleRef y,
+		@Local(argsOnly = true, ordinal = 2) LocalDoubleRef z
+	) {
+		final Vec3 particleOffset = CellPartsClient.particleOffset();
+		x.set(x.get() + particleOffset.x);
+		y.set(y.get() + particleOffset.y);
+		z.set(z.get() + particleOffset.z);
 	}
 
 	@WrapOperation(

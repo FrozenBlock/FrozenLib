@@ -44,17 +44,16 @@ public final class CasingClip {
 	private static final int MAX_CLIPS = 1024;
 	private static final int[][] PLANE_AXES = {{1, 2}, {0, 2}, {0, 1}};
 	private static final Map<List<BlockState>, Optional<CasingClip>> CLIPS = new ConcurrentHashMap<>();
-	@Nullable
-	private static volatile Object models;
+	@Nullable private static volatile Object models;
 	private final VoxelShape[] covers;
 
 	private CasingClip(VoxelShape[] covers) {
 		this.covers = covers;
 	}
 
-	@Nullable
-	public static CasingClip of(List<BlockState> over) {
+	public static @Nullable CasingClip of(List<BlockState> over) {
 		if (over.isEmpty()) return null;
+
 		final Object current = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
 		if (current != models) {
 			CLIPS.clear();
@@ -91,12 +90,12 @@ public final class CasingClip {
 	public static boolean onCellFace(Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
 		final Direction.Axis axis = face.getAxis();
 		if (axis.choose(maxX - minX, maxY - minY, maxZ - minZ) > EDGE) return false;
+
 		final float plane = (float) axis.choose(minX, minY, minZ);
 		return face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? plane >= 1F - EDGE : plane <= EDGE;
 	}
 
-	@Nullable
-	public List<float[]> visible(Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
+	public @Nullable List<float[]> visible(Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
 		final VoxelShape cover = this.covers[face.ordinal()];
 		if (cover.isEmpty() || !onCellFace(face, minX, minY, minZ, maxX, maxY, maxZ)) return null;
 
@@ -172,6 +171,7 @@ public final class CasingClip {
 			}
 			pieces.add(new BakedQuad(positions[0], positions[1], positions[2], positions[3], uvs[0], uvs[1], uvs[2], uvs[3], quad.direction(), quad.materialInfo()));
 		}
+
 		return pieces;
 	}
 
@@ -180,8 +180,7 @@ public final class CasingClip {
 	 *
 	 * @return the clamped quad, or null when nothing is left
 	 */
-	@Nullable
-	public static BakedQuad clamp(BakedQuad quad, float[] footprint) {
+	public static @Nullable BakedQuad clamp(BakedQuad quad, float[] footprint) {
 		final BakedQuad clamped = clampInto(quad, footprint);
 		if (clamped == null || footprint.length < 5 || footprint[4] < EDGE) return clamped;
 
@@ -194,8 +193,7 @@ public final class CasingClip {
 		);
 	}
 
-	@Nullable
-	private static BakedQuad clampInto(BakedQuad quad, float[] footprint) {
+	private static @Nullable BakedQuad clampInto(BakedQuad quad, float[] footprint) {
 		float minX = Float.MAX_VALUE;
 		float maxX = -Float.MAX_VALUE;
 		float minY = Float.MAX_VALUE;
@@ -227,12 +225,14 @@ public final class CasingClip {
 		final float plane = axis == Direction.Axis.X ? minX : minZ;
 		final float clampedPlane = Math.clamp(plane, footprint[normal == 0 ? 0 : 1], footprint[normal == 0 ? 2 : 3]);
 		if (Math.abs(clampedPlane - plane) < EDGE) return cropped;
+
 		final Vector3fc[] positions = new Vector3fc[4];
 		for (int i = 0; i < 4; i++) {
 			final Vector3f moved = new Vector3f(cropped.position(i));
 			moved.setComponent(normal, clampedPlane);
 			positions[i] = moved;
 		}
+
 		return new BakedQuad(
 			positions[0], positions[1], positions[2], positions[3],
 			cropped.packedUV(0), cropped.packedUV(1), cropped.packedUV(2), cropped.packedUV(3),

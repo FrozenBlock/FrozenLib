@@ -71,7 +71,11 @@ public abstract class BucketItemMixin {
 	protected abstract void playEmptySound(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos);
 
 	@ModifyVariable(method = "use", at = @At("STORE"), ordinal = 0)
-	private BlockPos frozenLib$clickBeyondTile(BlockPos pos, @Local(argsOnly = true) Level level, @Local BlockHitResult hit) {
+	private BlockPos frozenLib$clickBeyondTile(
+		BlockPos pos,
+		@Local(argsOnly = true) Level level,
+		@Local(name = "hitResult") BlockHitResult hit
+	) {
 		if (this.content == Fluids.EMPTY) return pos;
 		final BlockPos beyond = EmbeddedBlocksImpl.beyondClicked(level, pos, hit.getDirection(), hit.getLocation());
 		return beyond == null ? pos : beyond;
@@ -97,7 +101,11 @@ public abstract class BucketItemMixin {
 		cancellable = true
 	)
 	private void frozenLib$emptyIntoLoggable(
-		@Nullable LivingEntity user, Level level, BlockPos pos, @Nullable BlockHitResult hitResult, CallbackInfoReturnable<Boolean> info
+		@Nullable LivingEntity user,
+		Level level,
+		BlockPos pos,
+		@Nullable BlockHitResult hitResult,
+		CallbackInfoReturnable<Boolean> info
 	) {
 		if (this.content instanceof FlowingFluid && CellSpace.reachingRefuses(level, pos, this.content.defaultFluidState())) {
 			info.setReturnValue(false);
@@ -141,8 +149,8 @@ public abstract class BucketItemMixin {
 		Player player,
 		InteractionHand hand,
 		CallbackInfoReturnable<InteractionResult> info,
-		@Local(ordinal = 0) ItemStack itemStack,
-		@Local(ordinal = 0) BlockPos pos
+		@Local(name = "itemStack") ItemStack itemStack,
+		@Local(name = "pos") BlockPos pos
 	) {
 		final FluidState logged = EmbeddedFluids.getLogged(level, pos);
 		if (!logged.isSource()) return;

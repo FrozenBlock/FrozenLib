@@ -30,20 +30,23 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(SimpleRegionStorage.class)
 public abstract class SimpleRegionStorageMixin {
-
 	@Shadow
 	@Final
 	private DataFixTypes dataFixType;
 
 	@WrapMethod(method = "upgradeChunkTag(Lnet/minecraft/nbt/CompoundTag;ILnet/minecraft/nbt/CompoundTag;I)Lnet/minecraft/nbt/CompoundTag;")
 	private CompoundTag frozenLib$upgradeEmbeds(
-		CompoundTag tag, int defaultVersion, CompoundTag context, int targetVersion, Operation<CompoundTag> original
+		CompoundTag chunkTag,
+		int defaultVersion,
+		CompoundTag dataFixContextTag,
+		int targetVersion,
+		Operation<CompoundTag> original
 	) {
-		if (this.dataFixType != DataFixTypes.CHUNK) return original.call(tag, defaultVersion, context, targetVersion);
+		if (this.dataFixType != DataFixTypes.CHUNK) return original.call(chunkTag, defaultVersion, dataFixContextTag, targetVersion);
 
-		final int version = NbtUtils.getDataVersion(tag, defaultVersion);
-		final EmbedDataFix.Saved saved = version < targetVersion ? EmbedDataFix.save(tag) : null;
-		final CompoundTag upgraded = original.call(tag, defaultVersion, context, targetVersion);
+		final int version = NbtUtils.getDataVersion(chunkTag, defaultVersion);
+		final EmbedDataFix.Saved saved = version < targetVersion ? EmbedDataFix.save(chunkTag) : null;
+		final CompoundTag upgraded = original.call(chunkTag, defaultVersion, dataFixContextTag, targetVersion);
 		if (saved != null) EmbedDataFix.restore(upgraded, saved, version, targetVersion);
 		return upgraded;
 	}

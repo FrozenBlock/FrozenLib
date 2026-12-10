@@ -60,9 +60,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin implements LoggedFluidResyncs {
-
 	@Shadow
 	public ServerPlayer player;
+
 	@Unique
 	private final LongSet frozenLib$fluidResyncs = new LongOpenHashSet();
 
@@ -91,6 +91,7 @@ public abstract class ServerGamePacketListenerImplMixin implements LoggedFluidRe
 			final BlockPos pos = BlockPos.of(iterator.nextLong());
 			if (level.isLoaded(pos) && !level.isOutsideBuildHeight(pos)) NetworkingHelper.sendToPlayer(this.player, LoggedFluidsUpdatePacket.of(level, pos));
 		}
+
 		resyncs.clear();
 	}
 
@@ -103,14 +104,19 @@ public abstract class ServerGamePacketListenerImplMixin implements LoggedFluidRe
 	)
 	private void frozenLib$noteBucketTarget(ServerboundUseItemPacket packet, CallbackInfo info) {
 		if (!(this.player.getItemInHand(packet.hand()).getItem() instanceof BucketItem bucket)) return;
+
 		final BlockHitResult hit = ItemAccessor.frozenLib$getPlayerPOVHitResult(this.player.level(), this.player, bucket.getFluidContext());
 		if (hit.getType() != HitResult.Type.BLOCK) return;
+
 		this.frozenLib$resyncLoggedFluid(hit.getBlockPos());
 		this.frozenLib$resyncLoggedFluid(hit.getBlockPos().relative(hit.getDirection()));
 	}
 
 	@Inject(method = "handleUseItemOn", at = @At("HEAD"))
-	private void frozenLib$noteUsedItem(ServerboundUseItemOnPacket packet, CallbackInfo info, @Share("frozenLib$predicts") LocalBooleanRef predicts) {
+	private void frozenLib$noteUsedItem(
+		ServerboundUseItemOnPacket packet, CallbackInfo info,
+		@Share("frozenLib$predicts") LocalBooleanRef predicts
+	) {
 		final Item item = this.player.getItemInHand(packet.hand()).getItem();
 		predicts.set(item instanceof BlockItem || item instanceof BucketItem);
 	}
@@ -124,10 +130,12 @@ public abstract class ServerGamePacketListenerImplMixin implements LoggedFluidRe
 		final BlockPos pos = packet.hitResult().getBlockPos();
 		for (BlockPos cell : new BlockPos[]{pos, pos.relative(packet.hitResult().getDirection())}) {
 			if (!level.isLoaded(cell) || level.isOutsideBuildHeight(cell)) continue;
+
 			if (predicts.get() || !EmbeddedBlocksImpl.get(level, cell).isEmpty() || EmbeddedBlocksImpl.encasedCell(level, cell) != null) {
 				NetworkingHelper.sendToPlayer(this.player, CellContentsUpdatePacket.of(level, cell));
 				EmbedBlockEntities.sendTile(this.player, level, cell);
 			}
+
 			if (predicts.get() || EmbeddedFluidsImpl.hasLoggedFluid(level, cell)) this.frozenLib$resyncLoggedFluid(cell);
 		}
 	}
@@ -139,8 +147,11 @@ public abstract class ServerGamePacketListenerImplMixin implements LoggedFluidRe
 			target = "Lnet/minecraft/world/phys/Vec3;subtract(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;"
 		)
 	)
-	private Vec3 frozenLib$reachContents(Vec3 distance, @Local BlockHitResult hit) {
-		return EmbeddedBlocksImpl.onContents(this.player.level(), hit.getBlockPos(), hit.getLocation()) ? Vec3.ZERO : distance;
+	private Vec3 frozenLib$reachContents(
+		Vec3 distance,
+		@Local(name = "blockHit") BlockHitResult blockHit
+	) {
+		return EmbeddedBlocksImpl.onContents(this.player.level(), blockHit.getBlockPos(), blockHit.getLocation()) ? Vec3.ZERO : distance;
 	}
 
 	@WrapOperation(
@@ -156,9 +167,11 @@ public abstract class ServerGamePacketListenerImplMixin implements LoggedFluidRe
 		final Embed part = ((CellPartTarget) this.player.gameMode).frozenLib$getTarget(pos);
 		final BlockState picked = part != null && parts.contains(part) ? part.state() : primary;
 		if (!MixedSlots.hasMarkers(parts) || MixedSlots.hostState(primary, parts) != picked) return picked;
+
 		if (this.player.pick(this.player.blockInteractionRange(), 1F, false) instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)) {
 			return MixedSlots.stateAt(level, pos, primary, hit.getLocation());
 		}
+
 		return picked;
 	}
 }

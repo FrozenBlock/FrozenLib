@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.mixin.client;
+package net.frozenblock.lib.embedding.mixin.client.overlay;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;

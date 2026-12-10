@@ -38,9 +38,9 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 public final class BlockOutlines {
 	public static final int MOST_JOINED = 64;
-	@Nullable
-	private static Joined last;
+	@Nullable private static Joined last;
 
+	// TODO: explain what i do (javadoc or better method name)
 	public static VoxelShape aimed(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
 		final VoxelShape own = BlockShapes.ownOutline(state, level, pos, context, outline);
 		final BlockShapes.Outline rule = BlockShapes.outline(state);
@@ -48,6 +48,7 @@ public final class BlockOutlines {
 
 		final Joined last = BlockOutlines.last;
 		if (last != null && last.holds(state, level, pos, context, own)) return last.shape;
+
 		final Joined joined = join(state, rule, level, pos.immutable(), context, own);
 		BlockOutlines.last = joined;
 		return joined.shape;
@@ -71,28 +72,32 @@ public final class BlockOutlines {
 		joined.add(pos.asLong());
 
 		VoxelShape shape = own;
-		search:
-		for (int member = 0; member < members.size(); member++) {
-			final BlockPos at = members.get(member);
-			for (Direction direction : rules.get(member).connect()) {
-				final BlockPos next = at.relative(direction);
-				if (joined.contains(next.asLong())) continue;
-				final BlockState nextState = level.getBlockState(next);
-				read.add(next);
-				readStates.add(nextState);
-				final BlockShapes.Outline nextRule = BlockShapes.outline(nextState);
-				if (nextRule == null || !connects(nextRule, direction.getOpposite())) continue;
-				if (members.size() >= MOST_JOINED) break search;
+		search: {
+			for (int member = 0; member < members.size(); member++) {
+				final BlockPos at = members.get(member);
+				for (Direction direction : rules.get(member).connect()) {
+					final BlockPos next = at.relative(direction);
+					if (joined.contains(next.asLong())) continue;
 
-				joined.add(next.asLong());
-				final VoxelShape nextShape = BlockShapes.ownOutline(nextState, level, next, context, nextState.getShape(level, next, context));
-				members.add(next);
-				memberStates.add(nextState);
-				rules.add(nextRule);
-				shapes.add(nextShape);
-				shape = OrientedShape.or(shape, nextShape.move(next.getX() - pos.getX(), next.getY() - pos.getY(), next.getZ() - pos.getZ()));
+					final BlockState nextState = level.getBlockState(next);
+					read.add(next);
+					readStates.add(nextState);
+					final BlockShapes.Outline nextRule = BlockShapes.outline(nextState);
+					if (nextRule == null || !connects(nextRule, direction.getOpposite())) continue;
+
+					if (members.size() >= MOST_JOINED) break search;
+
+					joined.add(next.asLong());
+					final VoxelShape nextShape = BlockShapes.ownOutline(nextState, level, next, context, nextState.getShape(level, next, context));
+					members.add(next);
+					memberStates.add(nextState);
+					rules.add(nextRule);
+					shapes.add(nextShape);
+					shape = OrientedShape.or(shape, nextShape.move(next.getX() - pos.getX(), next.getY() - pos.getY(), next.getZ() - pos.getZ()));
+				}
 			}
 		}
+
 		return new Joined(
 			pos.asLong(),
 			generation,
@@ -106,43 +111,34 @@ public final class BlockOutlines {
 	}
 
 	private static boolean connects(BlockShapes.Outline rule, Direction direction) {
-		for (Direction connected : rule.connect()) {
-			if (connected == direction) return true;
-		}
+		for (Direction connected : rule.connect()) if (connected == direction) return true;
 		return false;
 	}
 
-	private static final class Joined {
-		private final long pos;
-		private final int generation;
-		private final BlockPos[] read;
-		private final BlockState[] readStates;
-		private final BlockPos[] members;
-		private final BlockState[] memberStates;
-		private final VoxelShape[] shapes;
-		private final VoxelShape shape;
-
-		private Joined(long pos, int generation, BlockPos[] read, BlockState[] readStates, BlockPos[] members, BlockState[] memberStates, VoxelShape[] shapes, VoxelShape shape) {
-			this.pos = pos;
-			this.generation = generation;
-			this.read = read;
-			this.readStates = readStates;
-			this.members = members;
-			this.memberStates = memberStates;
-			this.shapes = shapes;
-			this.shape = shape;
-		}
+	private record Joined(
+		long pos,
+		int generation,
+		BlockPos[] read,
+		BlockState[] readStates,
+		BlockPos[] members,
+		BlockState[] memberStates,
+		VoxelShape[] shapes,
+		VoxelShape shape
+	) {
 
 		private boolean holds(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape own) {
 			if (this.pos != pos.asLong() || this.generation != BlockShapes.generation() || this.readStates[0] != state || this.shapes[0] != own) return false;
+
 			for (int i = 1; i < this.read.length; i++) {
 				if (level.getBlockState(this.read[i]) != this.readStates[i]) return false;
 			}
+
 			for (int i = 1; i < this.members.length; i++) {
 				final BlockPos member = this.members[i];
 				final BlockState memberState = this.memberStates[i];
 				if (BlockShapes.ownOutline(memberState, level, member, context, memberState.getShape(level, member, context)) != this.shapes[i]) return false;
 			}
+
 			return true;
 		}
 	}

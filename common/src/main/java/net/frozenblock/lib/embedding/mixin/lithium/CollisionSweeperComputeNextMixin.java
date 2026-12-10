@@ -64,6 +64,7 @@ public abstract class CollisionSweeperComputeNextMixin {
 		@Local(name = "z") int z
 	) {
 		if (original || edgesHit != 1 || !EmbedRulesImpl.mayHoldContent(state)) return original;
+
 		final LevelChunkSection section = ((CollisionSweeperAccessor) this).frozenLib$getCachedChunkSection();
 		return section != null && EmbeddedBlocksImpl.hasLargeMember(section, x & 15, y & 15, z & 15);
 	}
@@ -81,8 +82,11 @@ public abstract class CollisionSweeperComputeNextMixin {
 		@Local(name = "state") BlockState state
 	) {
 		if (!EmbedRulesImpl.mayHoldContent(state)) return shape;
+
 		final CollisionSweeperAccessor sweeper = (CollisionSweeperAccessor) this;
 		final LevelChunkSection section = sweeper.frozenLib$getCachedChunkSection();
-		return section == null ? shape : EmbeddedBlocksImpl.withMembers(section, sweeper.frozenLib$getWorld(), sweeper.frozenLib$getPos(), shape, sweeper.frozenLib$getContext());
+		return section == null
+			? shape
+			: EmbeddedBlocksImpl.withMembers(section, sweeper.frozenLib$getWorld(), sweeper.frozenLib$getPos(), shape, sweeper.frozenLib$getContext());
 	}
 }

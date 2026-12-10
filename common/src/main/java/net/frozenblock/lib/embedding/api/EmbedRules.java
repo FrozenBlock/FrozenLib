@@ -38,7 +38,7 @@ public final class EmbedRules {
 	 * @return whether the families allow {@code embed} to join {@code host} as {@code role}, without checking that it fits
 	 */
 	public static boolean allows(BlockState embed, BlockState host, EmbedRole role) {
-		return !embed.is(EmbedTags.NO_EMBEDDING) && !host.is(EmbedTags.NO_EMBEDDING) && EmbedRulesImpl.allows(embed, host, role);
+		return !embed.is(FrozenLibEmbedBlockTags.NO_EMBEDDING) && !host.is(FrozenLibEmbedBlockTags.NO_EMBEDDING) && EmbedRulesImpl.allows(embed, host, role);
 	}
 
 	/**

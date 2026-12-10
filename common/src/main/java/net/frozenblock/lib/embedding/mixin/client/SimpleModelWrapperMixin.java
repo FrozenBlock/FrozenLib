@@ -38,8 +38,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class SimpleModelWrapperMixin implements BlockOverlays.ModelSourced {
 
 	@Unique
-	@Nullable
-	private volatile Set<Identifier> frozenLib$models;
+	@Nullable private volatile Set<Identifier> frozenLib$models;
 
 	@ModifyReturnValue(method = "bake", at = @At("RETURN"))
 	private static BlockStateModelPart frozenLib$rememberModels(BlockStateModelPart part, ModelBaker baker, Identifier id, ModelState state) {
@@ -56,9 +55,8 @@ public abstract class SimpleModelWrapperMixin implements BlockOverlays.ModelSour
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public Set<Identifier> frozenLib$models() {
+	public @Nullable Set<Identifier> frozenLib$models() {
 		return this.frozenLib$models;
 	}
 

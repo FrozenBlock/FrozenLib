@@ -32,9 +32,8 @@ public abstract class BlockEntityMixin implements DisplayedPart {
 	private Embed frozenLib$displayedPart;
 
 	@Unique
-	@Nullable
 	@Override
-	public Embed frozenLib$getDisplayedPart() {
+	public @Nullable Embed frozenLib$getDisplayedPart() {
 		return this.frozenLib$displayedPart;
 	}
 

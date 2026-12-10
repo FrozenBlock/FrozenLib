@@ -23,10 +23,10 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
 import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
+import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.frozenblock.lib.embedding.impl.client.CastQuads;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
-import net.frozenblock.lib.embedding.impl.client.SodiumMemberLight;
+import net.frozenblock.lib.embedding.impl.client.sodium.SodiumMemberLight;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -34,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -63,7 +64,8 @@ public abstract class AbstractBlockRenderContextMixin implements SodiumMemberLig
 		method = "shadeQuad",
 		at = @At(
 			value = "FIELD",
-			target = "Lnet/caffeinemc/mods/sodium/client/render/model/AbstractBlockRenderContext;pos:Lnet/minecraft/core/BlockPos;"
+			target = "Lnet/caffeinemc/mods/sodium/client/render/model/AbstractBlockRenderContext;pos:Lnet/minecraft/core/BlockPos;",
+			opcode = Opcodes.GETFIELD
 		)
 	)
 	private BlockPos frozenLib$lightMemberWhereItSits(BlockPos original) {
@@ -78,14 +80,21 @@ public abstract class AbstractBlockRenderContextMixin implements SodiumMemberLig
 			target = "Lnet/caffeinemc/mods/sodium/client/render/model/MutableQuadViewImpl;fromBakedQuad(Lnet/minecraft/client/resources/model/geometry/BakedQuad;)Lnet/caffeinemc/mods/sodium/client/render/model/MutableQuadViewImpl;"
 		)
 	)
-	private MutableQuadViewImpl frozenLib$markCastSprite(MutableQuadViewImpl quad, @Local BakedQuad baked) {
+	private MutableQuadViewImpl frozenLib$markCastSprite(
+		MutableQuadViewImpl quad,
+		@Local(name = "q") BakedQuad baked
+	) {
 		final TextureAtlasSprite sprite = baked.materialInfo().sprite();
 		if (CastQuads.isCast(sprite)) quad.cachedSprite(sprite);
 		return quad;
 	}
 
 	@ModifyReturnValue(method = "shouldDrawSide", at = @At("RETURN"))
-	private boolean frozenLib$cullAgainstCellContents(boolean original, @Local(argsOnly = true) Direction facing, @Local BlockState neighbor) {
+	private boolean frozenLib$cullAgainstCellContents(
+		boolean original,
+		@Local(argsOnly = true) Direction facing,
+		@Local(name = "neighborBlockState") BlockState neighbor
+	) {
 		if (!original) return false;
 
 		if (!((Object) this.slice instanceof CellPartRenderView view) || !view.frozenLib$hasContents()) return true;

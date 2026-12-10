@@ -49,10 +49,9 @@ public final class PartDisplays {
 	private static final Map<Block, Boolean> RENDERED = new ConcurrentHashMap<>();
 
 	/**
-	 * @return the embed's block entity, if its block draws one
+	 * @return the embed's {@link BlockEntity}, if its block draws one
 	 */
-	@Nullable
-	public static BlockEntity get(BlockPos pos, Embed part) {
+	public static @Nullable BlockEntity get(BlockPos pos, Embed part) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final ClientLevel level = minecraft.level;
 		if (level == null) return null;
@@ -71,8 +70,7 @@ public final class PartDisplays {
 		RENDERED.clear();
 	}
 
-	@Nullable
-	public static ModelFeatureRenderer.CrumblingOverlay crack(BlockEntity entity, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+	public static @Nullable ModelFeatureRenderer.CrumblingOverlay crack(BlockEntity entity, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
 		if (!(entity.getLevel() instanceof ClientLevel level)) return breakProgress;
 
 		final Embed shown = ((DisplayedPart) entity).frozenLib$getDisplayedPart();

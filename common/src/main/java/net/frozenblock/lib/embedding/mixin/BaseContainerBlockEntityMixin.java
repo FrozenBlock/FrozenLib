@@ -36,8 +36,8 @@ public abstract class BaseContainerBlockEntityMixin {
 			target = "Lnet/minecraft/world/Container;stillValidBlockEntity(Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/player/Player;)Z"
 		)
 	)
-	private boolean frozenLib$stillValidOnPart(BlockEntity entity, Player player, Operation<Boolean> original) {
-		if (EmbedBlockEntities.partOf(entity) == null) return original.call(entity, player);
-		return EmbedBlockEntities.stillHeld(entity) && player.isWithinBlockInteractionRange(entity.getBlockPos(), 4D);
+	private boolean frozenLib$stillValidOnPart(BlockEntity blockEntity, Player player, Operation<Boolean> original) {
+		if (EmbedBlockEntities.partOf(blockEntity) == null) return original.call(blockEntity, player);
+		return EmbedBlockEntities.stillHeld(blockEntity) && player.isWithinBlockInteractionRange(blockEntity.getBlockPos(), 4D);
 	}
 }

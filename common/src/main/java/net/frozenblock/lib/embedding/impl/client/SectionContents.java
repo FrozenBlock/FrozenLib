@@ -41,12 +41,9 @@ import org.jetbrains.annotations.Nullable;
 @ClientOnly
 @ApiStatus.Internal
 public final class SectionContents {
-	@Nullable
-	private final PalettedContainer<FluidState> fluids;
-	@Nullable
-	private final Short2ObjectMap<List<Embed>> parts;
-	@Nullable
-	private final Short2ObjectMap<EncasedTile> encased;
+	@Nullable private final PalettedContainer<FluidState> fluids;
+	@Nullable private final Short2ObjectMap<List<Embed>> parts;
+	@Nullable private final Short2ObjectMap<EncasedTile> encased;
 	private final Short2ObjectMap<FluidState[]> sides;
 	private final Primaries primaries;
 	private volatile long @Nullable [] filled;
@@ -66,14 +63,14 @@ public final class SectionContents {
 		this.primaries = primaries;
 	}
 
-	@Nullable
-	public static SectionContents copy(LevelChunkSection section, Primaries primaries) {
+	public static @Nullable SectionContents copy(LevelChunkSection section, Primaries primaries) {
 		final Short2ObjectMap<List<Embed>> parts = CellPartStorage.of(section).frozenLib$getParts();
 		final LoggedFluidSection logged = LoggedFluidStorage.of(section);
 		final Short2ObjectMap<EncasedTile> encased = logged.frozenLib$getEncased();
 		final PalettedContainer<FluidState> fluids = logged.frozenLib$getLoggedFluids();
 		final Short2ObjectMap<FluidState[]> sides = logged.frozenLib$getSides();
 		if (fluids == null && (parts == null || parts.isEmpty()) && (encased == null || encased.isEmpty())) return null;
+
 		return new SectionContents(fluids == null ? null : fluids.copy(), parts, encased, sides, primaries);
 	}
 
@@ -94,14 +91,12 @@ public final class SectionContents {
 		return parts == null ? List.of() : parts;
 	}
 
-	@Nullable
-	public EncasedTile encased(int x, int y, int z) {
+	public @Nullable EncasedTile encased(int x, int y, int z) {
 		final Short2ObjectMap<EncasedTile> encased = this.encased;
 		return encased == null ? null : encased.get(LoggedFluidStorage.pack(x & 15, y & 15, z & 15));
 	}
 
-	@Nullable
-	public Short2ObjectMap<List<Embed>> partMap() {
+	public @Nullable Short2ObjectMap<List<Embed>> partMap() {
 		return this.parts;
 	}
 
@@ -175,7 +170,6 @@ public final class SectionContents {
 	}
 
 	public interface Holder {
-		@Nullable
-		SectionContents frozenLib$contents();
+		@Nullable SectionContents frozenLib$contents();
 	}
 }

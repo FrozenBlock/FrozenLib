@@ -46,26 +46,29 @@ public final class OrientedShape extends VoxelShape {
 	private final boolean tilted;
 	private final boolean turned;
 	private final AABB bounds;
-	@Nullable
-	private final OrientedShape source;
+	@Nullable private final OrientedShape source;
 	private final double shiftX;
 	private final double shiftY;
 	private final double shiftZ;
-	@Nullable
-	private volatile DoubleList xs;
-	@Nullable
-	private volatile DoubleList ys;
-	@Nullable
-	private volatile DoubleList zs;
+	@Nullable private volatile DoubleList xs;
+	@Nullable private volatile DoubleList ys;
+	@Nullable private volatile DoubleList zs;
 	private volatile double @Nullable [] edges;
 	private long seenIn;
 
 	private OrientedShape(OrientedBox[] boxes, AABB bounds) {
-		this(boxes, bounds, tilted(boxes), turned(boxes), null, 0D, 0D, 0D);
+		this(boxes, bounds, isTilted(boxes), isTurned(boxes), null, 0D, 0D, 0D);
 	}
 
 	private OrientedShape(
-		OrientedBox[] boxes, AABB bounds, boolean tilted, boolean turned, @Nullable OrientedShape source, double shiftX, double shiftY, double shiftZ
+		OrientedBox[] boxes,
+		AABB bounds,
+		boolean tilted,
+		boolean turned,
+		@Nullable OrientedShape source,
+		double shiftX,
+		double shiftY,
+		double shiftZ
 	) {
 		super(((VoxelShapeAccessor) Shapes.block()).frozenLib$getShape());
 		this.boxes = boxes;
@@ -79,17 +82,13 @@ public final class OrientedShape extends VoxelShape {
 		ShapeCompat.cache(this);
 	}
 
-	private static boolean turned(OrientedBox[] boxes) {
-		for (OrientedBox box : boxes) {
-			if (box.turnedLevel()) return true;
-		}
+	private static boolean isTurned(OrientedBox[] boxes) {
+		for (OrientedBox box : boxes) if (box.isTurnedAndLevel()) return true;
 		return false;
 	}
 
-	private static boolean tilted(OrientedBox[] boxes) {
-		for (OrientedBox box : boxes) {
-			if (!box.level()) return true;
-		}
+	private static boolean isTilted(OrientedBox[] boxes) {
+		for (OrientedBox box : boxes) if (!box.isLevel()) return true;
 		return false;
 	}
 
@@ -113,25 +112,30 @@ public final class OrientedShape extends VoxelShape {
 			}
 			this.edges = edges;
 		}
+
 		return edges;
 	}
 
 	public static VoxelShape of(List<OrientedBox> boxes) {
-		final List<OrientedBox> kept = new ArrayList<>(boxes.size());
 		AABB bounds = null;
+		final List<OrientedBox> kept = new ArrayList<>(boxes.size());
 		for (OrientedBox box : boxes) {
 			final AABB boxBounds = box.bounds();
 			if (boxBounds.minX >= boxBounds.maxX || boxBounds.minY >= boxBounds.maxY || boxBounds.minZ >= boxBounds.maxZ) continue;
+
 			kept.add(box);
 			bounds = bounds == null ? boxBounds : bounds.minmax(boxBounds);
 		}
+
 		return bounds == null ? Shapes.empty() : new OrientedShape(kept.toArray(OrientedBox[]::new), bounds);
 	}
 
 	public static VoxelShape or(VoxelShape first, VoxelShape second) {
 		if (second.isEmpty()) return first;
 		if (first.isEmpty()) return second;
+
 		if (!(first instanceof OrientedShape) && !(second instanceof OrientedShape)) return Shapes.or(first, second);
+
 		final List<OrientedBox> boxes = new ArrayList<>();
 		addBoxes(first, boxes);
 		addBoxes(second, boxes);
@@ -143,12 +147,14 @@ public final class OrientedShape extends VoxelShape {
 			boxes.addAll(Arrays.asList(oriented.boxes));
 			return;
 		}
+
 		for (AABB box : shape.toAabbs()) boxes.add(OrientedBox.aligned(box, null));
 	}
 
 	public static VoxelShape and(VoxelShape shape, VoxelShape region) {
 		if (!(shape instanceof OrientedShape oriented)) return Shapes.join(shape, region, BooleanOp.AND);
 		if (region.isEmpty()) return Shapes.empty();
+
 		final List<OrientedBox> boxes = new ArrayList<>();
 		for (AABB area : region.toAabbs()) {
 			for (OrientedBox box : oriented.boxes) boxes.add(box.limited(area));
@@ -158,18 +164,18 @@ public final class OrientedShape extends VoxelShape {
 
 	public static VoxelShape limit(VoxelShape shape, AABB region) {
 		if (shape.isEmpty()) return shape;
+
 		if (shape instanceof OrientedShape oriented) {
 			final List<OrientedBox> boxes = new ArrayList<>(oriented.boxes.length);
 			for (OrientedBox box : oriented.boxes) boxes.add(box.limited(region));
 			return of(boxes);
 		}
+
 		return Shapes.join(shape, Shapes.create(region), BooleanOp.AND);
 	}
 
 	public boolean contains(double x, double y, double z) {
-		for (OrientedBox box : this.boxes) {
-			if (box.contains(x, y, z)) return true;
-		}
+		for (OrientedBox box : this.boxes) if (box.contains(x, y, z)) return true;
 		return false;
 	}
 
@@ -179,6 +185,7 @@ public final class OrientedShape extends VoxelShape {
 			for (AABB box : shape.toAabbs()) closest = Math.min(closest, box.distanceToSqr(point));
 			return closest;
 		}
+
 		double closest = Double.MAX_VALUE;
 		for (OrientedBox box : oriented.boxes) closest = Math.min(closest, distanceSqr(box, point));
 		return closest;
@@ -191,7 +198,8 @@ public final class OrientedShape extends VoxelShape {
 		final double ox = Math.max(0D, Math.abs(dx * box.axes[0] + dy * box.axes[1] + dz * box.axes[2]) - box.halfX);
 		final double oy = Math.max(0D, Math.abs(dx * box.axes[3] + dy * box.axes[4] + dz * box.axes[5]) - box.halfY);
 		final double oz = Math.max(0D, Math.abs(dx * box.axes[6] + dy * box.axes[7] + dz * box.axes[8]) - box.halfZ);
-		final double outside = ox * ox + oy * oy + oz * oz;
+		final double outside = (ox * ox) + (oy * oy) + (oz * oz);
+
 		return box.limit == null ? outside : Math.max(outside, box.limit.distanceToSqr(point));
 	}
 
@@ -214,18 +222,28 @@ public final class OrientedShape extends VoxelShape {
 		final double maxX = swept ? Math.max(box.maxX, motion.sweptMaxX) : box.maxX;
 		final double maxY = swept ? Math.max(box.maxY, motion.sweptMaxY) : box.maxY;
 		final double maxZ = swept ? Math.max(box.maxZ, motion.sweptMaxZ) : box.maxZ;
-		if (minX - margin >= this.bounds.maxX || maxX + margin <= this.bounds.minX || minY >= this.bounds.maxY || maxY <= this.bounds.minY
-			|| minZ - margin >= this.bounds.maxZ || maxZ + margin <= this.bounds.minZ) {
+
+		if (
+			minX - margin >= this.bounds.maxX
+			|| maxX + margin <= this.bounds.minX
+			|| minY >= this.bounds.maxY
+			|| maxY <= this.bounds.minY
+			|| minZ - margin >= this.bounds.maxZ
+			|| maxZ + margin <= this.bounds.minZ
+		) {
 			return false;
 		}
+
 		if (this.tilted || this.turned) motion.testedTurned = true;
 		for (OrientedBox oriented : this.boxes) {
 			if (gathering ? oriented.intersectsAround(minX, minY, minZ, maxX, maxY, maxZ, margin) : oriented.intersects(box)) return true;
 		}
+
 		return false;
 	}
 
-	public boolean turnedLevel() {
+	// FIXME (name): does this require being level?
+	public boolean isTurnedAndLevel() {
 		return this.turned;
 	}
 
@@ -234,33 +252,38 @@ public final class OrientedShape extends VoxelShape {
 	 */
 	public static VoxelShape joinStandIn(VoxelShape first, VoxelShape second, BooleanOp op) {
 		if (!(first instanceof OrientedShape) && !(second instanceof OrientedShape) || first == second) return first;
+
 		if (op == BooleanOp.NOT_SAME) return first == Shapes.block() || second == Shapes.block() ? Shapes.empty() : first;
 		if (op != BooleanOp.AND || first.isEmpty() || second.isEmpty()) return first;
+
 		return overlap(first, second) ? second : Shapes.empty();
 	}
 
 	private static boolean overlap(VoxelShape first, VoxelShape second) {
 		if (!(first instanceof OrientedShape oriented)) return overlap(second, first);
+
 		if (second instanceof OrientedShape other) {
 			if (!oriented.bounds.intersects(other.bounds)) return false;
+
 			for (OrientedBox box : oriented.boxes) {
-				for (OrientedBox otherBox : other.boxes) {
-					if (box.meets(otherBox)) return true;
-				}
+				for (OrientedBox otherBox : other.boxes) if (box.meets(otherBox)) return true;
 			}
+
 			return false;
 		}
 		final TurnedSlides.Motion motion = TurnedSlides.motion();
-		final AABB single = motion.single(second);
+		final AABB single = motion.getShapeIfSingle(second);
 		if (single != null) return oriented.intersects(single, motion);
-		for (AABB box : second.toAabbs()) {
-			if (oriented.intersects(box, motion)) return true;
-		}
+
+		for (AABB box : second.toAabbs()) if (oriented.intersects(box, motion)) return true;
+
 		return false;
 	}
 
 	static boolean single(VoxelShape shape) {
-		return shape.getCoords(Direction.Axis.X).size() == 2 && shape.getCoords(Direction.Axis.Y).size() == 2 && shape.getCoords(Direction.Axis.Z).size() == 2
+		return shape.getCoords(Direction.Axis.X).size() == 2
+			&& shape.getCoords(Direction.Axis.Y).size() == 2
+			&& shape.getCoords(Direction.Axis.Z).size() == 2
 			&& ((VoxelShapeAccessor) shape).frozenLib$getShape().isFull(0, 0, 0);
 	}
 
@@ -269,13 +292,16 @@ public final class OrientedShape extends VoxelShape {
 		int count = 0;
 		for (int i = 0, size = colliders.size(); i < size; i++) {
 			if (!(colliders.get(i) instanceof OrientedShape oriented)) continue;
+
 			for (OrientedBox box : oriented.boxes) {
-				for (int pass = 0, passes = box.turnedLevel() ? 2 : 1; pass < passes; pass++) {
+				for (int pass = 0, passes = box.isTurnedAndLevel() ? 2 : 1; pass < passes; pass++) {
 					final double rise = box.rise(grounded, moveX, moveZ, pass == 0);
 					if (!(rise <= maxStep)) continue;
+
 					float step = (float) rise;
 					if (step < rise) step = Math.nextUp(step);
 					if (step > maxStep || step == skip) continue;
+
 					if (added == null) {
 						added = new float[4];
 					} else if (count == added.length) {
@@ -294,18 +320,21 @@ public final class OrientedShape extends VoxelShape {
 		for (float height : merged) {
 			if (unique == 0 || height != merged[unique - 1]) merged[unique++] = height;
 		}
+
 		return unique == merged.length ? merged : Arrays.copyOf(merged, unique);
 	}
 
 	@Override
 	public double collide(Direction.Axis axis, AABB moving, double distance) {
 		if (Math.abs(distance) < 1.0E-7D) return 0D;
+
 		final TurnedSlides.Motion motion = TurnedSlides.motion();
 		if (this.tilted) motion.tilted = true;
 		if (motion.gathering && this.seenIn != motion.mark) {
 			this.seenIn = motion.mark;
 			motion.see(this, this.turned);
 		}
+
 		final int index = axis.ordinal();
 		for (OrientedBox box : this.boxes) {
 			final double limited = box.collide(index, moving, distance);
@@ -319,6 +348,7 @@ public final class OrientedShape extends VoxelShape {
 			}
 			distance = limited;
 		}
+
 		return distance;
 	}
 
@@ -340,21 +370,23 @@ public final class OrientedShape extends VoxelShape {
 				this.xs = xs;
 			}
 			return xs;
-		}
-		if (axis == Direction.Axis.Y) {
+		} else if (axis == Direction.Axis.Y) {
 			DoubleList ys = this.ys;
 			if (ys == null) {
 				ys = DoubleArrayList.wrap(new double[]{this.bounds.minY, this.bounds.maxY});
 				this.ys = ys;
 			}
 			return ys;
+		} else if (axis == Direction.Axis.Z) {
+			DoubleList zs = this.zs;
+			if (zs == null) {
+				zs = DoubleArrayList.wrap(new double[]{this.bounds.minZ, this.bounds.maxZ});
+				this.zs = zs;
+			}
+			return zs;
 		}
-		DoubleList zs = this.zs;
-		if (zs == null) {
-			zs = DoubleArrayList.wrap(new double[]{this.bounds.minZ, this.bounds.maxZ});
-			this.zs = zs;
-		}
-		return zs;
+
+		throw new IllegalStateException("No valid axis provided for getCoords");
 	}
 
 	@Override
@@ -395,10 +427,21 @@ public final class OrientedShape extends VoxelShape {
 	@Override
 	public VoxelShape move(double x, double y, double z) {
 		if (x == 0D && y == 0D && z == 0D) return this;
+
 		final OrientedBox[] moved = new OrientedBox[this.boxes.length];
 		for (int i = 0; i < moved.length; i++) moved[i] = this.boxes[i].move(x, y, z);
 		final OrientedShape source = this.source == null ? this : this.source;
-		return new OrientedShape(moved, this.bounds.move(x, y, z), this.tilted, this.turned, source, this.shiftX + x, this.shiftY + y, this.shiftZ + z);
+
+		return new OrientedShape(
+			moved,
+			this.bounds.move(x, y, z),
+			this.tilted,
+			this.turned,
+			source,
+			this.shiftX + x,
+			this.shiftY + y,
+			this.shiftZ + z
+		);
 	}
 
 	@Override
@@ -422,9 +465,8 @@ public final class OrientedShape extends VoxelShape {
 		return aabbs;
 	}
 
-	@Nullable
 	@Override
-	public BlockHitResult clip(Vec3 from, Vec3 to, BlockPos pos) {
+	public @Nullable BlockHitResult clip(Vec3 from, Vec3 to, BlockPos pos) {
 		final double dx = to.x - from.x;
 		final double dy = to.y - from.y;
 		final double dz = to.z - from.z;

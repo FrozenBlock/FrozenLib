@@ -29,13 +29,11 @@ import org.jetbrains.annotations.Nullable;
  */
 @ApiStatus.Internal
 public final class EmbedThreadLocal<T> {
-	@Nullable
-	private static volatile ThreadLocal<Object[]> shared;
+	@Nullable private static volatile ThreadLocal<Object[]> shared;
 	private static final AtomicInteger COUNT = new AtomicInteger();
 	private static volatile Bound[] bound = new Bound[0];
 	private final int index;
-	@Nullable
-	private final Supplier<? extends T> initial;
+	@Nullable private final Supplier<? extends T> initial;
 
 	private EmbedThreadLocal(@Nullable Supplier<? extends T> initial) {
 		this.index = COUNT.getAndIncrement();
@@ -56,9 +54,8 @@ public final class EmbedThreadLocal<T> {
 	}
 
 	public static synchronized void bind(Thread thread) {
-		for (Bound entry : bound) {
-			if (entry.thread == thread) return;
-		}
+		for (Bound entry : bound) if (entry.thread == thread) return;
+
 		final Bound added = new Bound(thread);
 		final ThreadLocal<Object[]> local = shared;
 		if (local != null && Thread.currentThread() == thread) {
@@ -66,6 +63,7 @@ public final class EmbedThreadLocal<T> {
 			if (existing != null) added.slots = existing;
 			local.remove();
 		}
+
 		final Bound[] grown = Arrays.copyOf(bound, bound.length + 1);
 		grown[bound.length] = added;
 		bound = grown;
@@ -83,6 +81,7 @@ public final class EmbedThreadLocal<T> {
 			value = this.initial.get();
 			slots[this.index] = value;
 		}
+
 		return (T) value;
 	}
 
@@ -103,9 +102,11 @@ public final class EmbedThreadLocal<T> {
 			if (this.index >= entry.slots.length) entry.slots = Arrays.copyOf(entry.slots, Math.max(COUNT.get(), this.index + 1));
 			return entry.slots;
 		}
+
 		final ThreadLocal<Object[]> local = shared();
 		final Object[] slots = local.get();
 		if (slots != null && this.index < slots.length) return slots;
+
 		final int length = Math.max(COUNT.get(), this.index + 1);
 		final Object[] grown = slots == null ? new Object[length] : Arrays.copyOf(slots, length);
 		local.set(grown);
@@ -115,14 +116,14 @@ public final class EmbedThreadLocal<T> {
 	private static ThreadLocal<Object[]> shared() {
 		final ThreadLocal<Object[]> local = shared;
 		if (local != null) return local;
+
 		synchronized (EmbedThreadLocal.class) {
 			if (shared == null) shared = new ThreadLocal<>();
 			return shared;
 		}
 	}
 
-	@Nullable
-	private static Bound boundTo(Thread thread) {
+	private static @Nullable Bound boundTo(Thread thread) {
 		for (Bound entry : bound) {
 			if (entry.thread == thread) return entry;
 		}

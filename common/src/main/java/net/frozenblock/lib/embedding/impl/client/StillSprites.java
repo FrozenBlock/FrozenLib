@@ -24,7 +24,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.embedding.mixin.client.SpriteContentsAccessor;
+import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.embedding.mixin.client.overlay.SpriteContentsAccessor;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -39,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class StillSprites {
-	private static final String PREFIX = "frozenlib_still/";
+	private static final String PREFIX = FrozenLibConstants.MOD_ID + "_still/";
 	private static volatile Map<Identifier, TextureAtlasSprite> stills = Map.of();
 	private static final Map<Identifier, Frame> FRAMES = new ConcurrentHashMap<>();
 
@@ -66,8 +67,7 @@ public final class StillSprites {
 		}
 	}
 
-	@Nullable
-	private static SpriteContents firstFrame(SpriteContents contents) {
+	private static @Nullable SpriteContents firstFrame(SpriteContents contents) {
 		final NativeImage original = ((SpriteContentsAccessor) contents).frozenLib$getOriginalImage();
 		final int width = contents.width();
 		final int height = contents.height();
@@ -82,8 +82,7 @@ public final class StillSprites {
 		return new SpriteContents(still, new FrameSize(width, height), image);
 	}
 
-	@Nullable
-	public static Frame frame(Identifier still) {
+	public static @Nullable Frame frame(Identifier still) {
 		return still.getPath().startsWith(PREFIX) ? FRAMES.get(still) : null;
 	}
 
@@ -121,8 +120,7 @@ public final class StillSprites {
 		stills = Map.copyOf(found);
 	}
 
-	@Nullable
-	public static TextureAtlasSprite still(TextureAtlasSprite sprite) {
+	public static @Nullable TextureAtlasSprite still(TextureAtlasSprite sprite) {
 		return sprite.contents().isAnimated() ? stills.get(sprite.contents().name()) : null;
 	}
 

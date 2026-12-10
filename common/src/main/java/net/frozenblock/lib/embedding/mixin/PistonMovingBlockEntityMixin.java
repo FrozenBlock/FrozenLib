@@ -47,8 +47,7 @@ public abstract class PistonMovingBlockEntityMixin implements MovingCellContents
 	@Unique
 	private static final String FROZENLIB$ENCASED = "frozenlib:encased";
 	@Unique
-	@Nullable
-	private EmbeddedBlocksImpl.Contents frozenLib$contents;
+	@Nullable private EmbeddedBlocksImpl.Contents frozenLib$contents;
 
 	@Unique
 	@Override
@@ -57,9 +56,8 @@ public abstract class PistonMovingBlockEntityMixin implements MovingCellContents
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public EmbeddedBlocksImpl.Contents frozenLib$getContents() {
+	public @Nullable EmbeddedBlocksImpl.Contents frozenLib$getContents() {
 		return this.frozenLib$contents;
 	}
 
@@ -115,6 +113,7 @@ public abstract class PistonMovingBlockEntityMixin implements MovingCellContents
 	private void frozenLib$saveContents(ValueOutput output, CallbackInfo info) {
 		final EmbeddedBlocksImpl.Contents contents = this.frozenLib$contents;
 		if (contents == null) return;
+
 		if (!contents.parts().isEmpty()) output.store(CellPartStorage.KEY, CellPartStorage.LIST_CODEC, contents.parts());
 		if (contents.encased() != null) output.store(FROZENLIB$ENCASED, EncasedTile.CODEC, contents.encased());
 	}

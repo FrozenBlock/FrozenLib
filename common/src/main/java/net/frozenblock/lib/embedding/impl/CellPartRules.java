@@ -116,6 +116,7 @@ public final class CellPartRules {
 		final double ceiling = StepSurfaces.ceiling(host, part.offset().y);
 		if (ceiling < Double.POSITIVE_INFINITY) return shape(part.state()).max(Direction.Axis.Y) + part.offset().y <= ceiling + SURFACE;
 		if (!StepSurfaces.stepped(host)) return withinCell(part);
+
 		return StepSurfaces.coversTile(host) || !part.state().hasProperty(BlockStateProperties.LAYERS)
 			|| part.state().getValue(BlockStateProperties.LAYERS) <= EmbedRulesImpl.get(part.state()).openTopLayers();
 	}
@@ -123,6 +124,7 @@ public final class CellPartRules {
 	public static Embed withinOpenTop(BlockState host, Embed part) {
 		if (!part.layer() || !part.state().hasProperty(BlockStateProperties.LAYERS) || !StepSurfaces.stepped(host) || StepSurfaces.coversTile(host)) return part;
 		if (StepSurfaces.layerAt(host, part.offset().y) == null) return part;
+
 		final int limit = EmbedRulesImpl.get(part.state()).openTopLayers();
 		return part.state().getValue(BlockStateProperties.LAYERS) <= limit ? part : part.withState(part.state().setValue(BlockStateProperties.LAYERS, limit));
 	}
@@ -247,25 +249,29 @@ public final class CellPartRules {
 	public static boolean connects(BlockState state, Direction direction) {
 		final BooleanProperty cross = CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(direction);
 		if (cross != null && state.hasProperty(cross)) return state.getValue(cross);
+
 		final EnumProperty<WallSide> wall = WallBlock.PROPERTY_BY_DIRECTION.get(direction);
 		return wall != null && state.hasProperty(wall) && state.getValue(wall) != WallSide.NONE;
 	}
 
-	@Nullable
-	public static BlockState disconnect(BlockState state, Direction direction) {
+	public static @Nullable BlockState disconnect(BlockState state, Direction direction) {
 		final BooleanProperty cross = CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(direction);
 		if (cross != null && state.hasProperty(cross)) return state.setValue(cross, false);
+
 		final EnumProperty<WallSide> wall = WallBlock.PROPERTY_BY_DIRECTION.get(direction);
 		if (wall == null || !state.hasProperty(wall)) return null;
+
 		final BlockState disconnected = state.setValue(wall, WallSide.NONE);
 		return disconnected.hasProperty(WallBlock.UP) ? disconnected.setValue(WallBlock.UP, true) : disconnected;
 	}
 
 	public static EmbedTypes.PartResponse enter(BlockGetter level, BlockPos pos, Embed part, FluidState fluid) {
 		if (isFiller(part) && !part.state().getFluidState().isEmpty()) return EmbedTypes.PartResponse.BLOCK;
+
 		if (part.state().getBlock() instanceof LiquidBlockContainer container) {
 			return container.canPlaceLiquid(null, level, pos, part.state(), fluid) ? EmbedTypes.PartResponse.KEEP : EmbedTypes.PartResponse.BLOCK;
 		}
+
 		return part.state().canBeReplaced(fluid.getType()) ? EmbedTypes.PartResponse.DESTROY : EmbedTypes.PartResponse.BLOCK;
 	}
 
@@ -313,21 +319,25 @@ public final class CellPartRules {
 			if (other != part && isResting(other) && other.offset().y < part.offset().y && (below == null || other.offset().y > below.offset().y)) below = other;
 		}
 		if (below != null) return carries(below.state(), part.state());
+
 		if (stepped) {
 			final StepSurfaces.Step step = StepSurfaces.at(primary, part.offset().y);
 			return step != null && !part.layer() && carries(step, part.state());
 		}
+
 		return carries(primary, part.state());
 	}
 
 	private static VoxelShape base(BlockState part) {
 		final VoxelShape body = footprint(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, part);
 		if (body.isEmpty()) return body;
+
 		final double bottom = body.min(Direction.Axis.Y);
 		VoxelShape base = Shapes.empty();
 		for (AABB box : body.toAabbs()) {
 			if (box.minY <= bottom + SURFACE) base = Shapes.or(base, Shapes.box(box.minX, 0D, box.minZ, box.maxX, 1D, box.maxZ));
 		}
+
 		return base;
 	}
 
@@ -339,33 +349,37 @@ public final class CellPartRules {
 
 	public static boolean isPost(BlockState state) {
 		if (isFull(state)) return false;
+
 		final VoxelShape collision = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		return !collision.isEmpty() && collision.min(Direction.Axis.Y) <= 0D && collision.max(Direction.Axis.Y) >= 1D;
 	}
 
 	public static boolean fits(BlockGetter level, BlockPos pos, BlockState primary, List<Embed> parts, Embed part) {
 		if (isFiller(part)) {
-			for (Embed existing : parts) {
-				if (isFiller(existing)) return false;
-			}
+			for (Embed existing : parts) if (isFiller(existing)) return false;
 		}
+
 		final VoxelShape shape = StepSurfaces.cut(primary, part, footprint(level, pos, part.state()).move(part.offset()));
 		final boolean layer = isLayer(part);
 		final boolean stands = standsInLayer(part.state(), part.offset());
 		final VoxelShape host = isRestingLayer(part) && StepSurfaces.stepped(primary) ? StepSurfaces.surface(primary) : footprint(level, pos, primary);
 		if (conflicts(shape, layer, stands, host, isStackable(primary), standsInLayer(primary, Vec3.ZERO))) return false;
+
 		for (Embed existing : parts) {
 			if (existing.equals(part)) return false;
 			if (isMixMarker(existing)) continue;
+
 			final VoxelShape other = StepSurfaces.cut(primary, existing, footprint(level, pos, existing.state()).move(existing.offset()));
 			if (conflicts(shape, layer, stands, other, isLayer(existing), standsInLayer(existing.state(), existing.offset()))) return false;
 		}
+
 		return true;
 	}
 
 	public static VoxelShape footprint(BlockGetter level, BlockPos pos, BlockState state) {
 		final VoxelShape filed = BlockShapes.body(state);
 		if (filed != null) return filed;
+
 		final Optional<VoxelShape> body = EmbedRulesImpl.get(state).body();
 		if (body.isPresent()) return body.get();
 		if (!(state.getBlock() instanceof RedstoneWireBlock)) return state.getShape(level, pos);
@@ -382,9 +396,9 @@ public final class CellPartRules {
 		return Shapes.joinIsNotEmpty(shape, other, BooleanOp.AND);
 	}
 
-	@Nullable
-	public static BlockState otherHalf(BlockState state) {
+	public static @Nullable BlockState otherHalf(BlockState state) {
 		if (!(state.getBlock() instanceof SlabBlock)) return null;
+
 		return switch (state.getValue(SlabBlock.TYPE)) {
 			case BOTTOM -> state.setValue(SlabBlock.TYPE, SlabType.TOP);
 			case TOP -> state.setValue(SlabBlock.TYPE, SlabType.BOTTOM);
@@ -424,6 +438,7 @@ public final class CellPartRules {
 
 	public static boolean fillsCell(BlockState primary, @Nullable BlockState encased, List<Embed> parts) {
 		if (primary.isSolidRender() || (encased == null && parts.isEmpty())) return false;
+
 		if (FILLED.size() >= MAX_FILLED) FILLED.clear();
 		return FILLED.computeIfAbsent(new Contents(primary, encased, List.copyOf(parts)), CellPartRules::isFilled);
 	}
@@ -445,12 +460,12 @@ public final class CellPartRules {
 		return state.canOcclude() ? state.getOcclusionShape() : Shapes.empty();
 	}
 
-	@Nullable
-	public static BlockState stack(BlockState layer, BlockState added) {
+	public static @Nullable BlockState stack(BlockState layer, BlockState added) {
 		if (!layer.hasProperty(BlockStateProperties.LAYERS) || !added.hasProperty(BlockStateProperties.LAYERS)) return null;
 
 		final int layers = layer.getValue(BlockStateProperties.LAYERS) + added.getValue(BlockStateProperties.LAYERS);
 		if (layers > BlockStateProperties.MAX_LEVEL_8) return null;
+
 		return layer.setValue(BlockStateProperties.LAYERS, layers);
 	}
 

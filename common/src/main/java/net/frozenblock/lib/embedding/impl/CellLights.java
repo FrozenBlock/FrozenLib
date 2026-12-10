@@ -93,8 +93,10 @@ public final class CellLights {
 	 */
 	public static int emission(@Nullable LightChunk chunk, int x, int y, int z) {
 		if (!(chunk instanceof ChunkAccess access)) return 0;
+
 		final int index = access.getSectionIndex(y);
 		if (index < 0 || index >= access.getSectionsCount()) return 0;
+
 		return emission(access.getSection(index), x & 15, y & 15, z & 15);
 	}
 
@@ -104,6 +106,7 @@ public final class CellLights {
 
 	public static BlockState lightState(LevelChunkSection section, int x, int y, int z, BlockState primary) {
 		if (primary.isAir() || primary.isSolidRender() || !EmbedRulesImpl.mayHoldContent(primary)) return primary;
+
 		final CellPartSection partSection = CellPartStorage.of(section);
 		final LoggedFluidSection fluidSection = LoggedFluidStorage.of(section);
 		if (partSection.frozenLib$getParts().isEmpty() && fluidSection.frozenLib$getEncased().isEmpty()) return primary;
@@ -111,6 +114,7 @@ public final class CellLights {
 		final List<Embed> parts = partSection.frozenLib$getParts(x, y, z);
 		final BlockState encased = fluidSection.frozenLib$getEncased(x, y, z);
 		if (parts.isEmpty() && encased == null) return primary;
+
 		return CellPartRules.fillsCell(primary, encased, parts) ? CellPartRules.occluder() : primary;
 	}
 

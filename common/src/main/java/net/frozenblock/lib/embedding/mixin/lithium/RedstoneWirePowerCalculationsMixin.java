@@ -18,7 +18,10 @@
 package net.frozenblock.lib.embedding.mixin.lithium;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
 import net.frozenblock.lib.embedding.impl.EmbedViews;
 import net.minecraft.core.BlockPos;
@@ -30,22 +33,25 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.lithium.common.block.redstone.RedstoneWirePowerCalculations")
 public abstract class RedstoneWirePowerCalculationsMixin {
 
-	@ModifyVariable(
+	@Inject(
 		method = "getNeighborSignal(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/redstone/RedstoneWireEvaluator;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ZZ)I",
 		at = @At("HEAD"),
-		argsOnly = true,
 		require = 0
 	)
-	private static Block frozenLib$quietWires(Block wire) {
-		if (CellPartContext.isOpen() && wire instanceof RedstoneWireBlock) ((RedStoneWireBlockAccessor) wire).frozenLib$setShouldSignal(false);
-		return wire;
+	private static void frozenLib$quietWires(
+		CallbackInfoReturnable<Integer> info,
+		@Local(argsOnly = true) LocalRef<Block> block
+	) {
+		if (CellPartContext.isOpen() && block != null && block.get() instanceof RedstoneWireBlock) {
+			((RedStoneWireBlockAccessor) block.get()).frozenLib$setShouldSignal(false);
+		}
 	}
 
 	@ModifyReturnValue(
@@ -61,7 +67,7 @@ public abstract class RedstoneWirePowerCalculationsMixin {
 		return signal;
 	}
 
-	@Redirect(
+	@WrapOperation(
 		method = {"getNeighborSignal", "getSignalFromSide"},
 		at = @At(
 			value = "INVOKE",
@@ -70,9 +76,9 @@ public abstract class RedstoneWirePowerCalculationsMixin {
 		require = 0
 	)
 	private static BlockState frozenLib$readThroughParts(
-		LevelChunk chunk, BlockPos pos,
+		LevelChunk instance, BlockPos pos, Operation<BlockState> original,
 		@Local(argsOnly = true) Level level
 	) {
-		return EmbedViews.anyOpen() ? level.getBlockState(pos) : chunk.getBlockState(pos);
+		return EmbedViews.anyOpen() ? level.getBlockState(pos) : original.call(instance, pos);
 	}
 }

@@ -24,7 +24,6 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.client.CellRendering;
 import net.frozenblock.lib.embedding.impl.CellLines;
-import net.frozenblock.lib.embedding.impl.CellMeshing;
 import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EncasedTile;
@@ -68,16 +67,19 @@ public final class CellTesselator {
 		final CellMemberModel.Lines primaryLines = lines(level, lines, pos, state, 0D);
 		final List<Embed> liveParts = view.frozenLib$getParts(pos);
 		final CellMemberModel.Lines[] partLines = new CellMemberModel.Lines[liveParts.size()];
+
 		for (int i = 0; i < partLines.length; i++) {
 			final Embed part = liveParts.get(i);
 			if (part.isCentered()) partLines[i] = lines(level, lines, pos, part.state(), part.offset().y);
 		}
+
 		for (int i = 0; i < liveParts.size(); i++) {
 			final Embed part = liveParts.get(i);
 			if (!part.state().hasBlockEntity()) continue;
 			final BlockEntity display = PartDisplays.get(pos, part);
 			if (display != null) blockEntities.accept(display);
 		}
+
 		final EncasedTile cell = view.frozenLib$getEncasedCell(pos);
 		final boolean mixedTile = cell == null && MixedSlots.hasMarkers(liveParts);
 		final boolean mixedPrimary = mixedTile && EmbedRulesImpl.mix(state).isPresent();
@@ -99,25 +101,35 @@ public final class CellTesselator {
 				if (filler != null) drawFiller(members, state, filler, overlay, CasingClip.of(over(state, slotted)), textures, edges);
 				return;
 			}
+
 			final Embed solid = cell == null ? solid(shownParts) : null;
 			if (solid != null) {
 				final CellMemberModel.Style style = CellMemberModel.Style.NONE.draped(drapes == null ? null : drapes.member(solid.state(), solid));
 				member(members, state, solid.state(), Vec3.ZERO, style.retextured(retextures(textures, solid.state())).edged(edges(edges, solid.state())));
 				return;
 			}
+
 			final boolean seeThrough = cell != null && EmbedRulesImpl.showsContents(state);
-			final BlockState encased = cell != null && (seeThrough || EmbedRulesImpl.rendersOver(cell.state())) ? cell.state() : null;
+			final BlockState encased = cell != null && (seeThrough || EmbedRulesImpl.rendersOver(cell.state()))
+				? cell.state()
+				: null;
 			final List<Embed> encasedParts = cell == null ? List.of() : drawnParts(cell.parts(), seeThrough);
 			final List<Embed> parts = members(encasedParts, shownParts);
 			final CellOcclusion.Filter[] filters = CellOcclusion.filters(state, cell != null, encased, parts);
-			final Embed filler = cell == null ? filler(shownParts) : null;
+			final Embed filler = cell == null
+				? filler(shownParts)
+				: null;
 			final CasingOverlay overlay = seeThrough ? new CasingOverlay(drawnSides(level, pos, state, null))
-				: filler != null ? new CasingOverlay(drawnSides(level, pos, filler.state(), edges(edges, filler.state()))) : null;
+				: filler != null
+					? new CasingOverlay(drawnSides(level, pos, filler.state(), edges(edges, filler.state())))
+					: null;
 			final CasingClip clip = cell != null ? CasingClip.of(over(encased, encasedParts))
-				: filler != null ? CasingClip.of(over(state, shownParts)) : null;
+				: filler != null
+					? CasingClip.of(over(state, shownParts))
+					: null;
 			int member = 1;
 			if (seeThrough && cell.state().hasBlockEntity()) {
-				final BlockEntity display = EncasedDisplays.get(pos, cell);
+				final BlockEntity display = EncasedDisplays.tryGetBlockEntity(pos, cell);
 				if (display != null) blockEntities.accept(display);
 			}
 			if (encased != null) {
@@ -128,15 +140,25 @@ public final class CellTesselator {
 				final Embed part = parts.get(i);
 				final CellOcclusion.Filter filter = filter(filters, member++);
 				if (part == filler) continue;
+
 				final CellMemberModel.Style style = i >= encasedParts.size()
-					? CellMemberModel.Style.filtered(filter).stilled(false).lined(partLines(liveParts, partLines, part)).underlaid(filler == null ? null : under(part, pos, overlay))
-					: inside(part.state(), pos, filter, seeThrough, part.offset().equals(Vec3.ZERO) ? overlay : null).stilled(true);
-				final CellMemberModel.Style culled = (!part.offset().equals(Vec3.ZERO)
-					? style.culled(culling(level, pos, part))
-					: i >= encasedParts.size() && drapes != null ? style.draped(drapes.member(part.state(), part)) : style)
-					.retextured(retextures(textures, part.state()))
-					.edged(i >= encasedParts.size() && part.offset().equals(Vec3.ZERO) ? edges(edges, part.state()) : null)
-					.buried(buried(buried, part.state(), part.offset()));
+					? CellMemberModel.Style.filtered(filter)
+						.stilled(false)
+						.lined(partLines(liveParts, partLines, part))
+						.underlaid(filler == null ? null : under(part, pos, overlay))
+					: inside(part.state(), pos, filter, seeThrough, part.offset().equals(Vec3.ZERO) ? overlay : null)
+						.stilled(true);
+
+				final CellMemberModel.Style culled = (
+					!part.offset().equals(Vec3.ZERO)
+						? style.culled(culling(level, pos, part))
+						: i >= encasedParts.size() && drapes != null
+							? style.draped(drapes.member(part.state(), part))
+							: style
+				).retextured(retextures(textures, part.state()))
+				.edged(i >= encasedParts.size() && part.offset().equals(Vec3.ZERO) ? edges(edges, part.state()) : null)
+				.buried(buried(buried, part.state(), part.offset()));
+
 				final List<float[]> footprints = footprints(state, part);
 				if (part == mixedPart) {
 					mixedPart(members, state, part, liveParts, culled, textures);
@@ -146,9 +168,29 @@ public final class CellTesselator {
 					for (float[] footprint : footprints) member(members, state, part.state(), part.offset(), culled.footprinted(footprint));
 				}
 			}
+
 			final CellMemberModel.Style primaryStyle = filler == null
-				? new CellMemberModel.Style(filter(filters, 0), null, overlay, clip, false, null, false, primaryLines)
-				: new CellMemberModel.Style(filter(filters, 0), under(new Embed(state), pos, overlay), null, null, false, null, false, primaryLines);
+				? new CellMemberModel.Style(
+					filter(filters, 0),
+					null,
+					overlay,
+					clip,
+					false,
+					null,
+					false,
+					primaryLines
+				)
+				: new CellMemberModel.Style(
+					filter(filters, 0),
+					under(new Embed(state), pos, overlay),
+					null,
+					null,
+					false,
+					null,
+					false,
+					primaryLines
+				);
+
 			primary.draw(primaryStyle
 				.draped(drapes == null ? null : drapes.member(state, null))
 				.retextured(retextures(textures, state))
@@ -177,10 +219,12 @@ public final class CellTesselator {
 
 	private static boolean hidden(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelFaces faces) {
 		if (faces.inner() != 0) return false;
+
 		final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 		for (Direction side : DIRECTIONS) {
 			if (Block.shouldRenderFace(state, level.getBlockState(neighbor.setWithOffset(pos, side)), side)) return false;
 		}
+
 		return true;
 	}
 
@@ -272,13 +316,11 @@ public final class CellTesselator {
 		return kept;
 	}
 
-	@Nullable
-	private static Retextures.Member retextures(@Nullable Retextures textures, BlockState state) {
+	private static @Nullable Retextures.Member retextures(@Nullable Retextures textures, BlockState state) {
 		return textures == null ? null : textures.member(state);
 	}
 
-	@Nullable
-	private static EdgeCulling.Member edges(@Nullable EdgeCulling.Tile edges, BlockState state) {
+	private static @Nullable EdgeCulling.Member edges(@Nullable EdgeCulling.Tile edges, BlockState state) {
 		return edges == null ? null : edges.member(state);
 	}
 
@@ -290,8 +332,7 @@ public final class CellTesselator {
 			}
 
 			@Override
-			@Nullable
-			public BlockState encased(BlockPos pos) {
+			public @Nullable BlockState encased(BlockPos pos) {
 				return view.frozenLib$getEncased(pos);
 			}
 		};
@@ -312,8 +353,7 @@ public final class CellTesselator {
 	 * @return the areas a layer on a step is drawn in, as {minX, minZ, maxX, maxZ, drop}, the drop being how far below the step
 	 * a lower step joined to it rests
 	 */
-	@Nullable
-	private static List<float[]> footprints(BlockState host, Embed part) {
+	private static @Nullable List<float[]> footprints(BlockState host, Embed part) {
 		if (!part.layer() || part.offset().y <= 0D || !part.isCentered() || !StepSurfaces.stepped(host)) return null;
 		final StepSurfaces.Step step = StepSurfaces.layerAt(host, part.offset().y);
 		if (step == null) return null;
@@ -324,13 +364,11 @@ public final class CellTesselator {
 		return footprints;
 	}
 
-	@Nullable
-	private static BuriedQuads.Member buried(@Nullable BuriedQuads.Tile tile, BlockState state, Vec3 offset) {
+	private static @Nullable BuriedQuads.Member buried(@Nullable BuriedQuads.Tile tile, BlockState state, Vec3 offset) {
 		return tile == null || state.hasOffsetFunction() ? null : tile.member(offset);
 	}
 
-	@Nullable
-	private static CellOcclusion.Filter filter(CellOcclusion.Filter @Nullable [] filters, int member) {
+	private static @Nullable CellOcclusion.Filter filter(CellOcclusion.Filter @Nullable [] filters, int member) {
 		return filters == null ? null : filters[member];
 	}
 
@@ -339,8 +377,7 @@ public final class CellTesselator {
 		return new CellMemberModel.Style(filter, state.getOffset(pos).equals(Vec3.ZERO) ? overlay : null, null, null, false, null, false, null);
 	}
 
-	@Nullable
-	private static CellMemberModel.Lines partLines(List<Embed> parts, CellMemberModel.Lines[] lines, Embed part) {
+	private static @Nullable CellMemberModel.Lines partLines(List<Embed> parts, CellMemberModel.Lines[] lines, Embed part) {
 		final int index = parts.indexOf(part);
 		return index < 0 ? null : lines[index];
 	}
@@ -359,14 +396,15 @@ public final class CellTesselator {
 		};
 	}
 
-	@Nullable
-	private static CellMemberModel.Lines lines(BlockAndTintGetter level, CellLines.Reader reader, BlockPos pos, BlockState state, double height) {
+	private static @Nullable CellMemberModel.Lines lines(BlockAndTintGetter level, CellLines.Reader reader, BlockPos pos, BlockState state, double height) {
 		if (state.is(Blocks.REDSTONE_WIRE)) {
 			float[] risers = null;
 			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				if (state.getValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(direction)) != RedstoneSide.UP) continue;
+
 				final double climb = CellLines.climb(reader, level, pos, pos.getY() + height, state, direction);
 				if (!CellLines.isPartial(climb)) continue;
+
 				if (risers == null) risers = CellMemberModel.Lines.noRisers();
 				risers[direction.get2DDataValue()] = (float) climb;
 			}
@@ -376,6 +414,7 @@ public final class CellTesselator {
 
 		final Direction up = CellLines.ascending(state.getValue(rail.getShapeProperty()));
 		if (up == null) return null;
+
 		final double climb = CellLines.climb(reader, level, pos, pos.getY() + height, state, up);
 		return CellLines.isPartial(climb) ? new CellMemberModel.Lines(CellMemberModel.Lines.noRisers(), (float) climb) : null;
 	}
@@ -399,22 +438,19 @@ public final class CellTesselator {
 		return over;
 	}
 
-	@Nullable
-	private static Embed filler(List<Embed> parts) {
+	private static @Nullable Embed filler(List<Embed> parts) {
 		for (Embed part : parts) {
 			if (CellPartRules.isFiller(part) && part.state().getRenderShape() == RenderShape.MODEL && !part.state().isSolidRender()) return part;
 		}
 		return null;
 	}
 
-	@Nullable
-	private static CasingOverlay under(Embed part, BlockPos pos, @Nullable CasingOverlay overlay) {
+	private static @Nullable CasingOverlay under(Embed part, BlockPos pos, @Nullable CasingOverlay overlay) {
 		if (overlay == null || !part.offset().equals(Vec3.ZERO) || EmbedRulesImpl.rendersOver(part.state())) return null;
 		return part.state().getOffset(pos).equals(Vec3.ZERO) ? overlay : null;
 	}
 
-	@Nullable
-	private static Embed solid(List<Embed> parts) {
+	private static @Nullable Embed solid(List<Embed> parts) {
 		for (Embed part : parts) {
 			if (part.offset().equals(Vec3.ZERO) && part.state().isSolidRender()) return part;
 		}
@@ -430,6 +466,7 @@ public final class CellTesselator {
 			faces[direction.ordinal()] = other.getFaceOcclusionShape(direction.getOpposite());
 			if (part.state().skipRendering(other, direction)) skipped |= CellMemberModel.side(direction);
 		}
+
 		return new CellMemberModel.Culling(part.offset(), faces, skipped);
 	}
 
@@ -447,6 +484,7 @@ public final class CellTesselator {
 			}
 			sides |= CellMemberModel.side(direction);
 		}
+
 		return sides;
 	}
 

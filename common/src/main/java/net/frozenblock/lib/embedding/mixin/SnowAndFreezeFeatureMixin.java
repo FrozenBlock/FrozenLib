@@ -43,8 +43,8 @@ public abstract class SnowAndFreezeFeatureMixin {
 			target = "Lnet/minecraft/world/level/biome/Biome;shouldFreeze(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Z)Z"
 		)
 	)
-	private boolean frozenLib$freezeHeldWater(Biome biome, LevelReader level, BlockPos pos, boolean mustBeAtEdge, Operation<Boolean> original) {
-		return HeldFluidScope.test(() -> original.call(biome, level, pos, mustBeAtEdge));
+	private boolean frozenLib$freezeHeldWater(Biome biome, LevelReader level, BlockPos pos, boolean checkNeighbors, Operation<Boolean> original) {
+		return HeldFluidScope.test(() -> original.call(biome, level, pos, checkNeighbors));
 	}
 
 	@WrapOperation(

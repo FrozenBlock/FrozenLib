@@ -62,11 +62,13 @@ public final class EmbedFamilyData {
 		for (Source source : sources) {
 			final Parsed parsed = parse(source, problems);
 			if (parsed == null) continue;
+
 			final List<Parsed> stack = byId.computeIfAbsent(source.id(), id -> new ArrayList<>());
 			if (!stack.isEmpty() && (stack.getFirst().block() != null) != (parsed.block() != null)) {
 				problems.accept(source.describe() + ": its type differs from the lower packs' files for " + source.id() + ", so it is skipped");
 				continue;
 			}
+
 			stack.add(parsed);
 		}
 
@@ -74,6 +76,7 @@ public final class EmbedFamilyData {
 		final Set<Identifier> fluidIds = new HashSet<>();
 		byId.forEach((id, stack) -> {
 			if (stack.isEmpty()) return;
+
 			if (stack.getFirst().block() != null) {
 				blockIds.add(id);
 			} else {
@@ -91,6 +94,7 @@ public final class EmbedFamilyData {
 					problems.accept(parsed.source().describe() + ": " + missing.get().describe() + " does not exist, so this file is skipped");
 					continue;
 				}
+
 				if (parsed.replace()) loaded.clear();
 				loaded.add(parsed);
 			}
@@ -120,8 +124,7 @@ public final class EmbedFamilyData {
 		return problems;
 	}
 
-	@Nullable
-	private static Parsed parse(Source source, Consumer<String> problems) {
+	private static @Nullable Parsed parse(Source source, Consumer<String> problems) {
 		final List<String> errors = new ArrayList<>();
 		final Consumer<String> warn = message -> problems.accept(source.describe() + ": " + message);
 		try {
@@ -135,13 +138,13 @@ public final class EmbedFamilyData {
 				final BlockFamily family = parseBlock(source, object, errors, warn);
 				if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors));
 				return new Parsed(source, replace, family, null);
-			}
-			if ("fluid".equals(type)) {
+			} else if ("fluid".equals(type)) {
 				unknownKeys(object, FLUID_KEYS, "", warn);
 				final FluidFamily family = parseFluid(source, object, errors, warn);
 				if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors));
 				return new Parsed(source, replace, null, family);
 			}
+
 			if (type != null) errors.add("type must be \"block\" or \"fluid\", not \"" + type + "\"");
 			throw new IllegalArgumentException(String.join("; ", errors));
 		} catch (RuntimeException exception) {
@@ -153,6 +156,7 @@ public final class EmbedFamilyData {
 	private static BlockFamily parseBlock(Source source, JsonObject object, List<String> errors, Consumer<String> warn) {
 		final Map<EmbedRole, Grant> embeds = roles(object, "embeds", errors, warn);
 		final Map<EmbedRole, Grant> hosts = roles(object, "hosts", errors, warn);
+
 		Optional<Boolean> breaks = Optional.empty();
 		if (object.has("when_encased")) {
 			final String value = asString(object.get("when_encased"), "when_encased", errors);
@@ -164,6 +168,7 @@ public final class EmbedFamilyData {
 				errors.add("when_encased must be \"keep\" or \"break\"");
 			}
 		}
+
 		Optional<Boolean> keeps = Optional.empty();
 		if (object.has("when_unsupported")) {
 			final String value = asString(object.get("when_unsupported"), "when_unsupported", errors);
@@ -175,6 +180,7 @@ public final class EmbedFamilyData {
 				errors.add("when_unsupported must be \"auto\", \"keep\" or \"break\"");
 			}
 		}
+
 		Optional<Draw> draw = Optional.empty();
 		Optional<Boolean> shows = Optional.empty();
 		if (object.has("rendering")) {
@@ -204,6 +210,7 @@ public final class EmbedFamilyData {
 				}
 			}
 		}
+
 		Optional<String> mixCount = Optional.empty();
 		if (object.has("mixes")) {
 			final JsonElement element = object.get("mixes");
@@ -220,6 +227,7 @@ public final class EmbedFamilyData {
 				}
 			}
 		}
+
 		Optional<Integer> openTopLayers = Optional.empty();
 		if (object.has("open_top_layers")) {
 			final JsonElement element = object.get("open_top_layers");
@@ -234,6 +242,7 @@ public final class EmbedFamilyData {
 				errors.add("open_top_layers must be a whole number from 1 to 8");
 			}
 		}
+
 		return new BlockFamily(source.id(), embeds, hosts, breaks, keeps, draw, shows, mixCount, openTopLayers, List.of(source.describe()));
 	}
 
@@ -253,6 +262,7 @@ public final class EmbedFamilyData {
 				if (embeds.has("deny")) deny = entries(embeds.get("deny"), "embeds.deny", errors);
 			}
 		}
+
 		final List<Identifier> like = new ArrayList<>();
 		if (object.has("embeds_like")) {
 			for (JsonElement element : list(object.get("embeds_like"))) {
@@ -266,6 +276,7 @@ public final class EmbedFamilyData {
 				}
 			}
 		}
+
 		boolean allNative = false;
 		List<Entry> nativeHolders = List.of();
 		List<Entry> denied = List.of();
@@ -287,36 +298,41 @@ public final class EmbedFamilyData {
 				if (encases.has("deny")) denied = entries(encases.get("deny"), "encases.deny", errors);
 			}
 		}
+
 		return new FluidFamily(source.id(), in, through, deny, List.copyOf(like), allNative, nativeHolders, denied, List.of(source.describe()));
 	}
 
 	private static Map<EmbedRole, Grant> roles(JsonObject object, String key, List<String> errors, Consumer<String> warn) {
 		final Map<EmbedRole, Grant> roles = new EnumMap<>(EmbedRole.class);
 		if (!object.has(key)) return roles;
+
 		final JsonElement element = object.get(key);
 		if (!element.isJsonObject()) {
 			errors.add(key + " must be an object keyed by inside, layer, on_top, on_side or under");
 			return roles;
 		}
+
 		for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
 			final Optional<EmbedRole> role = EmbedRole.byName(entry.getKey());
 			if (role.isEmpty()) {
 				warn.accept(key + "." + entry.getKey() + " is not a role (inside, layer, on_top, on_side, under), so it is ignored");
 				continue;
 			}
+
 			final Grant grant = grant(entry.getValue(), key + "." + entry.getKey(), errors);
 			if (grant != null) roles.put(role.get(), grant);
 		}
+
 		return roles;
 	}
 
-	@Nullable
-	private static Grant grant(JsonElement element, String path, List<String> errors) {
+	private static @Nullable Grant grant(JsonElement element, String path, List<String> errors) {
 		if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isBoolean()) {
 			if (element.getAsBoolean()) return new Grant(true, List.of(), List.of());
 			errors.add(path + ": false is not allowed");
 			return null;
 		}
+
 		if (element.isJsonObject() && !element.getAsJsonObject().has("id")) {
 			final JsonObject object = element.getAsJsonObject();
 			for (String key : object.keySet()) {
@@ -328,6 +344,7 @@ public final class EmbedFamilyData {
 			final List<Entry> denied = object.has("deny") ? entries(object.get("deny"), path + ".deny", errors) : List.of();
 			return new Grant(any, allowed, denied);
 		}
+
 		return new Grant(false, entries(element, path, errors), List.of());
 	}
 
@@ -337,11 +354,11 @@ public final class EmbedFamilyData {
 			final Entry entry = entry(item, path, errors);
 			if (entry != null) entries.add(entry);
 		}
+
 		return List.copyOf(entries);
 	}
 
-	@Nullable
-	private static Entry entry(JsonElement element, String path, List<String> errors) {
+	private static @Nullable Entry entry(JsonElement element, String path, List<String> errors) {
 		String value;
 		boolean required = true;
 		if (element.isJsonObject()) {
@@ -370,6 +387,7 @@ public final class EmbedFamilyData {
 		} else {
 			kind = EntryKind.BLOCK;
 		}
+
 		if (kind != EntryKind.SELECTOR) {
 			final Identifier id = Identifier.tryParse(value);
 			if (id == null) {
@@ -378,28 +396,29 @@ public final class EmbedFamilyData {
 			}
 			value = id.toString();
 		}
+
 		return new Entry(kind, value, required);
 	}
 
 	private static List<JsonElement> list(JsonElement element) {
 		if (!element.isJsonArray()) return List.of(element);
+
 		final JsonArray array = element.getAsJsonArray();
 		final List<JsonElement> list = new ArrayList<>(array.size());
 		array.forEach(list::add);
 		return list;
 	}
 
-	@Nullable
-	private static String string(JsonObject object, String key, List<String> errors) {
+	private static @Nullable String string(JsonObject object, String key, List<String> errors) {
 		if (!object.has(key)) {
 			errors.add("\"" + key + "\" is missing");
 			return null;
 		}
+
 		return asString(object.get(key), key, errors);
 	}
 
-	@Nullable
-	private static String asString(JsonElement element, String path, List<String> errors) {
+	private static @Nullable String asString(JsonElement element, String path, List<String> errors) {
 		if (element instanceof JsonPrimitive primitive && primitive.isString()) return primitive.getAsString();
 		errors.add(path + " must be a string");
 		return null;
@@ -427,6 +446,7 @@ public final class EmbedFamilyData {
 	private static <T> List<T> concat(List<T> first, List<T> second) {
 		if (second.isEmpty()) return first;
 		if (first.isEmpty()) return second;
+
 		final List<T> joined = new ArrayList<>(first.size() + second.size());
 		joined.addAll(first);
 		joined.addAll(second);

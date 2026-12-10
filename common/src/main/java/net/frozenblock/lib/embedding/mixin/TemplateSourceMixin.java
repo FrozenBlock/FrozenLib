@@ -37,9 +37,9 @@ public abstract class TemplateSourceMixin {
 			target = "Lnet/minecraft/util/datafix/DataFixTypes;updateToCurrentVersion(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/nbt/CompoundTag;I)Lnet/minecraft/nbt/CompoundTag;"
 		)
 	)
-	private CompoundTag frozenLib$upgradeCells(DataFixTypes type, DataFixer fixer, CompoundTag tag, int version, Operation<CompoundTag> original) {
-		final CompoundTag upgraded = original.call(type, fixer, tag, version);
-		EmbedDataFix.structure(tag, upgraded, version);
+	private CompoundTag frozenLib$upgradeCells(DataFixTypes type, DataFixer fixer, CompoundTag tag, int fromVersion, Operation<CompoundTag> original) {
+		final CompoundTag upgraded = original.call(type, fixer, tag, fromVersion);
+		EmbedDataFix.structure(tag, upgraded, fromVersion);
 		return upgraded;
 	}
 }

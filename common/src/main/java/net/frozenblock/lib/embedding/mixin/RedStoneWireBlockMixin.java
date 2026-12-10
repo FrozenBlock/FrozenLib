@@ -68,6 +68,7 @@ public abstract class RedStoneWireBlockMixin {
 		final double from = CellPartContext.heightAt(level, pos, dust);
 		final double other = CellLines.levelIn(reader, neighbor, dust);
 		if (!CellLines.isPartial(other - from)) return original;
+
 		return CellLines.connects(reader, level, pos, from, neighbor, other, dust) ? RedstoneSide.UP : original;
 	}
 
@@ -84,25 +85,37 @@ public abstract class RedStoneWireBlockMixin {
 		VoxelShape risers = Shapes.empty();
 		final double base = CellPartContext.levelOf(level, pos, state);
 		final CellLines.Reader reader = CellLines.reader(level);
+
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			final EnumProperty<RedstoneSide> side = RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(direction);
 			if (state.getValue(side) != RedstoneSide.UP) continue;
+
 			final double climb = CellLines.climb(reader, level, pos, base, state, direction);
 			if (!CellLines.isPartial(climb)) continue;
+
 			flat = flat.setValue(side, RedstoneSide.SIDE);
 			risers = Shapes.or(risers, CellLines.riser(direction, 0D, climb));
 		}
+
 		return flat == state ? original : Shapes.or(flat.getShape(getter, pos), risers);
 	}
 
+	// TODO: use inject + localref
 	@ModifyVariable(method = "getSignal", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginSignal(BlockPos pos, @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) BlockGetter level) {
+	private BlockPos frozenLib$beginSignal(
+		BlockPos pos,
+		@Local(argsOnly = true) BlockState state,
+		@Local(argsOnly = true) BlockGetter level
+	) {
 		if (level instanceof LevelReader reader) CellPartContext.beginLines(reader, pos, state);
 		return pos;
 	}
 
 	@ModifyReturnValue(method = "getSignal", at = @At("RETURN"))
-	private int frozenLib$endSignal(int signal, @Local(argsOnly = true) BlockPos pos) {
+	private int frozenLib$endSignal(
+		int signal,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		CellPartContext.endLines(pos);
 		return signal;
 	}
@@ -123,13 +136,20 @@ public abstract class RedStoneWireBlockMixin {
 	}
 
 	@ModifyReturnValue(method = "updateShape", at = @At("RETURN"))
-	private BlockState frozenLib$endShape(BlockState shaped, @Local(argsOnly = true, ordinal = 0) BlockPos pos) {
+	private BlockState frozenLib$endShape(
+		BlockState shaped,
+		@Local(argsOnly = true, ordinal = 0) BlockPos pos
+	) {
 		CellPartContext.endLines(pos);
 		return shaped;
 	}
 
 	@ModifyVariable(method = "updateIndirectNeighbourShapes", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginCorners(BlockPos pos, @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) LevelAccessor level) {
+	private BlockPos frozenLib$beginCorners(
+		BlockPos pos,
+		@Local(argsOnly = true) BlockState state,
+		@Local(argsOnly = true) LevelAccessor level
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}
@@ -141,7 +161,11 @@ public abstract class RedStoneWireBlockMixin {
 	}
 
 	@ModifyVariable(method = "onPlace", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginPlaced(BlockPos pos, @Local(argsOnly = true, ordinal = 0) BlockState state, @Local(argsOnly = true) Level level) {
+	private BlockPos frozenLib$beginPlaced(
+		BlockPos pos,
+		@Local(argsOnly = true, ordinal = 0) BlockState state,
+		@Local(argsOnly = true) Level level
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}
@@ -153,7 +177,11 @@ public abstract class RedStoneWireBlockMixin {
 	}
 
 	@ModifyVariable(method = "affectNeighborsAfterRemoval", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginRemoved(BlockPos pos, @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) ServerLevel level) {
+	private BlockPos frozenLib$beginRemoved(
+		BlockPos pos,
+		@Local(argsOnly = true) BlockState state,
+		@Local(argsOnly = true) ServerLevel level
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}
@@ -165,7 +193,11 @@ public abstract class RedStoneWireBlockMixin {
 	}
 
 	@ModifyVariable(method = "neighborChanged", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginPowered(BlockPos pos, @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) Level level) {
+	private BlockPos frozenLib$beginPowered(
+		BlockPos pos,
+		@Local(argsOnly = true) BlockState state,
+		@Local(argsOnly = true) Level level
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}
@@ -178,8 +210,13 @@ public abstract class RedStoneWireBlockMixin {
 
 	@WrapMethod(method = "useWithoutItem")
 	private InteractionResult frozenLib$toggledAmongParts(
-		BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit, Operation<InteractionResult> original
+		BlockState state,
+		Level level,
+		BlockPos pos,
+		Player player,
+		BlockHitResult hitResult,
+		Operation<InteractionResult> original
 	) {
-		return CellPartContext.readingLines(level, pos, state, () -> original.call(state, level, pos, player, hit));
+		return CellPartContext.readingLines(level, pos, state, () -> original.call(state, level, pos, player, hitResult));
 	}
 }

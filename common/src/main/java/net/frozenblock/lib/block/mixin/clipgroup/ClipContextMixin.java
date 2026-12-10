@@ -42,9 +42,9 @@ public class ClipContextMixin implements ClipGroupContext {
 	public boolean frozenLib$passesThrough(BlockState state) {
 		final ClipGroup[] groups = this.frozenLib$groups;
 		if (groups == null) return false;
-		for (ClipGroup group : groups) {
-			if (group.contains(state)) return true;
-		}
+
+		for (ClipGroup group : groups) if (group.contains(state)) return true;
+
 		return false;
 	}
 }

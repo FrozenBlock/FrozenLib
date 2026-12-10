@@ -44,9 +44,9 @@ public abstract class BiomeMixin {
 		boolean original,
 		@Local(argsOnly = true) LevelReader level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local BlockState state
+		@Local(name = "blockState") BlockState blockState
 	) {
-		return original || HeldFluidScope.isOpen() && level.getFluidState(pos).is(Fluids.WATER) && LoggedFluidReactions.freezesHeldWater(level, pos, state);
+		return original || HeldFluidScope.isOpen() && level.getFluidState(pos).is(Fluids.WATER) && LoggedFluidReactions.freezesHeldWater(level, pos, blockState);
 	}
 
 	@ModifyExpressionValue(
@@ -60,7 +60,7 @@ public abstract class BiomeMixin {
 		boolean original,
 		@Local(argsOnly = true) LevelReader level,
 		@Local(argsOnly = true) BlockPos pos,
-		@Local BlockState state
+		@Local(name = "state") BlockState state
 	) {
 		return original || HeldFluidScope.isOpen() && LayerSnowfall.takesSnow(level, pos, state);
 	}
@@ -72,7 +72,11 @@ public abstract class BiomeMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;canSurvive(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z"
 		)
 	)
-	private boolean frozenLib$snowOnHostTops(boolean original, @Local(argsOnly = true) LevelReader level, @Local(argsOnly = true) BlockPos pos) {
+	private boolean frozenLib$snowOnHostTops(
+		boolean original,
+		@Local(argsOnly = true) LevelReader level,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return original || HeldFluidScope.isOpen() && LayerSnowfall.restsBelow(level, pos);
 	}
 }

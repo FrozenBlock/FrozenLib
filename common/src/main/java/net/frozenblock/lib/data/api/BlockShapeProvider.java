@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Writes block shape files to {@code data/<namespace>/frozenlib/block_shape/}.
  */
-public abstract class BlockShapeProvider extends FrozenJsonProvider<BlockShapeProvider.ShapeFile> {
+public abstract class BlockShapeProvider extends FrozenLibJsonProvidewr<BlockShapeProvider.ShapeFile> {
 
 	protected BlockShapeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		super(output, PackOutput.Target.DATA_PACK, "frozenlib/block_shape", registries);

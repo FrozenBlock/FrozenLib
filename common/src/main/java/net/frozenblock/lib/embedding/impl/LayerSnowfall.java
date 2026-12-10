@@ -49,13 +49,18 @@ public final class LayerSnowfall {
 
 	public static boolean restsBelow(LevelReader level, BlockPos pos) {
 		if (!level.getBlockState(pos).isAir() || level.isOutsideBuildHeight(pos.below())) return false;
+
 		final BlockPos below = pos.below();
 		if (!level.getFluidState(below).isEmpty()) return false;
+
 		final BlockState host = level.getBlockState(below);
 		if (takesSnow(level, below, host) && Blocks.SNOW.defaultBlockState().canSurvive(level, below)) return true;
+
 		if (StepSurfaces.stepped(host)) return CellPartRules.canRestOn(host, Blocks.SNOW.defaultBlockState());
+
 		final Embed top = CellPartRules.top(host, EmbeddedBlocksImpl.get(level, below));
 		if (top.state().is(Blocks.SNOW) && top.offset().y > 0D) return true;
+
 		return CellPartRules.carries(top.state(), Blocks.SNOW.defaultBlockState()) && CellPartRules.canRestOn(top.state(), Blocks.SNOW.defaultBlockState());
 	}
 
@@ -70,12 +75,14 @@ public final class LayerSnowfall {
 			final int layers = Math.min(accumulation, MAX_LAYERS);
 			final boolean around = EmbeddedBlocksImpl.landAround(level, target, snow, layers);
 			if (!EmbeddedBlocksImpl.landOnSteps(level, target, snow, layers) && !around) return false;
+
 			refreshSnowy(level, target.below());
 			return true;
 		}
 		final Embed existing = target.equals(pos) ? snowLayer(level, target) : CellPartRules.top(level.getBlockState(target), EmbeddedBlocksImpl.get(level, target));
 		if (existing != null && existing.state().is(snow.getBlock()) && existing.state().getValue(SnowLayerBlock.LAYERS) >= Math.min(accumulation, MAX_LAYERS)) return false;
 		if (!EmbeddedBlocksImpl.land(level, target, snow)) return false;
+
 		refreshSnowy(level, target.below());
 		return true;
 	}
@@ -85,6 +92,7 @@ public final class LayerSnowfall {
 		final BlockState host = level.getBlockState(target);
 		final List<Embed> parts = EmbeddedBlocksImpl.get(level, target);
 		if (!target.equals(pos) && StepSurfaces.stepped(host)) return stepsInWorldgen(level, target, host, parts, snow);
+
 		final Embed layer;
 		if (target.equals(pos) || canLayerAround(level, target, host, parts, snow)) {
 			if (!CellPartRules.canLayerInto(host, snow) || hasLayer(parts)) return false;
@@ -92,8 +100,10 @@ public final class LayerSnowfall {
 		} else {
 			final Embed top = CellPartRules.top(host, parts);
 			if (!CellPartRules.carries(top.state(), snow) || !CellPartRules.canRestOn(top.state(), snow)) return false;
+
 			layer = Embed.raised(snow, top.offset().y + CellPartRules.surface(top.state()));
 		}
+
 		if (!CellPartRules.withinCell(layer) || !CellPartRules.fits(level, target, host, parts, layer)) return false;
 
 		final List<Embed> updated = new ArrayList<>(parts);
@@ -107,21 +117,26 @@ public final class LayerSnowfall {
 
 	private static boolean stepsInWorldgen(WorldGenLevel level, BlockPos pos, BlockState host, List<Embed> parts, BlockState snow) {
 		final List<Embed> updated = new ArrayList<>(parts);
+
 		if (canLayerAround(level, pos, host, parts, snow)) {
 			final Embed around = new Embed(snow);
 			if (CellPartRules.fits(level, pos, host, updated, around)) updated.add(around);
 		}
+
 		if (CellPartRules.canRestOn(host, snow)) {
 			for (StepSurfaces.Step step : StepSurfaces.layers(host)) {
 				final Embed piece = Embed.raised(snow, step.height());
 				if (CellPartRules.withinCell(host, piece) && CellPartRules.fits(level, pos, host, updated, piece)) updated.add(piece);
 			}
 		}
+
 		if (updated.size() == parts.size()) return false;
+
 		final ChunkAccess chunk = level.getChunk(pos);
 		final LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
 		CellPartStorage.of(section).frozenLib$setParts(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, List.copyOf(updated));
 		chunk.markUnsaved();
+
 		return true;
 	}
 
@@ -137,14 +152,11 @@ public final class LayerSnowfall {
 	}
 
 	private static boolean hasLayer(List<Embed> parts) {
-		for (Embed part : parts) {
-			if (CellPartRules.isLayer(part)) return true;
-		}
+		for (Embed part : parts) if (CellPartRules.isLayer(part)) return true;
 		return false;
 	}
 
-	@Nullable
-	private static Embed snowLayer(BlockGetter level, BlockPos pos) {
+	private static @Nullable Embed snowLayer(BlockGetter level, BlockPos pos) {
 		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
 			if (CellPartRules.isLayer(part) && part.state().is(Blocks.SNOW)) return part;
 		}

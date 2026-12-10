@@ -57,8 +57,17 @@ public abstract class BlockCollisionsMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;hasLargeCollisionShape()Z"
 		)
 	)
-	private boolean frozenLib$largeMembers(boolean original, @Local BlockGetter chunk, @Local BlockState state) {
-		return original || !this.onlySuffocatingBlocks && EmbedRulesImpl.mayHoldContent(state) && chunk instanceof ChunkAccess access && EmbeddedBlocksImpl.hasLargeMember(access, this.pos);
+	private boolean frozenLib$largeMembers(
+		boolean original,
+		@Local(name = "chunk") BlockGetter chunk,
+		@Local(name = "blockState") BlockState state) {
+		return original
+			|| (
+				!this.onlySuffocatingBlocks
+				&& EmbedRulesImpl.mayHoldContent(state)
+				&& chunk instanceof ChunkAccess access
+				&& EmbeddedBlocksImpl.hasLargeMember(access, this.pos)
+			);
 	}
 
 	@ModifyExpressionValue(
@@ -68,7 +77,11 @@ public abstract class BlockCollisionsMixin {
 			target = "Lnet/minecraft/world/phys/shapes/CollisionContext;getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/CollisionGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
 		)
 	)
-	private VoxelShape frozenLib$addMemberCollisions(VoxelShape original, @Local BlockGetter chunk, @Local BlockState state) {
+	private VoxelShape frozenLib$addMemberCollisions(
+		VoxelShape original,
+		@Local(name = "chunk") BlockGetter chunk,
+		@Local(name = "blockState") BlockState state
+	) {
 		if (this.onlySuffocatingBlocks || !EmbedRulesImpl.mayHoldContent(state) || !(chunk instanceof ChunkAccess access)) return original;
 		return EmbeddedBlocksImpl.withMembers(access, this.collisionGetter, this.pos, original, this.context);
 	}

@@ -19,7 +19,7 @@ package net.frozenblock.lib;
 
 import lombok.experimental.UtilityClass;
 import net.fabricmc.frozenblock.datafixer.impl.client.ClientFreezer;
-import net.frozenblock.lib.block.client.impl.shape.BlockOutlineFiles;
+import net.frozenblock.lib.block.client.impl.shape.BlockOutlineLoader;
 import net.frozenblock.lib.cape.client.api.ClientCapeUtil;
 import net.frozenblock.lib.config.v2.ConfigSerializer;
 import net.frozenblock.lib.debug.client.gui.FrozenLibDebugScreenEntries;
@@ -83,7 +83,7 @@ public final class FrozenLibClient {
 		FileTransferEventListenerClient.init();
 		BlockOverlays.init();
 		BlockCulling.init();
-		BlockOutlineFiles.init();
+		BlockOutlineLoader.init();
 		AudioFilterFiles.init();
 		SoundBindingFiles.init();
 		BoundSoundsClient.init();

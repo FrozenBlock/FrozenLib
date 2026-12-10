@@ -46,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class BlockShapeFiles {
+public final class BlockShapeLoader {
 	public static final FileToIdConverter DATA_FILES = FileToIdConverter.json("frozenlib/block_shape");
 	private static volatile List<BlockShapeData.RawFile> server = List.of();
 	private static volatile List<BlockShapeData.RawFile> built = List.of();
@@ -124,6 +124,7 @@ public final class BlockShapeFiles {
 				FrozenLibConstants.LOGGER.error("Could not read {} from {}", id, resource.sourcePackId(), exception);
 			}
 		}
+
 		found.sort(Comparator.<BlockShapeData.RawFile>comparingInt(file -> packOrder.getOrDefault(file.pack(), -1)).thenComparing(BlockShapeData.RawFile::id));
 		return List.copyOf(found);
 	}

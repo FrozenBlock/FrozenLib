@@ -65,19 +65,30 @@ public abstract class BaseRailBlockMixin {
 	}
 
 	@ModifyVariable(method = "updateDir", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginTurn(BlockPos pos, @Local(argsOnly = true) Level level, @Local(argsOnly = true) BlockState state) {
+	private BlockPos frozenLib$beginTurn(
+		BlockPos pos,
+		@Local(argsOnly = true) Level level,
+		@Local(argsOnly = true) BlockState state
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}
 
 	@ModifyReturnValue(method = "updateDir", at = @At("RETURN"))
-	private BlockState frozenLib$endTurn(BlockState turned, @Local(argsOnly = true) BlockPos pos) {
+	private BlockState frozenLib$endTurn(
+		BlockState turned,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		CellPartContext.endLines(pos);
 		return turned;
 	}
 
 	@ModifyVariable(method = "onPlace", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginPlaced(BlockPos pos, @Local(argsOnly = true, ordinal = 0) BlockState state, @Local(argsOnly = true) Level level) {
+	private BlockPos frozenLib$beginPlaced(
+		BlockPos pos,
+		@Local(argsOnly = true, ordinal = 0) BlockState state,
+		@Local(argsOnly = true) Level level
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}
@@ -89,7 +100,11 @@ public abstract class BaseRailBlockMixin {
 	}
 
 	@ModifyVariable(method = "affectNeighborsAfterRemoval", at = @At("HEAD"), argsOnly = true)
-	private BlockPos frozenLib$beginRemoved(BlockPos pos, @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) ServerLevel level) {
+	private BlockPos frozenLib$beginRemoved(
+		BlockPos pos,
+		@Local(argsOnly = true) BlockState state,
+		@Local(argsOnly = true) ServerLevel level
+	) {
 		CellPartContext.beginLines(level, pos, state);
 		return pos;
 	}

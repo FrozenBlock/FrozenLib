@@ -56,7 +56,6 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Pseudo
 @Mixin(DefaultFluidRenderer.class)
 public abstract class DefaultFluidRendererMixin {
-
 	@Shadow
 	@Final
 	private BlockPos.MutableBlockPos scratchPos;
@@ -75,6 +74,7 @@ public abstract class DefaultFluidRendererMixin {
 	@Shadow
 	@Final
 	private float[] brightness;
+
 	@Unique
 	@Nullable
 	private LightPipeline frozenLib$innerLighter;
@@ -120,13 +120,13 @@ public abstract class DefaultFluidRendererMixin {
 	);
 
 	@Shadow
-	protected abstract float sampleFluidHeight(BlockAndTintGetter world, Fluid fluid, BlockPos pos);
+	protected abstract float sampleFluidHeight(BlockAndTintGetter world, Fluid fluid, BlockPos blockPos);
 
 	@Shadow
-	protected abstract boolean isFullBlockFluidSelfVisible(BlockState state, Direction direction);
+	protected abstract boolean isFullBlockFluidSelfVisible(BlockState selfBlockState, Direction facing);
 
 	@Shadow
-	protected abstract boolean isSideExposedOffset(BlockAndTintGetter world, BlockState state, BlockPos origin, Direction direction, float height);
+	protected abstract boolean isSideExposedOffset(BlockAndTintGetter world, BlockState ownBlockState, BlockPos originPos, Direction dir, float height);
 
 	@Shadow
 	protected abstract void writeQuad(
@@ -136,8 +136,13 @@ public abstract class DefaultFluidRendererMixin {
 
 	@Shadow
 	protected abstract float fluidCornerHeight(
-		BlockAndTintGetter world, BlockPos origin, Fluid fluid, float self,
-		Direction alongZ, Direction alongX, float heightZ, float heightX, boolean exposedZ, boolean exposedX
+		BlockAndTintGetter world,
+		BlockPos origin,
+		Fluid fluid,
+		float fluidHeight,
+		Direction dirA, Direction dirB,
+		float fluidHeightA, float fluidHeightB,
+		boolean exposedA, boolean exposedB
 	);
 
 	@ModifyArg(
@@ -222,15 +227,15 @@ public abstract class DefaultFluidRendererMixin {
 		LevelSlice level,
 		BlockPos pos,
 		LightPipeline lighter,
-		Direction direction,
+		Direction dir,
 		ModelQuadFacing facing,
 		float brightness,
 		ColorProvider<FluidState> colorProvider,
-		FluidState fluid
+		FluidState fluidState
 	) {
 		if (DividedFluidRendering.inner(pos)) {
 			this.frozenLib$innerLighter = lighter;
-			this.frozenLib$innerDirection = direction;
+			this.frozenLib$innerDirection = dir;
 			this.frozenLib$innerFacing = facing;
 			this.frozenLib$innerBrightness = brightness;
 		}
@@ -246,6 +251,7 @@ public abstract class DefaultFluidRendererMixin {
 	)
 	private FluidState frozenLib$addLoggedSideFluid(FluidState original, @Local(argsOnly = true) BlockGetter level) {
 		if (!frozenLib$holdsFluids(level) || !original.isEmpty()) return original;
+
 		final FluidState logged = level.getFluidState(this.secondScratchPos);
 		return level instanceof BlockAndTintGetter tinted ? DividedFluidRendering.facing(tinted, this.secondScratchPos, logged) : logged;
 	}
@@ -262,7 +268,9 @@ public abstract class DefaultFluidRendererMixin {
 		@Local(argsOnly = true) BlockAndTintGetter level,
 		@Local(argsOnly = true) BlockPos pos
 	) {
-		return frozenLib$holdsFluids(level) && original.isEmpty() ? DividedFluidRendering.heightFacing(level, pos, level.getFluidState(pos)) : original;
+		return frozenLib$holdsFluids(level) && original.isEmpty()
+			? DividedFluidRendering.heightFacing(level, pos, level.getFluidState(pos))
+			: original;
 	}
 
 	@ModifyArg(
@@ -284,8 +292,12 @@ public abstract class DefaultFluidRendererMixin {
 			target = "Lnet/minecraft/client/renderer/block/BlockAndTintGetter;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$sampleFluidAboveFacing(FluidState fluid, @Local(argsOnly = true) BlockAndTintGetter level) {
+	private FluidState frozenLib$sampleFluidAboveFacing(
+		FluidState fluid,
+		@Local(argsOnly = true) BlockAndTintGetter level
+	) {
 		if (!frozenLib$holdsFluids(level)) return fluid;
+
 		final BlockPos above = this.frozenLib$asked;
 		final BlockState aboveState = level.getBlockState(above);
 		return aboveState.getFluidState().isEmpty() ? DividedFluidRendering.heightFacing(level, above.immutable(), fluid) : fluid;
@@ -334,6 +346,7 @@ public abstract class DefaultFluidRendererMixin {
 		final int dx = this.frozenLib$cornerX;
 		final int dz = this.frozenLib$cornerZ;
 		if (!DividedFluidRendering.sharesCorner(pos, dx, dz)) return original;
+
 		return this.frozenLib$cornerHeight(level, pos.immutable(), state, fluid.getType(), this.frozenLib$cornerSelf, dx, dz);
 	}
 
@@ -344,8 +357,8 @@ public abstract class DefaultFluidRendererMixin {
 			final Direction x = cornerX < 0 ? Direction.WEST : Direction.EAST;
 			final float zHeight = this.sampleFluidHeight(world, fluid, pos.relative(z));
 			final float xHeight = this.sampleFluidHeight(world, fluid, pos.relative(x));
-			final boolean zExposed = this.isFullBlockFluidSelfVisible(state, z) && this.isSideExposedOffset(world, state, pos, z, 1.0F);
-			final boolean xExposed = this.isFullBlockFluidSelfVisible(state, x) && this.isSideExposedOffset(world, state, pos, x, 1.0F);
+			final boolean zExposed = this.isFullBlockFluidSelfVisible(state, z) && this.isSideExposedOffset(world, state, pos, z, 1F);
+			final boolean xExposed = this.isFullBlockFluidSelfVisible(state, x) && this.isSideExposedOffset(world, state, pos, x, 1F);
 			return this.fluidCornerHeight(world, pos, fluid, self, z, x, zHeight, xHeight, zExposed, xExposed);
 		});
 	}
@@ -358,8 +371,13 @@ public abstract class DefaultFluidRendererMixin {
 			ordinal = 0
 		)
 	)
-	private FluidState frozenLib$addLoggedFluidAbove(FluidState original, @Local(argsOnly = true) BlockAndTintGetter level) {
-		return frozenLib$holdsFluids(level) && original.isEmpty() ? DividedFluidRendering.facing(level, this.scratchPos, level.getFluidState(this.scratchPos)) : original;
+	private FluidState frozenLib$addLoggedFluidAbove(
+		FluidState original,
+		@Local(argsOnly = true) BlockAndTintGetter level
+	) {
+		return frozenLib$holdsFluids(level) && original.isEmpty()
+			? DividedFluidRendering.facing(level, this.scratchPos, level.getFluidState(this.scratchPos))
+			: original;
 	}
 
 	@ModifyExpressionValue(
@@ -370,8 +388,12 @@ public abstract class DefaultFluidRendererMixin {
 			ordinal = 1
 		)
 	)
-	private FluidState frozenLib$addLoggedNeighborFluid(FluidState original, @Local(argsOnly = true) BlockAndTintGetter level) {
+	private FluidState frozenLib$addLoggedNeighborFluid(
+		FluidState original,
+		@Local(argsOnly = true) BlockAndTintGetter level
+	) {
 		if (!frozenLib$holdsFluids(level) || !original.isEmpty()) return original;
+
 		final BlockPos below = this.scratchPos.below();
 		return DividedFluidRendering.facing(level, below, level.getFluidState(below));
 	}
@@ -394,7 +416,7 @@ public abstract class DefaultFluidRendererMixin {
 		TranslucentGeometryCollector collector,
 		Material material,
 		BlockPos offset,
-		ModelQuadView view,
+		ModelQuadView quad,
 		ModelQuadFacing facing,
 		boolean flip,
 		@Local(argsOnly = true, ordinal = 0) BlockPos blockPos,
@@ -403,10 +425,11 @@ public abstract class DefaultFluidRendererMixin {
 		@Local(argsOnly = true) ColorProvider<FluidState> colorProvider
 	) {
 		if (DividedFluidRendering.inner(blockPos)) {
-			this.frozenLib$writeInnerFaces(builder, collector, material, offset, view, facing, flip, blockPos, level, fluid, colorProvider);
+			this.frozenLib$writeInnerFaces(builder, collector, material, offset, quad, facing, flip, blockPos, level, fluid, colorProvider);
 			return false;
 		}
-		return !DividedFluidRendering.cuts(blockPos) || !this.frozenLib$writeCutFaces(builder, collector, material, offset, view, facing, flip, blockPos);
+
+		return !DividedFluidRendering.cuts(blockPos) || !this.frozenLib$writeCutFaces(builder, collector, material, offset, quad, facing, flip, blockPos);
 	}
 
 	@Unique
@@ -415,12 +438,12 @@ public abstract class DefaultFluidRendererMixin {
 		TranslucentGeometryCollector collector,
 		Material material,
 		BlockPos offset,
-		ModelQuadView view,
+		ModelQuadView quad,
 		ModelQuadFacing facing,
 		boolean flip,
 		BlockPos blockPos
 	) {
-		final ModelQuadViewMutable quad = this.quad;
+		final ModelQuadViewMutable mutableQuad = this.quad;
 		final float[] x = this.frozenLib$x;
 		final float[] y = this.frozenLib$y;
 		final float[] z = this.frozenLib$z;
@@ -433,41 +456,43 @@ public abstract class DefaultFluidRendererMixin {
 		System.arraycopy(this.brightness, 0, shades, 0, 4);
 		System.arraycopy(this.quadLightData.lm, 0, lights, 0, 4);
 		for (int i = 0; i < 4; i++) {
-			x[i] = quad.sodium$getX(i);
-			y[i] = quad.sodium$getY(i);
-			z[i] = quad.sodium$getZ(i);
-			u[i] = quad.sodium$getTexU(i);
-			v[i] = quad.sodium$getTexV(i);
+			x[i] = mutableQuad.sodium$getX(i);
+			y[i] = mutableQuad.sodium$getY(i);
+			z[i] = mutableQuad.sodium$getZ(i);
+			u[i] = mutableQuad.sodium$getTexU(i);
+			v[i] = mutableQuad.sodium$getTexV(i);
 		}
 
 		final List<float[]> weights = DividedFluidRendering.weights(blockPos, x, y, z);
 		if (weights == null) return false;
+
 		try {
 			for (float[] weight : weights) {
 				for (int vertex = 0; vertex < 4; vertex++) {
-					quad.setX(vertex, frozenLib$sum(weight, vertex, x));
-					quad.setY(vertex, Float.isNaN(weight[16 + vertex]) ? frozenLib$sum(weight, vertex, y) : weight[16 + vertex]);
-					quad.setZ(vertex, frozenLib$sum(weight, vertex, z));
-					quad.setTexU(vertex, frozenLib$sum(weight, vertex, u));
-					quad.setTexV(vertex, frozenLib$sum(weight, vertex, v));
+					mutableQuad.setX(vertex, frozenLib$sum(weight, vertex, x));
+					mutableQuad.setY(vertex, Float.isNaN(weight[16 + vertex]) ? frozenLib$sum(weight, vertex, y) : weight[16 + vertex]);
+					mutableQuad.setZ(vertex, frozenLib$sum(weight, vertex, z));
+					mutableQuad.setTexU(vertex, frozenLib$sum(weight, vertex, u));
+					mutableQuad.setTexV(vertex, frozenLib$sum(weight, vertex, v));
 					this.quadColors[vertex] = frozenLib$channels(weight, vertex, colors, 8, 4);
 					this.brightness[vertex] = frozenLib$sum(weight, vertex, shades);
 					this.quadLightData.lm[vertex] = frozenLib$channels(weight, vertex, lights, 16, 2);
 				}
-				this.writeQuad(builder, collector, material, offset, view, facing, flip);
+				this.writeQuad(builder, collector, material, offset, quad, facing, flip);
 			}
 		} finally {
 			for (int i = 0; i < 4; i++) {
-				quad.setX(i, x[i]);
-				quad.setY(i, y[i]);
-				quad.setZ(i, z[i]);
-				quad.setTexU(i, u[i]);
-				quad.setTexV(i, v[i]);
+				mutableQuad.setX(i, x[i]);
+				mutableQuad.setY(i, y[i]);
+				mutableQuad.setZ(i, z[i]);
+				mutableQuad.setTexU(i, u[i]);
+				mutableQuad.setTexV(i, v[i]);
 			}
 			System.arraycopy(colors, 0, this.quadColors, 0, 4);
 			System.arraycopy(shades, 0, this.brightness, 0, 4);
 			System.arraycopy(lights, 0, this.quadLightData.lm, 0, 4);
 		}
+
 		return true;
 	}
 
@@ -477,7 +502,7 @@ public abstract class DefaultFluidRendererMixin {
 		TranslucentGeometryCollector collector,
 		Material material,
 		BlockPos offset,
-		ModelQuadView view,
+		ModelQuadView quad,
 		ModelQuadFacing facing,
 		boolean flip,
 		BlockPos pos,
@@ -490,14 +515,14 @@ public abstract class DefaultFluidRendererMixin {
 		final ModelQuadFacing sideFacing = this.frozenLib$innerFacing;
 		if (lighter == null || direction == null || sideFacing == null || direction.getAxis().isVertical()) return;
 
-		final ModelQuadViewMutable quad = this.quad;
+		final ModelQuadViewMutable mutableQuad = this.quad;
 		final float[] face = this.frozenLib$face;
 		for (int i = 0; i < 4; i++) {
-			face[i * 5] = quad.sodium$getX(i);
-			face[i * 5 + 1] = quad.sodium$getY(i);
-			face[i * 5 + 2] = quad.sodium$getZ(i);
-			face[i * 5 + 3] = quad.sodium$getTexU(i);
-			face[i * 5 + 4] = quad.sodium$getTexV(i);
+			face[i * 5] = mutableQuad.sodium$getX(i);
+			face[i * 5 + 1] = mutableQuad.sodium$getY(i);
+			face[i * 5 + 2] = mutableQuad.sodium$getZ(i);
+			face[i * 5 + 3] = mutableQuad.sodium$getTexU(i);
+			face[i * 5 + 4] = mutableQuad.sodium$getTexV(i);
 		}
 		final List<float[]> faces = DividedFluidRendering.innerFaces(pos, face);
 		if (faces.isEmpty()) return;
@@ -511,22 +536,22 @@ public abstract class DefaultFluidRendererMixin {
 		try {
 			for (float[] inner : faces) {
 				for (int i = 0; i < 4; i++) {
-					quad.setX(i, inner[i * 5]);
-					quad.setY(i, inner[i * 5 + 1]);
-					quad.setZ(i, inner[i * 5 + 2]);
-					quad.setTexU(i, inner[i * 5 + 3]);
-					quad.setTexV(i, inner[i * 5 + 4]);
+					mutableQuad.setX(i, inner[i * 5]);
+					mutableQuad.setY(i, inner[i * 5 + 1]);
+					mutableQuad.setZ(i, inner[i * 5 + 2]);
+					mutableQuad.setTexU(i, inner[i * 5 + 3]);
+					mutableQuad.setTexV(i, inner[i * 5 + 4]);
 				}
-				this.updateQuad(quad, level, pos, lighter, direction, sideFacing, this.frozenLib$innerBrightness, colorProvider, fluid);
-				this.writeQuad(builder, collector, material, offset, view, facing, flip);
+				this.updateQuad(mutableQuad, level, pos, lighter, direction, sideFacing, this.frozenLib$innerBrightness, colorProvider, fluid);
+				this.writeQuad(builder, collector, material, offset, quad, facing, flip);
 			}
 		} finally {
 			for (int i = 0; i < 4; i++) {
-				quad.setX(i, face[i * 5]);
-				quad.setY(i, face[i * 5 + 1]);
-				quad.setZ(i, face[i * 5 + 2]);
-				quad.setTexU(i, face[i * 5 + 3]);
-				quad.setTexV(i, face[i * 5 + 4]);
+				mutableQuad.setX(i, face[i * 5]);
+				mutableQuad.setY(i, face[i * 5 + 1]);
+				mutableQuad.setZ(i, face[i * 5 + 2]);
+				mutableQuad.setTexU(i, face[i * 5 + 3]);
+				mutableQuad.setTexV(i, face[i * 5 + 4]);
 			}
 			System.arraycopy(colors, 0, this.quadColors, 0, 4);
 			System.arraycopy(shades, 0, this.brightness, 0, 4);

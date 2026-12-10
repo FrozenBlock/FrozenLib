@@ -39,6 +39,7 @@ public abstract class CollectingNeighborUpdaterMixin {
 	)
 	private boolean frozenLib$updateOutsideParts(CollectingNeighborUpdater updater) {
 		if (!CellPartContext.isRunning()) return true;
+
 		CellPartContext.suspend(this::runUpdates);
 		return false;
 	}

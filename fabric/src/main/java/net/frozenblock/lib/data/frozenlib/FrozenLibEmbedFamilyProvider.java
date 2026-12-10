@@ -21,9 +21,9 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.frozenblock.lib.data.api.EmbedFamilyProvider;
-import net.frozenblock.lib.embedding.api.EmbedFamilies;
+import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.frozenblock.lib.embedding.api.EmbedRole;
-import net.frozenblock.lib.embedding.api.EmbedTags;
+import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -41,45 +41,54 @@ public final class FrozenLibEmbedFamilyProvider extends EmbedFamilyProvider {
 		final Entry fences = Entry.tag(BlockTags.FENCES);
 		final Entry walls = Entry.tag(BlockTags.WALLS);
 
-		this.fluidFamily(EmbedFamilies.WATER)
-			.in(Entry.tag(EmbedTags.EMBEDS_WATER), Entry.tag(EmbedTags.DIVIDES_FLUIDS))
-			.flowsThrough(Entry.tag(EmbedTags.WATER_FLOWS_THROUGH));
-		this.fluidFamily(EmbedFamilies.LAVA)
-			.in(Entry.tag(EmbedTags.EMBEDS_LAVA))
-			.flowsThrough(Entry.tag(EmbedTags.LAVA_FLOWS_THROUGH));
+		this.fluidFamily(BlockEmbedFamilies.WATER)
+			.in(Entry.tag(FrozenLibEmbedBlockTags.EMBEDS_WATER), Entry.tag(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS))
+			.flowsThrough(Entry.tag(FrozenLibEmbedBlockTags.WATER_FLOWS_THROUGH));
 
-		this.blockFamily(EmbedFamilies.SNOW_LAYER)
-			.embeds(EmbedRole.LAYER, Entry.tag(EmbedTags.SNOWLOGGABLE))
+		this.fluidFamily(BlockEmbedFamilies.LAVA)
+			.in(Entry.tag(FrozenLibEmbedBlockTags.EMBEDS_LAVA))
+			.flowsThrough(Entry.tag(FrozenLibEmbedBlockTags.LAVA_FLOWS_THROUGH));
+
+		this.blockFamily(BlockEmbedFamilies.SNOW_LAYER)
+			.embeds(EmbedRole.LAYER, Entry.tag(FrozenLibEmbedBlockTags.SNOWLOGGABLE))
 			.embeds(EmbedRole.ON_TOP, slabs, Entry.tag(BlockTags.STAIRS), fences, Entry.tag(BlockTags.FENCE_GATES), walls)
 			.openTopLayers(1);
-		this.blockFamily(EmbedFamilies.SLAB)
-			.embeds(EmbedRole.INSIDE, Entry.family(EmbedFamilies.SLAB));
-		for (Identifier torch : List.of(EmbedFamilies.TORCH, EmbedFamilies.REDSTONE_TORCH)) {
+
+		this.blockFamily(BlockEmbedFamilies.SLAB)
+			.embeds(EmbedRole.INSIDE, Entry.family(BlockEmbedFamilies.SLAB));
+
+		for (Identifier torch : List.of(BlockEmbedFamilies.TORCH, BlockEmbedFamilies.REDSTONE_TORCH)) {
 			this.blockFamily(torch)
-				.embeds(EmbedRole.INSIDE, Entry.family(EmbedFamilies.TORCH), Entry.family(EmbedFamilies.REDSTONE_TORCH))
+				.embeds(EmbedRole.INSIDE, Entry.family(BlockEmbedFamilies.TORCH), Entry.family(BlockEmbedFamilies.REDSTONE_TORCH))
 				.embeds(EmbedRole.ON_TOP, slabs)
 				.embeds(EmbedRole.ON_SIDE, fences, walls);
 		}
-		for (Identifier attached : List.of(EmbedFamilies.BUTTON, EmbedFamilies.LEVER)) {
+
+		for (Identifier attached : List.of(BlockEmbedFamilies.BUTTON, BlockEmbedFamilies.LEVER)) {
 			this.blockFamily(attached)
 				.embeds(EmbedRole.ON_TOP, slabs)
 				.embeds(EmbedRole.ON_SIDE, fences, walls);
 		}
-		this.blockFamily(EmbedFamilies.CARPET)
+
+		this.blockFamily(BlockEmbedFamilies.CARPET)
 			.embeds(EmbedRole.LAYER, fences, walls)
 			.embeds(EmbedRole.ON_TOP, slabs);
-		this.blockFamily(EmbedFamilies.LANTERN)
+
+		this.blockFamily(BlockEmbedFamilies.LANTERN)
 			.embeds(EmbedRole.ON_TOP, slabs)
 			.embeds(EmbedRole.UNDER, slabs);
-		this.blockFamily(EmbedFamilies.CANDLE)
-			.embeds(EmbedRole.ON_TOP, slabs, Entry.family(EmbedFamilies.SKULL))
+
+		this.blockFamily(BlockEmbedFamilies.CANDLE)
+			.embeds(EmbedRole.ON_TOP, slabs, Entry.family(BlockEmbedFamilies.SKULL))
 			.whenUnsupported(WhenUnsupported.KEEP)
 			.mixes(BlockStateProperties.CANDLES);
-		for (Identifier resting : List.of(EmbedFamilies.PRESSURE_PLATE, EmbedFamilies.REDSTONE_WIRE, EmbedFamilies.RAIL)) {
-			this.blockFamily(resting)
+
+		for (Identifier restsOn : List.of(BlockEmbedFamilies.PRESSURE_PLATE, BlockEmbedFamilies.REDSTONE_WIRE, BlockEmbedFamilies.RAIL)) {
+			this.blockFamily(restsOn)
 				.embeds(EmbedRole.ON_TOP, slabs);
 		}
-		this.blockFamily(EmbedFamilies.SKULL)
-			.embeds(EmbedRole.ON_TOP, slabs, Entry.family(EmbedFamilies.SKULL));
+
+		this.blockFamily(BlockEmbedFamilies.SKULL)
+			.embeds(EmbedRole.ON_TOP, slabs, Entry.family(BlockEmbedFamilies.SKULL));
 	}
 }

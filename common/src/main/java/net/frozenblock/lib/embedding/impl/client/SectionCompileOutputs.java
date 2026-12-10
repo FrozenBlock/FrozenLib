@@ -27,6 +27,5 @@ public interface SectionCompileOutputs {
 
 	void frozenLib$setCellDrawer(@Nullable VanillaCellDrawer drawer);
 
-	@Nullable
-	VanillaCellDrawer frozenLib$cellDrawer();
+	@Nullable VanillaCellDrawer frozenLib$cellDrawer();
 }

@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.mixin.client;
+package net.frozenblock.lib.embedding.mixin.client.overlay;
 
 import net.frozenblock.lib.embedding.impl.client.BlockCulling;
 import net.frozenblock.lib.embedding.impl.client.BlockOverlays;
@@ -30,16 +30,13 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class BlockOverlayCacheMixin implements BlockOverlays.Cached, BlockCulling.Cached {
 
 	@Unique
-	@Nullable
-	private volatile BlockOverlays.OverlayCache frozenLib$overlays;
+	@Nullable private volatile BlockOverlays.OverlayCache frozenLib$overlays;
 	@Unique
-	@Nullable
-	private volatile BlockCulling.Info frozenLib$culling;
+	@Nullable private volatile BlockCulling.Info frozenLib$culling;
 
 	@Unique
-	@Nullable
 	@Override
-	public BlockOverlays.OverlayCache frozenLib$overlays() {
+	public @Nullable BlockOverlays.OverlayCache frozenLib$overlays() {
 		return this.frozenLib$overlays;
 	}
 
@@ -50,9 +47,8 @@ public abstract class BlockOverlayCacheMixin implements BlockOverlays.Cached, Bl
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public BlockCulling.Info frozenLib$culling() {
+	public @Nullable BlockCulling.Info frozenLib$culling() {
 		return this.frozenLib$culling;
 	}
 

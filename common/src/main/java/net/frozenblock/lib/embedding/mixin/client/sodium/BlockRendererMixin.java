@@ -24,15 +24,16 @@ import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRend
 import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
 import net.frozenblock.lib.embedding.impl.client.CastQuads;
-import net.frozenblock.lib.embedding.impl.client.SodiumCellDrawer;
-import net.frozenblock.lib.embedding.impl.client.SodiumMemberLight;
-import net.frozenblock.lib.embedding.impl.client.SodiumMemberRenderer;
+import net.frozenblock.lib.embedding.impl.client.sodium.SodiumCellDrawer;
+import net.frozenblock.lib.embedding.impl.client.sodium.SodiumMemberLight;
+import net.frozenblock.lib.embedding.impl.client.sodium.SodiumMemberRenderer;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -73,10 +74,14 @@ public abstract class BlockRendererMixin implements SodiumMemberRenderer {
 		method = "processQuad",
 		at = @At(
 			value = "FIELD",
-			target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;forceOpaque:Z"
+			target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;forceOpaque:Z",
+			opcode = Opcodes.GETFIELD
 		)
 	)
-	private boolean frozenLib$keepMemberTranslucency(boolean original, @Local(argsOnly = true) MutableQuadViewImpl quad) {
+	private boolean frozenLib$keepMemberTranslucency(
+		boolean original,
+		@Local(argsOnly = true) MutableQuadViewImpl quad
+	) {
 		if (!original || CastQuads.isCast(quad.cachedSprite())) return false;
 		return this.frozenLib$memberOffset == null || quad.getRenderType() != ChunkSectionLayer.TRANSLUCENT;
 	}

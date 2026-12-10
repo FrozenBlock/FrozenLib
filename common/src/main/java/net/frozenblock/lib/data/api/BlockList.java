@@ -73,7 +73,7 @@ public final class BlockList {
 	}
 
 	JsonArray toJson() {
-		return FrozenJsonProvider.strings(this.entries);
+		return FrozenLibJsonProvidewr.strings(this.entries);
 	}
 
 	static String id(Block block) {

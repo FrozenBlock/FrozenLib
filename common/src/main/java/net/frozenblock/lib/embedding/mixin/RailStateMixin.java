@@ -72,11 +72,11 @@ public abstract class RailStateMixin {
 			target = "Lnet/minecraft/world/level/block/BaseRailBlock;isRail(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z"
 		)
 	)
-	private boolean frozenLib$ascendPartialSteps(Level level, BlockPos above, Operation<Boolean> original) {
-		if (!CellPartContext.isOpen()) return original.call(level, above);
+	private boolean frozenLib$ascendPartialSteps(Level level, BlockPos pos, Operation<Boolean> original) {
+		if (!CellPartContext.isOpen()) return original.call(level, pos);
 
-		final Direction direction = CellLines.horizontal(above.getX() - this.pos.getX(), above.getZ() - this.pos.getZ());
-		if (direction == null) return original.call(level, above);
+		final Direction direction = CellLines.horizontal(pos.getX() - this.pos.getX(), pos.getZ() - this.pos.getZ());
+		if (direction == null) return original.call(level, pos);
 		return !Double.isNaN(CellLines.rise(CellLines.reader(level), level, this.pos, CellPartContext.levelOf(level, this.pos, this.state), this.state, direction));
 	}
 }

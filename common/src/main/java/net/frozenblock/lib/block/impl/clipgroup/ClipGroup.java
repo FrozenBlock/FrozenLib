@@ -56,6 +56,7 @@ public record ClipGroup(HolderSet<Block> blocks) {
 		final ClipGroupContext groups = (ClipGroupContext) context;
 		groups.frozenLib$startInGroups(null);
 		if (!(context.collisionContext instanceof EntityCollisionContext entityContext)) return;
+
 		final Entity entity = entityContext.getEntity();
 		if (entity == null) return;
 
@@ -69,6 +70,7 @@ public record ClipGroup(HolderSet<Block> blocks) {
 			final BlockState filler = EmbeddedBlocksImpl.filler(level, start);
 			if (filler != null) joined = join(registry, filler);
 		}
+
 		groups.frozenLib$startInGroups(joined);
 	}
 
@@ -77,9 +79,11 @@ public record ClipGroup(HolderSet<Block> blocks) {
 		for (int id = 0, size = groups.size(); id < size; id++) {
 			final ClipGroup group = groups.byId(id);
 			if (group == null || !group.contains(eyeState)) continue;
+
 			if (joined == null) joined = new ArrayList<>(1);
 			joined.add(group);
 		}
+
 		return joined == null ? null : joined.toArray(ClipGroup[]::new);
 	}
 }

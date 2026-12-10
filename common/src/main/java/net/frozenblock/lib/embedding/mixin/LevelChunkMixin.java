@@ -52,10 +52,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkMixin implements EmbedBlockEntities.Holder {
-
 	@Shadow
 	@Final
 	private Level level;
+
 	@Unique
 	private volatile Long2ObjectMap<List<BlockEntity>> frozenLib$embedBlockEntities = Long2ObjectMaps.emptyMap();
 
@@ -82,17 +82,18 @@ public abstract class LevelChunkMixin implements EmbedBlockEntities.Holder {
 	}
 
 	@ModifyReturnValue(method = "setBlockState", at = @At("RETURN"))
-	@Nullable
-	private BlockState frozenLib$recheckContents(
+	private @Nullable BlockState frozenLib$recheckContents(
 		@Nullable BlockState previous,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) int flags
 	) {
 		if (previous == null) return null;
+
 		final LevelChunk chunk = LevelChunk.class.cast(this);
 		final LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
 		final ChunkSectionContents contents = ((CellPartSection) section).frozenLib$heldContents();
 		if (contents == null) return previous;
+
 		if (EmbedBlockEntities.isPromoting()) EmbedBlockEntities.promoted(this.level, chunk, pos);
 		frozenLib$recheckContents(this.level, section, contents, pos, flags);
 		return previous;
@@ -100,12 +101,17 @@ public abstract class LevelChunkMixin implements EmbedBlockEntities.Holder {
 
 	@Unique
 	private static void frozenLib$recheckContents(
-		Level level, LevelChunkSection section, ChunkSectionContents contents, BlockPos pos, @Block.UpdateFlags int flags
+		Level level,
+		LevelChunkSection section,
+		ChunkSectionContents contents,
+		BlockPos pos,
+		@Block.UpdateFlags int flags
 	) {
 		final int x = pos.getX() & 15;
 		final int y = pos.getY() & 15;
 		final int z = pos.getZ() & 15;
 		final short key = LoggedFluidStorage.pack(x, y, z);
+
 		if (!level.isClientSide()) {
 			final PalettedContainer<FluidState> fluids = contents.loggedFluids;
 			final FluidState logged = fluids == null ? LoggedFluidStorage.empty() : fluids.get(x, y, z);
@@ -113,13 +119,21 @@ public abstract class LevelChunkMixin implements EmbedBlockEntities.Holder {
 				level.scheduleTick(pos, logged.getType(), logged.getType().getTickDelay(level));
 				if (!logged.isSource() && contents.sides != null) EmbeddedFluidsImpl.scheduleOtherSides(level, level, pos, logged.getType(), contents.sides.get(key));
 			}
+
 			if (contents.fluidChanged) {
 				contents.fluidChanged = false;
 				EmbeddedFluidsImpl.resync(level, pos);
 			}
+
 			final List<Embed> parts = contents.parts == null ? null : contents.parts.get(key);
 			if (parts != null && !parts.isEmpty()) {
-				EmbeddedBlocksImpl.validate(level, pos, section.getBlockState(x, y, z), parts, (flags & Block.UPDATE_SUPPRESS_DROPS) == 0 && !CellReplaceContext.isActive());
+				EmbeddedBlocksImpl.validate(
+					level,
+					pos,
+					section.getBlockState(x, y, z),
+					parts,
+					(flags & Block.UPDATE_SUPPRESS_DROPS) == 0 && !CellReplaceContext.isActive()
+				);
 			}
 		}
 		final BlockState primary = section.getBlockState(x, y, z);
@@ -133,7 +147,10 @@ public abstract class LevelChunkMixin implements EmbedBlockEntities.Holder {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getFluidState()Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$tickLoggedFluid(FluidState original, @Local BlockPos blockPos) {
+	private FluidState frozenLib$tickLoggedFluid(
+		FluidState original,
+		@Local(name = "blockPos") BlockPos blockPos
+	) {
 		return EmbeddedFluidsImpl.cellFluid(LevelChunk.class.cast(this), blockPos, original);
 	}
 }

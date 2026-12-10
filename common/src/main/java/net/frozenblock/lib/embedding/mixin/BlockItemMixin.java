@@ -65,13 +65,25 @@ public abstract class BlockItemMixin {
 			target = "Lnet/minecraft/world/item/BlockItem;getPlacementState(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/level/block/state/BlockState;"
 		)
 	)
-	private BlockState frozenLib$refuseIntrudedPlacement(@Nullable BlockState state, @Local(ordinal = 1) BlockPlaceContext context) {
+	private BlockState frozenLib$refuseIntrudedPlacement(
+		@Nullable BlockState state,
+		@Local(name = "updatedPlaceContext") BlockPlaceContext updatedPlaceContext
+	) {
 		if (state == null) return null;
-		return CellSpace.blocksPlacement(context.getLevel(), context.getClickedPos(), state.getShape(context.getLevel(), context.getClickedPos()), context) ? null : state;
+
+		return CellSpace.blocksPlacement(
+			updatedPlaceContext.getLevel(),
+			updatedPlaceContext.getClickedPos(),
+			state.getShape(updatedPlaceContext.getLevel(), updatedPlaceContext.getClickedPos()),
+			updatedPlaceContext
+		) ? null : state;
 	}
 
 	@ModifyReturnValue(method = "getPlacementState", at = @At("RETURN"))
-	private BlockState frozenLib$refuseBlockedLinks(@Nullable BlockState state, @Local(argsOnly = true) BlockPlaceContext context) {
+	private BlockState frozenLib$refuseBlockedLinks(
+		@Nullable BlockState state,
+		@Local(argsOnly = true) BlockPlaceContext context
+	) {
 		return state == null ? null : EmbeddedBlocksImpl.refuseLinks(context.getLevel(), context.getClickedPos(), state);
 	}
 

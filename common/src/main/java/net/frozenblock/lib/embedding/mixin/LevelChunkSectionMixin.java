@@ -52,8 +52,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LevelChunkSectionMixin implements LoggedFluidSection, CellPartSection {
 
 	@Unique
-	@Nullable
-	private ChunkSectionContents frozenLib$contents;
+	@Nullable private ChunkSectionContents frozenLib$contents;
 
 	@Shadow
 	public abstract BlockState getBlockState(int x, int y, int z);
@@ -82,6 +81,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	) {
 		final ChunkSectionContents contents = this.frozenLib$contents;
 		if (contents == null || !original.isEmpty()) return original;
+
 		final PalettedContainer<FluidState> fluids = contents.loggedFluids;
 		return fluids == null ? original : fluids.get(x, y, z);
 	}
@@ -104,7 +104,13 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 
 	@Unique
 	private void frozenLib$refitLoggedFluid(
-		ChunkSectionContents contents, PalettedContainer<FluidState> fluids, int x, int y, int z, BlockState previous, BlockState state
+		ChunkSectionContents contents,
+		PalettedContainer<FluidState> fluids,
+		int x,
+		int y,
+		int z,
+		BlockState previous,
+		BlockState state
 	) {
 		final FluidState logged = fluids.get(x, y, z);
 		if (!logged.isEmpty()) {
@@ -115,6 +121,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 				contents.fluidChanged = true;
 			}
 		}
+
 		final FluidState[] sides = this.frozenLib$getSides(x, y, z);
 		final FluidState held = fluids.get(x, y, z);
 		final FluidSides.Sides after = state.getFluidState().isEmpty() ? FluidSides.of(state) : null;
@@ -127,11 +134,13 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 			}
 			return;
 		}
+
 		if (after == null || held.isEmpty()) {
 			this.frozenLib$setSides(x, y, z, null);
 			contents.fluidChanged = true;
 			return;
 		}
+
 		final FluidSides.Sides before = FluidSides.of(previous);
 		if (before != null && after.sameAs(before)) return;
 
@@ -145,6 +154,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	@ModifyReturnValue(method = "hasFluid", at = @At("RETURN"))
 	private boolean frozenLib$hasLoggedFluid(boolean original) {
 		if (original) return true;
+
 		final ChunkSectionContents contents = this.frozenLib$contents;
 		return contents != null && contents.loggedFluidCount > 0;
 	}
@@ -165,9 +175,8 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public PalettedContainer<FluidState> frozenLib$getLoggedFluids() {
+	public @Nullable PalettedContainer<FluidState> frozenLib$getLoggedFluids() {
 		final ChunkSectionContents contents = this.frozenLib$contents;
 		return contents == null ? null : contents.loggedFluids;
 	}
@@ -177,6 +186,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	public void frozenLib$setLoggedFluids(@Nullable PalettedContainer<FluidState> fluids) {
 		final ChunkSectionContents contents = fluids == null ? this.frozenLib$contents : this.frozenLib$contents();
 		if (contents == null) return;
+
 		contents.setLoggedFluids(fluids);
 		final PalettedContainer<FluidState> counted = contents.loggedFluids;
 		if (counted == null) return;
@@ -216,15 +226,18 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 			contents.loggedFluidCount--;
 			if (previous.isRandomlyTicking()) contents.tickingLoggedFluidCount--;
 		}
+
 		if (!fluid.isEmpty()) {
 			contents.loggedFluidCount++;
 			if (fluid.isRandomlyTicking()) contents.tickingLoggedFluidCount++;
 		}
+
 		if (contents.loggedFluidCount <= 0) {
 			contents.loggedFluids = null;
 			contents.loggedFluidCount = 0;
 			contents.tickingLoggedFluidCount = 0;
 		}
+
 		return previous;
 	}
 
@@ -240,14 +253,14 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	@Override
 	public void frozenLib$setEncased(Short2ObjectMap<EncasedTile> encased) {
 		if (encased.isEmpty() && this.frozenLib$contents == null) return;
+
 		this.frozenLib$contents().encased = encased.isEmpty() ? Short2ObjectMaps.emptyMap() : Short2ObjectMaps.unmodifiable(new Short2ObjectOpenHashMap<>(encased));
 		for (Short2ObjectMap.Entry<EncasedTile> entry : encased.short2ObjectEntrySet()) this.frozenLib$markHolding(entry.getShortKey());
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public EncasedTile frozenLib$getEncasedCell(int x, int y, int z) {
+	public @Nullable EncasedTile frozenLib$getEncasedCell(int x, int y, int z) {
 		return this.frozenLib$getEncased().get(LoggedFluidStorage.pack(x, y, z));
 	}
 
@@ -264,6 +277,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 			encased.put(key, cell);
 			this.frozenLib$markHolding(key);
 		}
+
 		this.frozenLib$contents().encased = encased.isEmpty() ? Short2ObjectMaps.emptyMap() : Short2ObjectMaps.unmodifiable(encased);
 	}
 
@@ -279,6 +293,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	@Override
 	public void frozenLib$setSides(Short2ObjectMap<FluidState[]> sides) {
 		if (sides.isEmpty() && this.frozenLib$contents == null) return;
+
 		this.frozenLib$contents().sides = sides.isEmpty() ? Short2ObjectMaps.emptyMap() : Short2ObjectMaps.unmodifiable(new Short2ObjectOpenHashMap<>(sides));
 		for (Short2ObjectMap.Entry<FluidState[]> entry : sides.short2ObjectEntrySet()) this.frozenLib$markHolding(entry.getShortKey());
 	}
@@ -317,6 +332,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	@Override
 	public void frozenLib$setParts(Short2ObjectMap<List<Embed>> parts) {
 		if (parts.isEmpty() && this.frozenLib$contents == null) return;
+
 		final ChunkSectionContents contents = this.frozenLib$contents();
 		contents.parts = parts.isEmpty() ? Short2ObjectMaps.emptyMap() : Short2ObjectMaps.unmodifiable(new Short2ObjectOpenHashMap<>(parts));
 		for (Short2ObjectMap.Entry<List<Embed>> entry : parts.short2ObjectEntrySet()) this.frozenLib$markHolding(entry.getShortKey());
@@ -324,9 +340,8 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public ChunkSectionContents frozenLib$heldContents() {
+	public @Nullable ChunkSectionContents frozenLib$heldContents() {
 		return this.frozenLib$contents;
 	}
 
@@ -351,10 +366,12 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 			updated.put(key, List.copyOf(parts));
 			this.frozenLib$markHolding(key);
 		}
+
 		final ChunkSectionContents contents = this.frozenLib$contents();
 		contents.parts = updated.isEmpty() ? Short2ObjectMaps.emptyMap() : Short2ObjectMaps.unmodifiable(updated);
 		if (ChunkSectionContents.ticks(previous)) contents.tickingParts--;
 		if (ChunkSectionContents.ticks(parts)) contents.tickingParts++;
+
 		return previous == null ? List.of() : previous;
 	}
 

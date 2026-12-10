@@ -63,7 +63,7 @@ public abstract class EntityMixin implements TurnedSlides.Sliding {
 	public abstract boolean canSimulateMovement();
 
 	@Shadow
-	public abstract void setDeltaMovement(Vec3 movement);
+	public abstract void setDeltaMovement(Vec3 deltaMovement);
 
 	@ModifyVariable(method = "collide", at = @At("HEAD"), argsOnly = true)
 	private Vec3 frozenLib$startMove(Vec3 movement) {
@@ -97,6 +97,7 @@ public abstract class EntityMixin implements TurnedSlides.Sliding {
 	)
 	private boolean frozenLib$slipDownSteepFaces(boolean onGround) {
 		if (!this.frozenLib$slipping) return onGround;
+
 		this.verticalCollisionBelow = false;
 		return false;
 	}
@@ -111,9 +112,11 @@ public abstract class EntityMixin implements TurnedSlides.Sliding {
 	private Vec3 frozenLib$keepSlidingSpeed(Vec3 restituted) {
 		final double[] met = this.frozenLib$met;
 		if (met == null) return restituted;
+
 		this.frozenLib$met = null;
 		final Vec3 current = this.getDeltaMovement();
 		final double[] speed = TurnedSlides.speed(current.x, current.y, current.z, met, this.isSuppressingBounce() ? 0D : this.getEntityBounciness());
+
 		return new Vec3(speed[0], this.frozenLib$slipping ? speed[1] : restituted.y, speed[2]);
 	}
 
@@ -127,11 +130,14 @@ public abstract class EntityMixin implements TurnedSlides.Sliding {
 	private float frozenLib$keepSpeedOfMovesBarelyCut(float factor) {
 		final double[] met = this.frozenLib$met;
 		if (met == null) return factor;
+
 		this.frozenLib$met = null;
 		if (!this.canSimulateMovement()) return factor;
+
 		final Vec3 current = this.getDeltaMovement();
 		final double[] speed = TurnedSlides.speed(current.x, current.y, current.z, met, this.isSuppressingBounce() ? 0D : this.getEntityBounciness());
 		this.setDeltaMovement(new Vec3(speed[0], this.frozenLib$slipping ? speed[1] : current.y, speed[2]));
+
 		return factor;
 	}
 

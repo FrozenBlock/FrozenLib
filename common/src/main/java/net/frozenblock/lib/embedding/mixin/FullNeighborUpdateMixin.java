@@ -45,12 +45,19 @@ public abstract class FullNeighborUpdateMixin {
 		)
 	)
 	private boolean frozenLib$updateTheAddressedPart(
-		Level level, BlockState state, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston
+		Level level,
+		BlockState state,
+		BlockPos pos,
+		Block changedBlock,
+		@Nullable Orientation orientation,
+		boolean movedByPiston
 	) {
 		if (!(level instanceof ServerLevel server) || !EmbedRulesImpl.has(state, ResolvedEmbedRules.PART_CANDIDATE)) return true;
+
 		final Embed part = EmbeddedBlocksImpl.asPart(server, pos, state);
 		if (part == null) return true;
-		CellPartContext.run(server, pos, part, () -> NeighborUpdater.executeUpdate(level, state, pos, block, orientation, movedByPiston));
+
+		CellPartContext.run(server, pos, part, () -> NeighborUpdater.executeUpdate(level, state, pos, changedBlock, orientation, movedByPiston));
 		return false;
 	}
 }

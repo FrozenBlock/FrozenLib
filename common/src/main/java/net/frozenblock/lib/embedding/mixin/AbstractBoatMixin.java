@@ -104,7 +104,10 @@ public abstract class AbstractBoatMixin {
 			target = "Lnet/minecraft/world/level/Level;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$onlySidesUnderHull(FluidState original, @Local BlockPos.MutableBlockPos pos) {
+	private FluidState frozenLib$onlySidesUnderHull(
+		FluidState original,
+		@Local(name = "pos") BlockPos.MutableBlockPos pos
+	) {
 		final Entity boat = Entity.class.cast(this);
 		return DividedFluids.touching(boat.level(), pos, original, boat.getBoundingBox());
 	}

@@ -29,13 +29,11 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class BlockStateModelFacesMixin implements ModelFaces.Cached {
 
 	@Unique
-	@Nullable
-	private volatile ModelFaces frozenLib$modelFaces;
+	@Nullable private volatile ModelFaces frozenLib$modelFaces;
 
 	@Unique
-	@Nullable
 	@Override
-	public ModelFaces frozenLib$modelFaces() {
+	public @Nullable ModelFaces frozenLib$modelFaces() {
 		return this.frozenLib$modelFaces;
 	}
 

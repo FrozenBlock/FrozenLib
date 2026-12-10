@@ -185,7 +185,7 @@ public final class ShapeSpec {
 
 	private static JsonArray numbers(double[] values) {
 		final JsonArray array = new JsonArray(values.length);
-		for (double value : values) array.add(FrozenJsonProvider.number(value));
+		for (double value : values) array.add(FrozenLibJsonProvidewr.number(value));
 		return array;
 	}
 
@@ -229,11 +229,11 @@ public final class ShapeSpec {
 		}
 
 		private JsonElement toJson() {
-			if (this.property == null) return FrozenJsonProvider.number(this.degrees);
+			if (this.property == null) return FrozenLibJsonProvidewr.number(this.degrees);
 			final JsonObject json = new JsonObject();
 			json.addProperty("property", this.property);
-			if (!Double.isNaN(this.step)) json.add("step", FrozenJsonProvider.number(this.step));
-			if (this.degrees != 0D) json.add("offset", FrozenJsonProvider.number(this.degrees));
+			if (!Double.isNaN(this.step)) json.add("step", FrozenLibJsonProvidewr.number(this.step));
+			if (this.degrees != 0D) json.add("offset", FrozenLibJsonProvidewr.number(this.degrees));
 			return json;
 		}
 	}

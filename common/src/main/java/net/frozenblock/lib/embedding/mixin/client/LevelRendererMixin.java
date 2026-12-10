@@ -43,7 +43,10 @@ public abstract class LevelRendererMixin {
 			target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(Lnet/minecraft/world/phys/Vec3;)V"
 		)
 	)
-	private void frozenLib$offsetPartCrack(PoseStack poseStack, Vec3 offset, Operation<Void> original, @Local BlockBreakingRenderState state) {
+	private void frozenLib$offsetPartCrack(
+		PoseStack poseStack, Vec3 offset, Operation<Void> original,
+		@Local(name = "state") BlockBreakingRenderState state
+	) {
 		original.call(poseStack, offset.add(CellPartsClient.crackOffset(state.blockPos())));
 	}
 
@@ -54,7 +57,10 @@ public abstract class LevelRendererMixin {
 			target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V"
 		)
 	)
-	private PoseStack frozenLib$movePartDisplay(PoseStack poseStack, double x, double y, double z, @Local BlockEntityRenderState renderState) {
+	private PoseStack frozenLib$movePartDisplay(
+		PoseStack poseStack, double xo, double yo, double zo,
+		@Local(name = "renderState") BlockEntityRenderState renderState
+	) {
 		PartDisplays.move(poseStack, renderState);
 		return poseStack;
 	}

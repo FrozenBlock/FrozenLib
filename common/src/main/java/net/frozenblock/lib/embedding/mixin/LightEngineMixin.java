@@ -33,7 +33,11 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class LightEngineMixin {
 
 	@ModifyReturnValue(method = "getState", at = @At("RETURN"))
-	private BlockState frozenLib$occludeFilledCell(BlockState original, @Local(argsOnly = true) BlockPos pos, @Local LightChunk lightChunk) {
+	private BlockState frozenLib$occludeFilledCell(
+		BlockState original,
+		@Local(argsOnly = true) BlockPos pos,
+		@Local(name = "chunk") LightChunk lightChunk
+	) {
 		if (original.isAir() || original.isSolidRender() || !EmbedRulesImpl.mayHoldContent(original) || !(lightChunk instanceof ChunkAccess chunk)) return original;
 
 		final int index = chunk.getSectionIndex(pos.getY());

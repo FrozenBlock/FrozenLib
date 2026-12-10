@@ -93,6 +93,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.redstone.Redstone;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
@@ -151,8 +152,7 @@ public final class EmbeddedBlocksImpl {
 		return index >= 0 && index < chunk.getSectionsCount() && !CellPartStorage.of(chunk.getSection(index)).frozenLib$getParts().isEmpty();
 	}
 
-	@Nullable
-	public static BlockState encased(BlockGetter level, BlockPos pos) {
+	public static @Nullable BlockState encased(BlockGetter level, BlockPos pos) {
 		final ChunkAccess chunk = chunk(level, pos);
 		if (chunk == null) return null;
 
@@ -161,23 +161,20 @@ public final class EmbeddedBlocksImpl {
 		return LoggedFluidStorage.of(chunk.getSection(index)).frozenLib$getEncased(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 	}
 
-	@Nullable
-	public static LevelChunkSection section(BlockGetter level, BlockPos pos) {
+	public static @Nullable LevelChunkSection section(BlockGetter level, BlockPos pos) {
 		final ChunkAccess chunk = chunk(level, pos);
 		if (chunk == null) return null;
 		final int index = chunk.getSectionIndex(pos.getY());
 		return index < 0 || index >= chunk.getSectionsCount() ? null : chunk.getSection(index);
 	}
 
-	@Nullable
-	public static ChunkAccess chunk(BlockGetter level, BlockPos pos) {
+	public static @Nullable ChunkAccess chunk(BlockGetter level, BlockPos pos) {
 		if (level instanceof ChunkAccess chunk) return chunk;
 		if (level.isOutsideBuildHeight(pos)) return null;
 		return loadedChunk(level, SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
 	}
 
-	@Nullable
-	public static ChunkAccess loadedChunk(BlockGetter level, int chunkX, int chunkZ) {
+	public static @Nullable ChunkAccess loadedChunk(BlockGetter level, int chunkX, int chunkZ) {
 		if (level instanceof Level world) return world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
 		if (level instanceof ChunkAccess chunk) return chunk.getPos().x() == chunkX && chunk.getPos().z() == chunkZ ? chunk : null;
 		if (level instanceof WorldGenRegion region) return region.hasChunk(chunkX, chunkZ) ? region.getChunk(chunkX, chunkZ) : null;
@@ -225,7 +222,9 @@ public final class EmbeddedBlocksImpl {
 				}
 			});
 		}
+
 		if (parts.isEmpty() && EmptyTile.is(chunk.getBlockState(pos))) CellPartContext.suspend(() -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+
 		return true;
 	}
 
@@ -250,22 +249,29 @@ public final class EmbeddedBlocksImpl {
 				placed.set(same, null);
 				continue;
 			}
+
 			final int changed = sameOffset(placed, replaced, old.offset());
 			if (changed < 0) {
 				removed.add(old);
 				continue;
 			}
+
 			replaced.set(changed, old.state());
 			if (notify && !placed.get(changed).state().is(old.state().getBlock())) old.state().affectNeighborsAfterRemoval(level, pos, moved);
 		}
+
 		if (notify) {
 			for (Embed old : removed) old.state().affectNeighborsAfterRemoval(level, pos, moved);
 		}
+
 		if ((flags & Block.UPDATE_KNOWN_SHAPE) == 0) {
 			final int shapeFlags = flags & ~(Block.UPDATE_NEIGHBORS | Block.UPDATE_SUPPRESS_DROPS);
 			for (Embed old : previous) {
-				if (!parts.contains(old)) CellPartContext.run(level, pos, old, () -> old.state().updateIndirectNeighbourShapes(level, pos, shapeFlags, Block.UPDATE_LIMIT - 1));
+				if (!parts.contains(old)) {
+					CellPartContext.run(level, pos, old, () -> old.state().updateIndirectNeighbourShapes(level, pos, shapeFlags, Block.UPDATE_LIMIT - 1));
+				}
 			}
+
 			for (Embed part : parts) {
 				if (!previous.contains(part) && get(level, pos).contains(part)) {
 					CellPartContext.run(level, pos, part, () -> part.state().updateIndirectNeighbourShapes(level, pos, shapeFlags, Block.UPDATE_LIMIT - 1));
@@ -277,6 +283,7 @@ public final class EmbeddedBlocksImpl {
 		for (int i = 0; i < placed.size(); i++) {
 			final Embed part = placed.get(i);
 			if (part == null || !get(level, pos).contains(part)) continue;
+
 			final BlockState old = replaced.get(i);
 			CellPartContext.run(level, pos, part, () -> part.state().onPlace(level, pos, old, moved));
 		}
@@ -287,6 +294,7 @@ public final class EmbeddedBlocksImpl {
 			final Embed part = parts.get(i);
 			if (part != null && replaced.get(i).isAir() && part.offset().equals(offset)) return i;
 		}
+
 		return -1;
 	}
 
@@ -313,9 +321,7 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	private static boolean hasFiller(List<Embed> parts) {
-		for (Embed part : parts) {
-			if (CellPartRules.isFiller(part)) return true;
-		}
+		for (Embed part : parts) if (CellPartRules.isFiller(part)) return true;
 		return false;
 	}
 
@@ -325,6 +331,7 @@ public final class EmbeddedBlocksImpl {
 	private static void refitHost(ServerLevel level, BlockPos pos, @Block.UpdateFlags int flags) {
 		final BlockState host = primary(level, pos);
 		if (host.isAir() || EmptyTile.is(host)) return;
+
 		final BlockState fitted = Block.updateFromNeighbourShapes(host, level, pos);
 		if (fitted != host) Block.updateOrDestroy(host, fitted, level, pos, flags, Block.UPDATE_LIMIT - 1);
 		final BlockState now = primary(level, pos);
@@ -354,16 +361,17 @@ public final class EmbeddedBlocksImpl {
 			frame.changed(changed);
 			fallen = List.of();
 		}
+
 		final boolean removed = state.isAir() || state.getBlock() instanceof LiquidBlock;
 		return CellPartContext.suspended(() -> {
 			if (!set(level, pos, List.copyOf(updated), flags)) return false;
+
 			if (!level.isClientSide()) {
 				final boolean drops = (flags & Block.UPDATE_SUPPRESS_DROPS) == 0;
-				if (drops) {
-					for (Embed lost : fallen) destroy(level, pos, lost);
-				}
+				if (drops) for (Embed lost : fallen) destroy(level, pos, lost);
 				if (removed || !restingOn(primary(level, pos), updated, updated.get(index)).isEmpty()) validate(level, pos, primary(level, pos), drops);
 			}
+
 			return true;
 		});
 	}
@@ -372,6 +380,7 @@ public final class EmbeddedBlocksImpl {
 		final BlockState primary = primary(level, pos);
 		if (CellPartRules.isAttached(changed) && CellPartRules.clashes(level, pos, primary, changed)) return false;
 		if (!CellPartRules.isResting(changed) && !CellPartRules.fits(level, pos, CellPartRules.dry(primary), others, changed)) return false;
+
 		return CellSpace.roomFor(level, pos, changed);
 	}
 
@@ -379,6 +388,7 @@ public final class EmbeddedBlocksImpl {
 		for (Embed part : get(level, pos)) {
 			if (!part.state().is(block) || !get(level, pos).contains(part)) continue;
 			if (block instanceof FallingBlock && CellPartRules.isResting(part)) continue;
+
 			CellPartContext.run(level, pos, part, () -> part.state().tick(level, pos, level.getRandom()));
 		}
 	}
@@ -395,6 +405,7 @@ public final class EmbeddedBlocksImpl {
 			final LevelChunkSection section = sections[index];
 			final ChunkSectionContents contents = ((CellPartSection) section).frozenLib$heldContents();
 			if (contents == null || contents.tickingParts <= 0 && contents.tickingLoggedFluidCount <= 0) continue;
+
 			final int minY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
 			seed = randomTickSection(level, section, contents, pos.getMinBlockX(), minY, pos.getMinBlockZ(), draws, seed);
 		}
@@ -423,6 +434,7 @@ public final class EmbeddedBlocksImpl {
 		final LevelChunkSection section = level.getChunkAt(pos).getSection(level.getSectionIndex(pos.getY()));
 		final ChunkSectionContents contents = ((CellPartSection) section).frozenLib$heldContents();
 		if (contents == null) return;
+
 		randomTickTile(level, section, contents, pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
 	}
 
@@ -445,14 +457,18 @@ public final class EmbeddedBlocksImpl {
 			pos = at;
 			for (Embed part : held) {
 				if (!part.state().isRandomlyTicking() || !get(level, at).contains(part)) continue;
+
 				CellPartContext.run(level, at, part, () -> part.state().randomTick(level, at, level.getRandom()));
 			}
 		}
 		if (contents.tickingLoggedFluidCount <= 0) return;
+
 		final PalettedContainer<FluidState> fluids = contents.loggedFluids;
 		if (fluids == null) return;
+
 		final FluidState fluid = fluids.get(x, y, z);
 		if (!fluid.isRandomlyTicking() || !section.getBlockState(x, y, z).getFluidState().isEmpty()) return;
+
 		fluid.randomTick(level, pos == null ? new BlockPos(minX + x, minY + y, minZ + z) : pos, level.getRandom());
 	}
 
@@ -461,25 +477,26 @@ public final class EmbeddedBlocksImpl {
 
 		for (Embed part : get(level, pos)) {
 			if (!get(level, pos).contains(part)) continue;
+
 			CellPartContext.run(level, pos, part, () -> part.state().handleNeighborChanged(level, pos, block, orientation, movedByPiston));
 		}
 	}
 
 	public static boolean hasAnalogPart(Level level, BlockPos pos, BlockState primary) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return false;
-		for (Embed part : get(level, pos)) {
-			if (part.state().hasAnalogOutputSignal()) return true;
-		}
+		for (Embed part : get(level, pos)) if (part.state().hasAnalogOutputSignal()) return true;
 		return false;
 	}
 
 	public static int analogOutput(Level level, BlockPos pos, BlockState primary, Direction direction) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return 0;
+
 		int strongest = 0;
 		for (Embed part : get(level, pos)) {
 			final BlockState state = part.state();
 			if (state.hasAnalogOutputSignal()) strongest = Math.max(strongest, CellPartContext.call(level, pos, part, () -> state.getAnalogOutputSignal(level, pos, direction)));
 		}
+
 		return strongest;
 	}
 
@@ -487,6 +504,7 @@ public final class EmbeddedBlocksImpl {
 		final BlockPos pos = hit.getBlockPos();
 		final Embed part = usedPart(level, pos, primary, hit.getLocation(), CollisionContext.of(projectile));
 		if (part == null) return false;
+
 		CellPartContext.run(level, pos, part, () -> part.state().onProjectileHit(level, part.state(), hit, projectile));
 		return true;
 	}
@@ -497,8 +515,10 @@ public final class EmbeddedBlocksImpl {
 
 	public static void dowse(Level level, BlockPos pos) {
 		if (level.isOutsideBuildHeight(pos) || !EmbedRulesImpl.mayHoldContent(level.getBlockState(pos))) return;
+
 		for (Embed part : get(level, pos)) {
 			if (!AbstractCandleBlock.isLit(part.state()) || !get(level, pos).contains(part)) continue;
+
 			CellPartContext.run(level, pos, part, () -> AbstractCandleBlock.extinguish(null, part.state(), level, pos));
 		}
 	}
@@ -514,13 +534,13 @@ public final class EmbeddedBlocksImpl {
 				? CellPartContext.call(world, pos, part, () -> direct ? block.frozenLib$getDirectSignal(state, level, pos, direction) : block.frozenLib$getSignal(state, level, pos, direction))
 				: direct ? block.frozenLib$getDirectSignal(state, level, pos, direction) : block.frozenLib$getSignal(state, level, pos, direction);
 			strongest = Math.max(strongest, partSignal);
-			if (strongest >= 15) break;
+			if (strongest >= Redstone.SIGNAL_MAX) break;
 		}
+
 		return strongest;
 	}
 
-	@Nullable
-	public static Embed peer(BlockGetter level, BlockPos pos, BlockState primary, double height) {
+	public static @Nullable Embed peer(BlockGetter level, BlockPos pos, BlockState primary, double height) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return null;
 		for (Embed part : get(level, pos)) {
 			if (part.isCentered() && Math.abs(part.offset().y - height) < TIE) return part;
@@ -538,8 +558,7 @@ public final class EmbeddedBlocksImpl {
 		return CellPartContext.suspended(() -> set(level, pos, List.copyOf(updated), flags));
 	}
 
-	@Nullable
-	public static Embed usedPart(BlockGetter level, BlockPos pos, BlockState primary, Vec3 location, CollisionContext aiming) {
+	public static @Nullable Embed usedPart(BlockGetter level, BlockPos pos, BlockState primary, Vec3 location, CollisionContext aiming) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return null;
 
 		final List<Embed> parts = get(level, pos);
@@ -547,8 +566,7 @@ public final class EmbeddedBlocksImpl {
 		return target < 0 ? null : parts.get(target);
 	}
 
-	@Nullable
-	public static Embed asPart(Level level, BlockPos pos, BlockState state) {
+	public static @Nullable Embed asPart(Level level, BlockPos pos, BlockState state) {
 		if (primary(level, pos) == state) return null;
 		for (Embed part : get(level, pos)) {
 			if (part.state() == state) return part;
@@ -566,8 +584,7 @@ public final class EmbeddedBlocksImpl {
 		return inside;
 	}
 
-	@Nullable
-	public static Embed burning(BlockGetter level, BlockPos pos, BlockState primary, ToIntFunction<BlockState> burnOdds) {
+	public static @Nullable Embed burning(BlockGetter level, BlockPos pos, BlockState primary, ToIntFunction<BlockState> burnOdds) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return null;
 
 		Embed burning = null;
@@ -598,9 +615,9 @@ public final class EmbeddedBlocksImpl {
 		return highest;
 	}
 
-	@Nullable
-	public static EncasedTile encasedCell(BlockGetter level, BlockPos pos) {
+	public static @Nullable EncasedTile encasedCell(BlockGetter level, BlockPos pos) {
 		if (level.isOutsideBuildHeight(pos)) return null;
+
 		final ChunkAccess chunk = chunk(level, pos);
 		return chunk == null ? null : LoggedFluidStorage.of(chunk, pos.getY()).frozenLib$getEncasedCell(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 	}
@@ -612,8 +629,7 @@ public final class EmbeddedBlocksImpl {
 		return encased == null ? state : encased.state();
 	}
 
-	@Nullable
-	public static EncasedTile releaseEncased(Level level, BlockPos pos) {
+	public static @Nullable EncasedTile releaseEncased(Level level, BlockPos pos) {
 		if (level.isOutsideBuildHeight(pos)) return null;
 
 		final LevelChunk chunk = level.getChunkAt(pos);
@@ -645,6 +661,7 @@ public final class EmbeddedBlocksImpl {
 		final List<Embed> parts = get(level, pos);
 		for (Embed part : parts) {
 			if (!get(level, pos).contains(part)) continue;
+
 			CellPartContext.run(level, pos, part, () -> part.state().onExplosionHit(level, pos, explosion, onHit));
 		}
 	}
@@ -669,6 +686,7 @@ public final class EmbeddedBlocksImpl {
 				dropping[0] = false;
 			}
 		}
+
 		for (Embed part : contents.parts()) {
 			if (!CellPartRules.isMixMarker(part)) explode(level, pos, explosion, onHit, part.state(), EmbedBlockEntities.forDrops(level, pos, part));
 		}
@@ -692,6 +710,7 @@ public final class EmbeddedBlocksImpl {
 		if (explosion.getBlockInteraction() == Explosion.BlockInteraction.DESTROY_WITH_DECAY) params.withParameter(LootContextParams.EXPLOSION_RADIUS, explosion.radius());
 		state.spawnAfterBreak(level, pos, ItemStack.EMPTY, explosion.getIndirectSourceEntity() instanceof Player, explosion.getDirectSourceEntity());
 		state.getDrops(params).forEach(stack -> onHit.accept(stack, pos));
+
 		return true;
 	}
 
@@ -700,6 +719,7 @@ public final class EmbeddedBlocksImpl {
 			final EmbedTypes.PistonAction action = CellPartRules.pistonAction(part.state(), false);
 			if (action == EmbedTypes.PistonAction.BLOCK || part.state().hasBlockEntity() && CellPartRules.isCarried(action)) return true;
 		}
+
 		final BlockState encased = encased(level, pos);
 		return encased != null && CellPartRules.pistonAction(encased, true) == EmbedTypes.PistonAction.BLOCK;
 	}
@@ -713,11 +733,13 @@ public final class EmbeddedBlocksImpl {
 		for (Embed part : contents.parts()) {
 			if (!destroyedMarker(part) && move(level, pos, part)) carried.add(part);
 		}
+
 		final EncasedTile encased = contents.encased();
 		if (encased == null) return new Contents(List.copyOf(carried), null);
 
 		final EmbedTypes.PistonAction action = CellPartRules.pistonAction(encased.state(), true);
 		if (action == EmbedTypes.PistonAction.DESTROY) destroy(level, pos, encased);
+
 		return new Contents(List.copyOf(carried), CellPartRules.isCarried(action) ? encased : null);
 	}
 
@@ -737,6 +759,7 @@ public final class EmbeddedBlocksImpl {
 			if (CellPartRules.isCarried(CellPartRules.pistonAction(part.state(), false))) carried.add(part);
 		}
 		final EncasedTile encased = encasedCell(level, pos);
+
 		return new Contents(List.copyOf(carried), encased != null && CellPartRules.isCarried(CellPartRules.pistonAction(encased.state(), true)) ? encased : null);
 	}
 
@@ -744,12 +767,8 @@ public final class EmbeddedBlocksImpl {
 		final Contents contents = take(level, pos);
 		final EncasedTile encased = contents.encased();
 		if (encased != null) destroy(level, pos, encased);
-		for (Embed part : contents.parts()) {
-			if (CellPartRules.isMixMarker(part)) destroy(level, pos, part);
-		}
-		for (Embed part : contents.parts()) {
-			if (!CellPartRules.isMixMarker(part)) destroy(level, pos, part);
-		}
+		for (Embed part : contents.parts()) if (CellPartRules.isMixMarker(part)) destroy(level, pos, part);
+		for (Embed part : contents.parts()) if (!CellPartRules.isMixMarker(part)) destroy(level, pos, part);
 	}
 
 	public static void placeMoved(Level level, BlockPos pos, Contents contents) {
@@ -792,8 +811,7 @@ public final class EmbeddedBlocksImpl {
 		return surface == null ? primary : surface;
 	}
 
-	@Nullable
-	private static BlockState surface(Level level, BlockPos pos, BlockState primary, List<Embed> parts, @Nullable EncasedTile encased) {
+	private static @Nullable BlockState surface(Level level, BlockPos pos, BlockState primary, List<Embed> parts, @Nullable EncasedTile encased) {
 		BlockState surface = null;
 		double top = Double.NEGATIVE_INFINITY;
 		final double primaryTop = top(primary.getCollisionShape(level, pos));
@@ -815,6 +833,7 @@ public final class EmbeddedBlocksImpl {
 				}
 			}
 		}
+
 		for (Embed part : parts) {
 			final double partTop = top(part.collisionShape(level, pos, CollisionContext.empty()));
 			if (partTop > top) {
@@ -822,6 +841,7 @@ public final class EmbeddedBlocksImpl {
 				surface = part.state();
 			}
 		}
+
 		return surface;
 	}
 
@@ -846,20 +866,22 @@ public final class EmbeddedBlocksImpl {
 		return footing != null && footing.state != null && footing.spans && footing.top > 1D + TIE;
 	}
 
-	@Nullable
-	public static BlockState covering(Level level, BlockPos pos, Entity entity) {
+	public static @Nullable BlockState covering(Level level, BlockPos pos, Entity entity) {
 		final BlockState primary = primary(level, pos);
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return null;
 
 		final List<Embed> parts = get(level, pos);
 		final Footing effect = footing(level, pos, primary, entity, EFFECT_DEPTH, parts, encasedCell(level, pos));
 		if (effect == null || effect.state == null) return null;
+
 		for (Embed part : parts) {
 			if (part.state() == effect.state || !coversSteps(part.state())) continue;
+
 			for (AABB box : part.shape(level, pos, CollisionContext.empty()).toAabbs()) {
 				if (effect.under(box) && Math.abs(box.minY - effect.top) <= TIE) return part.state();
 			}
 		}
+
 		return null;
 	}
 
@@ -875,8 +897,7 @@ public final class EmbeddedBlocksImpl {
 		return state.is(BlockTags.INSIDE_STEP_SOUND_BLOCKS) || state.is(BlockTags.COMBINATION_STEP_SOUND_BLOCKS);
 	}
 
-	@Nullable
-	private static Footing footing(
+	private static @Nullable Footing footing(
 		Level level,
 		BlockPos pos,
 		BlockState primary,
@@ -895,14 +916,16 @@ public final class EmbeddedBlocksImpl {
 				footing.consider(part.state(), part.collisionShape(level, pos, CollisionContext.empty()), EmbedRulesImpl.rendersOver(part.state()));
 			}
 		}
+
 		for (Embed part : parts) footing.consider(part.state(), part.collisionShape(level, pos, CollisionContext.empty()), true);
+
 		return footing;
 	}
 
-	@Nullable
-	public static BlockPos climbable(Level level, Entity entity) {
+	public static @Nullable BlockPos climbable(Level level, Entity entity) {
 		final BlockPos center = entity.blockPosition();
 		if (!partsAtHeight(level, center.getX() - 1, center.getZ() - 1, center.getX() + 1, center.getZ() + 1, center.getY())) return null;
+
 		final Vec3 at = entity.position();
 		final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int dx = -1; dx <= 1; dx++) {
@@ -910,21 +933,25 @@ public final class EmbeddedBlocksImpl {
 				pos.set(center.getX() + dx, center.getY(), center.getZ() + dz);
 				for (Embed part : get(level, pos)) {
 					if (!part.state().is(BlockTags.CLIMBABLE)) continue;
+
 					if (new AABB(pos).move(part.offset()).contains(at)) return pos.immutable();
 				}
 			}
 		}
+
 		return null;
 	}
 
 	private static boolean partsAtHeight(Level level, int minX, int minZ, int maxX, int maxZ, int y) {
 		if (level.isOutsideBuildHeight(y)) return false;
+
 		for (int chunkX = SectionPos.blockToSectionCoord(minX); chunkX <= SectionPos.blockToSectionCoord(maxX); chunkX++) {
 			for (int chunkZ = SectionPos.blockToSectionCoord(minZ); chunkZ <= SectionPos.blockToSectionCoord(maxZ); chunkZ++) {
 				final ChunkAccess chunk = level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
 				if (chunk != null && !CellPartStorage.of(chunk.getSection(chunk.getSectionIndex(y))).frozenLib$getParts().isEmpty()) return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -951,7 +978,15 @@ public final class EmbeddedBlocksImpl {
 		final VoxelShape combined = parts.isEmpty() ? shape : withParts(shape, parts, part -> part.collisionShape(level, pos, context));
 		final EncasedTile encased = LoggedFluidStorage.of(section).frozenLib$getEncasedCell(x, y, z);
 		if (encased == null) return combined;
-		return withParts(OrientedShape.or(combined, encased.state().getCollisionShape(level, pos, context)), encased.parts(), part -> part.collisionShape(level, pos, context));
+
+		return withParts(
+			OrientedShape.or(
+				combined,
+				encased.state().getCollisionShape(level, pos, context)
+			),
+			encased.parts(),
+			part -> part.collisionShape(level, pos, context)
+		);
 	}
 
 	public static VoxelShape withMembers(BlockGetter level, BlockPos pos, VoxelShape shape, CollisionContext context) {
@@ -978,6 +1013,7 @@ public final class EmbeddedBlocksImpl {
 		final int maxX = Mth.floor(box.maxX + COLLISION_EPSILON);
 		final int maxY = Mth.floor(box.maxY + COLLISION_EPSILON);
 		final int maxZ = Mth.floor(box.maxZ + COLLISION_EPSILON);
+
 		final CollisionContext context = entity == null ? CollisionContext.empty() : CollisionContext.of(entity);
 		final VoxelShape boxShape = Shapes.create(box);
 		final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -985,9 +1021,11 @@ public final class EmbeddedBlocksImpl {
 		for (int chunkX = (minX - 1) >> 4; chunkX <= (maxX + 1) >> 4; chunkX++) {
 			for (int chunkZ = (minZ - 1) >> 4; chunkZ <= (maxZ + 1) >> 4; chunkZ++) {
 				if (!(level.getChunkForCollisions(chunkX, chunkZ) instanceof ChunkAccess chunk)) continue;
+
 				for (int sectionY = (minY - 1) >> 4; sectionY <= (maxY + 1) >> 4; sectionY++) {
 					final int index = chunk.getSectionIndexFromSectionY(sectionY);
 					if (index < 0 || index >= chunk.getSectionsCount() || !hasContents(chunk, index)) continue;
+
 					final LevelChunkSection section = chunk.getSection(index);
 					final int fromX = Math.max(minX - 1, chunkX << 4);
 					final int toX = Math.min(maxX + 1, (chunkX << 4) + 15);
@@ -1000,11 +1038,15 @@ public final class EmbeddedBlocksImpl {
 							for (int x = fromX; x <= toX; x++) {
 								final boolean edge = x < minX || x > maxX || y < minY || y > maxY || z < minZ || z > maxZ;
 								if (edge && !hasLargeMember(section, x & 15, y & 15, z & 15)) continue;
+
 								final VoxelShape members = withMembers(section, level, pos.set(x, y, z), Shapes.empty(), context);
 								if (members.isEmpty()) continue;
+
 								final VoxelShape moved = members.move(x, y, z);
 								if (!Shapes.joinIsNotEmpty(moved, boxShape, BooleanOp.AND)) continue;
+
 								if (into == null) return true;
+
 								into.add(moved);
 								found = true;
 							}
@@ -1013,6 +1055,7 @@ public final class EmbeddedBlocksImpl {
 				}
 			}
 		}
+
 		return found;
 	}
 
@@ -1062,12 +1105,14 @@ public final class EmbeddedBlocksImpl {
 	public static boolean hasContents(ChunkAccess chunk, int sectionIndex) {
 		final LevelChunkSection[] sections = chunk.getSections();
 		if (sectionIndex < 0 || sectionIndex >= sections.length) return false;
+
 		final LevelChunkSection section = sections[sectionIndex];
 		return !CellPartStorage.of(section).frozenLib$getParts().isEmpty() || !LoggedFluidStorage.of(section).frozenLib$getEncased().isEmpty();
 	}
 
 	public static boolean hasLargeMember(LevelChunkSection section, int x, int y, int z) {
 		if (anyLarge(CellPartStorage.of(section).frozenLib$getParts(x, y, z))) return true;
+
 		final EncasedTile encased = LoggedFluidStorage.of(section).frozenLib$getEncasedCell(x, y, z);
 		return encased != null && (encased.state().hasLargeCollisionShape() || anyLarge(encased.parts()));
 	}
@@ -1076,6 +1121,7 @@ public final class EmbeddedBlocksImpl {
 		for (Embed part : parts) {
 			if (part.state().hasLargeCollisionShape() || !part.offset().equals(Vec3.ZERO)) return true;
 		}
+
 		return false;
 	}
 
@@ -1084,9 +1130,8 @@ public final class EmbeddedBlocksImpl {
 
 		final EncasedTile encased = encasedCell(level, pos);
 		if (encased != null && encased.state().hasLargeCollisionShape()) return encased.state();
-		for (Embed part : get(level, pos)) {
-			if (part.state().hasLargeCollisionShape()) return part.state();
-		}
+		for (Embed part : get(level, pos)) if (part.state().hasLargeCollisionShape()) return part.state();
+
 		return state;
 	}
 
@@ -1100,9 +1145,16 @@ public final class EmbeddedBlocksImpl {
 		VoxelShape support = primary.getBlockSupportShape(level, pos);
 		for (Embed part : parts) {
 			if (CellPartRules.isHanging(part) || CellPartRules.isMixMarker(part)) continue;
+
 			final VoxelShape shape = part.state().getBlockSupportShape(level, pos);
-			support = Shapes.or(support, part.offset().equals(Vec3.ZERO) ? shape : Shapes.join(StepSurfaces.cut(primary, part, shape.move(part.offset())), Shapes.block(), BooleanOp.AND));
+			support = Shapes.or(
+				support,
+				part.offset().equals(Vec3.ZERO)
+					? shape
+					: Shapes.join(StepSurfaces.cut(primary, part, shape.move(part.offset())), Shapes.block(), BooleanOp.AND)
+			);
 		}
+
 		return switch (type) {
 			case FULL -> Block.isFaceFull(support, direction);
 			case CENTER -> !Shapes.joinIsNotEmpty(support.getFaceShape(direction), CENTER_SUPPORT, BooleanOp.ONLY_SECOND);
@@ -1141,6 +1193,7 @@ public final class EmbeddedBlocksImpl {
 				if (box.inflate(1.0E-4).contains(local)) return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -1152,12 +1205,13 @@ public final class EmbeddedBlocksImpl {
 
 		final Vec3 local = location.subtract(pos.getX(), pos.getY(), pos.getZ());
 		int target = -1;
-		double closest = OrientedShape.distanceSqr(BlockShapes.selection(primary, level, pos, aiming, primary.getShape(level, pos, aiming)), local);
+		double closest = OrientedShape.distanceSqr(BlockShapes.getSelectionShape(primary, level, pos, aiming, primary.getShape(level, pos, aiming)), local);
 		int filler = -1;
 		double fillerDistance = Double.MAX_VALUE;
 		for (int i = 0; i < parts.size(); i++) {
 			final Embed part = parts.get(i);
 			if (CellPartRules.isMixMarker(part)) continue;
+
 			final VoxelShape selection = BlockShapes.cellSelection(part.state(), level, pos, aiming, part.state().getShape(level, pos, aiming));
 			final double distance = OrientedShape.distanceSqr(StepSurfaces.cut(level, pos, part, selection.move(part.offset())), local);
 			if (CellPartRules.isFiller(part)) {
@@ -1167,21 +1221,26 @@ public final class EmbeddedBlocksImpl {
 				}
 				continue;
 			}
+
 			if (distance <= closest + TIE) {
 				target = i;
 				closest = distance;
 			}
 		}
+
 		return filler >= 0 && fillerDistance + TIE < closest ? filler : target;
 	}
 
 	public static FluidState fillerFluid(BlockGetter level, BlockPos pos) {
 		if (!BlockShapes.wetFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.empty();
+
 		for (Embed part : get(level, pos)) {
 			if (!CellPartRules.isFiller(part)) continue;
+
 			final FluidState fluid = part.state().getFluidState();
 			if (!fluid.isEmpty()) return fluid;
 		}
+
 		return LoggedFluidStorage.empty();
 	}
 
@@ -1191,8 +1250,7 @@ public final class EmbeddedBlocksImpl {
 		return filler != null && filler.getBlock() instanceof WaterLikeBlock ? filler : host;
 	}
 
-	@Nullable
-	public static BlockState filler(BlockGetter level, BlockPos pos) {
+	public static @Nullable BlockState filler(BlockGetter level, BlockPos pos) {
 		for (Embed part : get(level, pos)) {
 			if (CellPartRules.isFiller(part)) return part.state();
 		}
@@ -1207,19 +1265,23 @@ public final class EmbeddedBlocksImpl {
 		return combined;
 	}
 
-	@Nullable
-	public static InteractionResult place(BlockItem item, BlockPlaceContext context) {
+	public static @Nullable InteractionResult place(BlockItem item, BlockPlaceContext context) {
 		if (!item.getBlock().isEnabled(context.getLevel().enabledFeatures())) return null;
+
 		final InteractionResult mixed = mix(item, context);
 		if (mixed != null) return mixed;
+
 		if (EmptyTile.is(context.getLevel().getBlockState(context.getClickedPos()))) return fitsEmptyTile(item, context) ? null : InteractionResult.FAIL;
+
 		final InteractionResult filled = placeIntoFiller(item, context);
 		if (filled != null) return filled;
+
 		final InteractionResult result = placeInCell(item, context);
 		if (result == null) {
 			final BlockPlaceContext beyond = beyondTile(context);
 			if (beyond != null) return item.place(beyond);
 		}
+
 		return result == null && enclosed(context) ? InteractionResult.FAIL : result;
 	}
 
@@ -1237,11 +1299,13 @@ public final class EmbeddedBlocksImpl {
 	 */
 	public static boolean fillerFaceShown(BlockGetter level, BlockPos pos, BlockState filler, Direction side) {
 		if (level instanceof ServerLevel server && !server.getServer().isSameThread()) return true;
+
 		final BlockPos beside = pos.relative(side);
 		final BlockState neighbor = loadedState(level, beside);
 		if (neighbor == null) return true;
 		if (BlockShapes.isFiller(neighbor)) return !filler.skipRendering(neighbor, side);
 		if (!EmbedRulesImpl.mayHoldContent(neighbor)) return true;
+
 		final BlockState around = filler(level, beside);
 		return around == null || !filler.skipRendering(around, side);
 	}
@@ -1253,10 +1317,12 @@ public final class EmbeddedBlocksImpl {
 		}
 		if (shown == ALL_FACES) return support;
 		if (support == Shapes.block()) return SHOWN_FACES[shown];
+
 		VoxelShape kept = Shapes.empty();
 		for (Direction side : Direction.values()) {
 			if ((shown & 1 << side.ordinal()) != 0) kept = Shapes.or(kept, Shapes.join(support, FACE_SLABS[side.ordinal()], BooleanOp.AND));
 		}
+
 		return kept;
 	}
 
@@ -1288,41 +1354,43 @@ public final class EmbeddedBlocksImpl {
 		return shapes;
 	}
 
-	@Nullable
-	private static BlockState loadedState(BlockGetter level, BlockPos pos) {
+	private static @Nullable BlockState loadedState(BlockGetter level, BlockPos pos) {
 		if (level.isOutsideBuildHeight(pos)) return null;
+
 		final ChunkAccess chunk = loadedChunk(level, SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
 		if (chunk != null) return chunk.getBlockState(pos);
 		return level instanceof LevelReader || level instanceof ChunkAccess ? null : level.getBlockState(pos);
 	}
 
-	@Nullable
-	private static InteractionResult placeIntoFiller(BlockItem item, BlockPlaceContext context) {
+	private static @Nullable InteractionResult placeIntoFiller(BlockItem item, BlockPlaceContext context) {
 		if (context.replacingClickedOnBlock()) return null;
+
 		final Level level = context.getLevel();
 		final BlockPos pos = context.getClickedPos();
 		final BlockState filler = level.getBlockState(pos);
 		if (!isFillerBlock(filler) || !get(level, pos).isEmpty()) return null;
+
 		final BlockState placed = withItemState(context, ((BlockItemAccessor) item).frozenLib$getPlacementState(context));
 		if (placed == null) return null;
+
 		final BlockState host = CellPartRules.dry(placed);
 		final Embed part = new Embed(filler);
 		if (!CellPartRules.canShareIn(host, filler) || !CellPartRules.fits(level, pos, host, List.of(), part)) return null;
+
 		return finish(context, pos, part, List.of(part), host);
 	}
 
 	/**
 	 * @return the tile the clicked surface lies in when it is part of an embed reaching out of the clicked tile, otherwise null
 	 */
-	@Nullable
-	public static BlockPos beyondClicked(Level level, BlockPos clicked, Direction face, Vec3 location) {
+	public static @Nullable BlockPos beyondClicked(Level level, BlockPos clicked, Direction face, Vec3 location) {
 		final BlockPos surface = BlockPos.containing(location.x - face.getStepX() * EDGE, location.y - face.getStepY() * EDGE, location.z - face.getStepZ() * EDGE);
 		return surface.equals(clicked) || get(level, clicked).isEmpty() ? null : surface;
 	}
 
-	@Nullable
-	private static BlockPlaceContext beyondTile(BlockPlaceContext context) {
+	private static @Nullable BlockPlaceContext beyondTile(BlockPlaceContext context) {
 		if (context instanceof BeyondPlaceContext) return null;
+
 		final Level level = context.getLevel();
 		final Direction face = context.getClickedFace();
 		final BlockPos clicked = context.replacingClickedOnBlock() ? context.getClickedPos() : context.getClickedPos().relative(face.getOpposite());
@@ -1332,6 +1400,7 @@ public final class EmbeddedBlocksImpl {
 		final List<Embed> parts = get(level, clicked);
 		final int target = target(level, clicked, level.getBlockState(clicked), parts, context.getClickLocation(), aiming(context));
 		if (target < 0) return null;
+
 		final Embed part = parts.get(target);
 		final boolean replaced = CellPartContext.call(level, clicked, part, () -> part.state().canBeReplaced(new CellPlaceContext(context, surface)));
 		return new BeyondPlaceContext(context, replaced ? surface : surface.relative(face));
@@ -1342,6 +1411,7 @@ public final class EmbeddedBlocksImpl {
 		final BlockPos pos = context.getClickedPos();
 		final BlockState placed = withItemState(context, ((BlockItemAccessor) item).frozenLib$getPlacementState(context));
 		if (placed == null || EmptyTile.is(placed) || !placed.canSurvive(level, pos)) return false;
+
 		final List<Embed> parts = get(level, pos);
 		final List<Embed> lost = new ArrayList<>();
 		return settle(level, pos, placed, parts, level.getFluidState(pos), lost, false).equals(parts) && lost.isEmpty();
@@ -1358,6 +1428,7 @@ public final class EmbeddedBlocksImpl {
 		final Level level = context.getLevel();
 		final BlockState primary = level.getBlockState(pos);
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return false;
+
 		final List<Embed> parts = get(level, pos);
 		if (parts.isEmpty()) return false;
 
@@ -1365,6 +1436,7 @@ public final class EmbeddedBlocksImpl {
 		final Vec3 from = location.relative(face, EDGE);
 		final Vec3 to = location.with(axis, pos.get(axis) + (face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1D : 0D));
 		if (primary.getCollisionShape(level, pos).clip(from, to, pos) != null) return true;
+
 		for (Embed part : parts) {
 			if (part.collisionShape(level, pos, CollisionContext.empty()).clip(from, to, pos) != null) return true;
 		}
@@ -1373,16 +1445,19 @@ public final class EmbeddedBlocksImpl {
 
 	public static boolean membersReplaceable(Level level, BlockPos pos, BlockPlaceContext context) {
 		if (CellPartContext.inCell(level, pos)) return true;
+
 		for (Embed part : get(level, pos)) {
 			if (CellPartRules.isMixMarker(part)) continue;
 			if (!CellPartContext.call(level, pos, part, () -> part.state().canBeReplaced(context))) return false;
 		}
+
 		return true;
 	}
 
 	public static boolean partsNear(Level level, BlockPos pos) {
 		final int y = pos.getY();
 		if (level.isOutsideBuildHeight(y)) return false;
+
 		final int chunkX = SectionPos.blockToSectionCoord(pos.getX());
 		final int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
 		return partsAround(level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false), y) || partsAcrossEdges(level, pos, chunkX, chunkZ, y);
@@ -1391,11 +1466,13 @@ public final class EmbeddedBlocksImpl {
 	public static boolean linesNeedContext(Level level, BlockPos pos, BlockState state) {
 		final int y = pos.getY();
 		if (level.isOutsideBuildHeight(y)) return false;
+
 		final int chunkX = SectionPos.blockToSectionCoord(pos.getX());
 		final int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
 		final ChunkAccess own = level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
 		if (own == null) return partsAcrossEdges(level, pos, chunkX, chunkZ, y) || sharesCell(level, pos, state);
 		if (partsAround(own, y)) return true;
+
 		final BlockState primary = own.getBlockState(pos);
 		return !primary.isAir() && !CellPartRules.kin(primary, state) || partsAcrossEdges(level, pos, chunkX, chunkZ, y);
 	}
@@ -1411,16 +1488,19 @@ public final class EmbeddedBlocksImpl {
 
 	private static boolean partsAround(@Nullable ChunkAccess chunk, int y) {
 		if (chunk == null) return false;
+
 		final int from = Math.max(chunk.getSectionIndex(y - 1), 0);
 		final int to = Math.min(chunk.getSectionIndex(y + 1), chunk.getSectionsCount() - 1);
 		for (int index = from; index <= to; index++) {
 			if (!CellPartStorage.of(chunk.getSection(index)).frozenLib$getParts().isEmpty()) return true;
 		}
+
 		return false;
 	}
 
 	public static boolean sharesCell(Level level, BlockPos pos, BlockState state) {
 		if (level.isOutsideBuildHeight(pos)) return false;
+
 		final BlockState primary = primary(level, pos);
 		return !primary.isAir() && !CellPartRules.kin(primary, state) || !get(level, pos).isEmpty();
 	}
@@ -1430,14 +1510,15 @@ public final class EmbeddedBlocksImpl {
 
 		final BlockPos below = pos.below();
 		if (world.isOutsideBuildHeight(below)) return false;
+
 		final BlockState primary = primary(world, below);
 		if (!EmbedRulesImpl.mayHoldContent(primary) || get(world, below).isEmpty() || !supports(world, below, primary, Direction.UP, SupportType.FULL)) return false;
 		return SupportView.check(world, below, () -> state.canSurvive(level, pos));
 	}
 
-	@Nullable
-	private static InteractionResult placeInCell(BlockItem item, BlockPlaceContext context) {
+	private static @Nullable InteractionResult placeInCell(BlockItem item, BlockPlaceContext context) {
 		if (!CellPartRules.isPartCandidate(item.getBlock()) && !CellPartRules.isPartCandidate(wallForm(item))) return null;
+
 		final BlockState placing = item.getBlock().defaultBlockState();
 		final boolean stackable = CellPartRules.isStackable(placing);
 
@@ -1455,6 +1536,7 @@ public final class EmbeddedBlocksImpl {
 			final InteractionResult covered = coverStepsByHand(context, hitPos, hitState, hitParts, placing, target);
 			if (covered != null) return covered;
 		}
+
 		final int standing = face == Direction.UP && inside ? standingOnClicked(context, hitPos, hitState, hitParts, target) : -1;
 		if (standing >= 0) {
 			final InteractionResult mixed = mixPart(context, item, hitPos, hitState, hitParts, standing);
@@ -1464,28 +1546,34 @@ public final class EmbeddedBlocksImpl {
 				if (grown != null) return grown;
 			}
 		}
+
 		if (target >= 0) {
 			final InteractionResult mixed = mixPart(context, item, hitPos, hitState, hitParts, target);
 			if (mixed != null) return mixed;
 		}
+
 		if (target >= 0 && hitParts.get(target).state().is(placing.getBlock())) {
 			final InteractionResult grown = growPart(context, item, hitPos, hitParts, target);
 			if (grown != null) return grown;
 		} else if (target < 0 && stackable && layered && hitState.is(placing.getBlock())) {
 			return null;
 		}
+
 		if (face == Direction.UP && target < 0 && StepSurfaces.stepped(hitState)) {
 			final InteractionResult result = restOnStep(context, item, hitPos, hitState, hitParts);
 			if (result != null) return result;
 		}
+
 		if (face == Direction.UP && inside && CellPartRules.isTop(hitParts, target)) {
 			final InteractionResult result = restOnTop(context, item, hitPos, hitState, hitParts);
 			if (result != null) return result;
 		}
+
 		if (face == Direction.DOWN && inside && target < 0 && CellPartRules.canHangFrom(hitState)) {
 			final InteractionResult result = hangUnder(context, item, hitPos, hitState, hitParts);
 			if (result != null) return result;
 		}
+
 		if (stackable) {
 			if (context.replacingClickedOnBlock() && CellPartRules.canLayerInto(level.getBlockState(context.getClickedPos()), placing)) {
 				final InteractionResult result = layerInto(context, item, context.getClickedPos());
@@ -1498,10 +1586,12 @@ public final class EmbeddedBlocksImpl {
 			final InteractionResult result = attach(context, item, hitPos, hitState, face);
 			if (result != null) return result;
 		}
+
 		if (inside && !context.replacingClickedOnBlock()) {
 			final InteractionResult result = share(new CellPlaceContext(context, hitPos), item, hitPos);
 			if (result != null) return result;
 		}
+
 		return context.canPlace() ? null : share(context, item, context.getClickedPos());
 	}
 
@@ -1519,11 +1609,13 @@ public final class EmbeddedBlocksImpl {
 		} else {
 			top = CellPartRules.surface(primary);
 		}
+
 		if (Math.abs(location.y - pos.getY() - top) > FACE) return -1;
 		for (int i = 0; i < parts.size(); i++) {
 			final Embed part = parts.get(i);
 			if (i != target && CellPartRules.isResting(part) && Math.abs(part.offset().y - top) <= FACE) return i;
 		}
+
 		return -1;
 	}
 
@@ -1543,16 +1635,21 @@ public final class EmbeddedBlocksImpl {
 		for (int i = 0; i < parts.size() && !landed; i++) {
 			final Embed part = parts.get(i);
 			if (!CellPartRules.isLayer(part) && !part.equals(top)) continue;
+
 			if (!part.state().is(layer.getBlock())) {
 				if (CellPartRules.isLayer(part)) return false;
 				continue;
 			}
 
 			final BlockState grown = CellPartRules.stack(part.state(), layer);
-			if (grown == null || !CellPartRules.withinCell(part.withState(grown)) || !CellPartRules.fits(level, pos, primary, without(parts, i), part.withState(grown))) {
+			if (grown == null
+				|| !CellPartRules.withinCell(part.withState(grown))
+				|| !CellPartRules.fits(level, pos, primary, without(parts, i), part.withState(grown))
+			) {
 				return false;
 			}
 			if (!CellSpace.roomFor(level, pos, part.withState(grown))) return false;
+
 			updated.set(i, part.withState(grown));
 			landed = true;
 		}
@@ -1565,7 +1662,9 @@ public final class EmbeddedBlocksImpl {
 			} else {
 				return false;
 			}
+
 			if (!CellPartRules.withinCell(part) || !CellPartRules.fits(level, pos, primary, parts, part) || !CellSpace.roomFor(level, pos, part)) return false;
+
 			updated.add(part);
 		}
 
@@ -1573,8 +1672,7 @@ public final class EmbeddedBlocksImpl {
 		return true;
 	}
 
-	@Nullable
-	private static InteractionResult growPart(BlockPlaceContext context, BlockItem item, BlockPos pos, List<Embed> parts, int index) {
+	private static @Nullable InteractionResult growPart(BlockPlaceContext context, BlockItem item, BlockPos pos, List<Embed> parts, int index) {
 		final Level level = context.getLevel();
 		final Embed part = parts.get(index);
 		final BlockPlaceContext placing = new CellPlaceContext(context, pos);
@@ -1594,15 +1692,17 @@ public final class EmbeddedBlocksImpl {
 		return finish(context, pos, changed, List.copyOf(updated), null);
 	}
 
-	@Nullable
-	private static InteractionResult mixPart(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts, int index) {
+	private static @Nullable InteractionResult mixPart(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts, int index) {
 		if (context.isSecondaryUseActive() || MixedSlots.hostPart(primary, parts) != parts.get(index)) return null;
+
 		final Embed part = parts.get(index);
 		final BlockState placing = item.getBlock().defaultBlockState();
 		final Optional<ResolvedEmbedRules.Mix> mix = EmbedRulesImpl.mix(part.state());
 		final Optional<ResolvedEmbedRules.Mix> placingMix = EmbedRulesImpl.mix(placing);
 		if (mix.isEmpty() || placingMix.isEmpty()) return null;
+
 		if (part.state().is(placing.getBlock()) ? !MixedSlots.hasMarkers(parts) : !EmbedRulesImpl.mixes(part.state(), placing)) return null;
+
 		final IntegerProperty count = mix.get().count();
 		if (part.state().getValue(count) >= count.getPossibleValues().getLast()) return null;
 
@@ -1617,8 +1717,7 @@ public final class EmbeddedBlocksImpl {
 		return finish(context, pos, changed, List.copyOf(updated), null);
 	}
 
-	@Nullable
-	private static InteractionResult layerInto(BlockPlaceContext context, BlockItem item, BlockPos pos) {
+	private static @Nullable InteractionResult layerInto(BlockPlaceContext context, BlockItem item, BlockPos pos) {
 		final Level level = context.getLevel();
 		final BlockState primary = level.getBlockState(pos);
 		final BlockState layer = withItemState(context, item.getBlock().getStateForPlacement(context));
@@ -1629,6 +1728,7 @@ public final class EmbeddedBlocksImpl {
 		for (int i = 0; i < parts.size(); i++) {
 			if (CellPartRules.isLayer(parts.get(i)) && parts.get(i).state().is(layer.getBlock())) return growPart(context, item, pos, parts, i);
 		}
+
 		final Embed added = new Embed(layer);
 		if (parts.stream().anyMatch(CellPartRules::isLayer) || !CellPartRules.fits(level, pos, primary, parts, added)) return null;
 		if (!CellSpace.roomFor(level, pos, added)) return null;
@@ -1638,8 +1738,7 @@ public final class EmbeddedBlocksImpl {
 		return finish(context, pos, added, List.copyOf(updated), null);
 	}
 
-	@Nullable
-	private static InteractionResult restOnTop(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts) {
+	private static @Nullable InteractionResult restOnTop(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts) {
 		final Level level = context.getLevel();
 		if (!level.getFluidState(pos).isEmpty()) return null;
 
@@ -1667,13 +1766,14 @@ public final class EmbeddedBlocksImpl {
 		}
 
 		if (!CellPartRules.hasSurface(top.state())) return null;
+
 		final BlockState placed = withItemState(context, item.getBlock().getStateForPlacement(placing));
 		if (placed == null || !parts.isEmpty() || !CellPartRules.canLayerInto(placed, primary) || !placed.canSurvive(level, pos)) return null;
+
 		return finish(context, pos, new Embed(placed), List.of(new Embed(primary)), placed);
 	}
 
-	@Nullable
-	private static InteractionResult hangUnder(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts) {
+	private static @Nullable InteractionResult hangUnder(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts) {
 		final Level level = context.getLevel();
 		if (!level.getFluidState(pos).isEmpty()) return null;
 
@@ -1694,8 +1794,7 @@ public final class EmbeddedBlocksImpl {
 		return finish(context, pos, part, List.copyOf(updated), null);
 	}
 
-	@Nullable
-	private static InteractionResult coverStepsByHand(
+	private static @Nullable InteractionResult coverStepsByHand(
 		BlockPlaceContext context,
 		BlockPos pos,
 		BlockState primary,
@@ -1705,12 +1804,14 @@ public final class EmbeddedBlocksImpl {
 	) {
 		final Level level = context.getLevel();
 		if (!level.getFluidState(pos).isEmpty() || !CellPartRules.canRestOn(primary, layer)) return null;
+
 		final StepSurfaces.Step clicked;
 		if (target < 0) {
 			final Vec3 location = context.getClickLocation();
 			final double height = location.y - pos.getY();
 			final StepSurfaces.Step under = StepSurfaces.nearest(primary, location.x - pos.getX(), location.z - pos.getZ());
 			if (under == null || height < under.height() - EDGE || height > 1D + EDGE) return null;
+
 			clicked = StepSurfaces.nearestLayer(primary, location.x - pos.getX(), location.z - pos.getZ());
 		} else {
 			clicked = StepSurfaces.layerAt(primary, parts.get(target).offset().y);
@@ -1718,37 +1819,45 @@ public final class EmbeddedBlocksImpl {
 
 		if (StepSurfaces.coversTile(primary)) {
 			if (clicked == null) return null;
+
 			StepCover cover = coverSteps(level, pos, primary, parts, layer, SnowLayerBlock.MAX_HEIGHT, clicked);
 			StepSurfaces.Step full = clicked;
 			while (cover == null && stepTop(parts, full, layer) >= StepSurfaces.ceiling(primary, full.height()) - EDGE) {
 				final StepSurfaces.Step next = StepSurfaces.layerAt(primary, StepSurfaces.ceiling(primary, full.height()));
 				if (next == null) break;
+
 				cover = coverSteps(level, pos, primary, parts, layer, SnowLayerBlock.MAX_HEIGHT, next);
 				full = next;
 			}
+
 			if (cover == null) return null;
 			return finish(context, pos, added(parts, cover.parts(), layer), cover.parts(), null, above(level, pos, layer, cover));
 		}
 
 		StepCover cover = coverSteps(level, pos, primary, parts, layer, SnowLayerBlock.MAX_HEIGHT, null);
 		if (cover == null) return null;
+
 		final Player player = context.getPlayer();
 		final ItemStack stack = context.getItemInHand();
 		int used = layersAdded(parts, cover, layer);
 		if (used > 1 && !(player != null && player.hasInfiniteMaterials()) && stack.getCount() < used) {
 			if (clicked == null) return null;
+
 			cover = coverSteps(level, pos, primary, parts, layer, SnowLayerBlock.MAX_HEIGHT, clicked);
 			if (cover == null) return null;
+
 			used = layersAdded(parts, cover, layer);
 		}
+
 		final InteractionResult result = finish(context, pos, added(parts, cover.parts(), layer), cover.parts(), null, above(level, pos, layer, cover));
 		if (result != null && result.consumesAction() && used > 1) stack.consume(used - 1, player);
 		return result;
 	}
 
-	@Nullable
-	private static Runnable above(Level level, BlockPos pos, BlockState layer, StepCover cover) {
-		return cover.above() <= 0 ? null : () -> level.setBlock(pos.above(), layer.setValue(BlockStateProperties.LAYERS, cover.above()), Block.UPDATE_ALL);
+	private static @Nullable Runnable above(Level level, BlockPos pos, BlockState layer, StepCover cover) {
+		return cover.above() <= 0
+			? null
+			: () -> level.setBlock(pos.above(), layer.setValue(BlockStateProperties.LAYERS, cover.above()), Block.UPDATE_ALL);
 	}
 
 	private static int layersAdded(List<Embed> before, StepCover cover, BlockState layer) {
@@ -1764,14 +1873,11 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	private static Embed added(List<Embed> before, List<Embed> after, BlockState fallback) {
-		for (Embed part : after) {
-			if (!before.contains(part)) return part;
-		}
+		for (Embed part : after) if (!before.contains(part)) return part;
 		return new Embed(fallback);
 	}
 
-	@Nullable
-	private static InteractionResult restOnStep(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts) {
+	private static @Nullable InteractionResult restOnStep(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState primary, List<Embed> parts) {
 		final Level level = context.getLevel();
 		if (!level.getFluidState(pos).isEmpty()) return null;
 
@@ -1781,6 +1887,7 @@ public final class EmbeddedBlocksImpl {
 		final double z = location.z - pos.getZ();
 		final StepSurfaces.Step under = StepSurfaces.nearest(primary, x, z);
 		if (under == null || height < under.height() - EDGE || height > 1D + EDGE) return null;
+
 		final StepSurfaces.Step step = CellPartRules.isStackable(item.getBlock().defaultBlockState()) ? StepSurfaces.nearestLayer(primary, x, z) : under;
 		if (step == null) return null;
 		if (!CellPartRules.canRestOn(primary, item.getBlock().defaultBlockState())) return null;
@@ -1813,16 +1920,21 @@ public final class EmbeddedBlocksImpl {
 			if (!part.state().is(layer.getBlock())) return false;
 			final BlockState grown = CellPartRules.stack(part.state(), layer);
 			if (grown == null || grown.getValue(BlockStateProperties.LAYERS) > maxLayers) return false;
+
 			final Embed bigger = part.withState(grown);
 			if (!CellPartRules.withinCell(bigger) || !CellPartRules.fits(level, pos, primary, without(parts, i), bigger) || !CellSpace.roomFor(level, pos, bigger)) return false;
+
 			final List<Embed> updated = new ArrayList<>(parts);
 			updated.set(i, bigger);
 			set(level, pos, List.copyOf(updated));
 			return true;
 		}
+
 		if (!CellPartRules.canLayerInto(primary, layer) || !layer.canSurvive(level, pos)) return false;
+
 		final Embed around = new Embed(layer);
 		if (!CellPartRules.fits(level, pos, primary, parts, around) || !CellSpace.roomFor(level, pos, around)) return false;
+
 		final List<Embed> updated = new ArrayList<>(parts);
 		updated.add(around);
 		set(level, pos, List.copyOf(updated));
@@ -1842,8 +1954,7 @@ public final class EmbeddedBlocksImpl {
 	/**
 	 * @param only the one step to grow, or null to grow every step and bring lower steps up to the highest snow
 	 */
-	@Nullable
-	private static StepCover coverSteps(
+	private static @Nullable StepCover coverSteps(
 		Level level,
 		BlockPos pos,
 		BlockState primary,
@@ -1890,6 +2001,7 @@ public final class EmbeddedBlocksImpl {
 				for (int i = updated.size() - 1; i >= 0; i--) {
 					final Embed part = updated.get(i);
 					if (!CellPartRules.isRestingLayer(part) || !part.state().is(layer.getBlock())) continue;
+
 					final int flushLayers = (int) Math.round((highestStep - part.offset().y) * 8D);
 					if (flushLayers <= 0) {
 						updated.remove(i);
@@ -1919,6 +2031,7 @@ public final class EmbeddedBlocksImpl {
 	private static int stepLayers(List<Embed> parts, StepSurfaces.Step step, BlockState layer) {
 		final int index = stepIndex(parts, step);
 		if (index < 0) return 0;
+
 		final BlockState state = parts.get(index).state();
 		return state.is(layer.getBlock()) ? state.getValue(BlockStateProperties.LAYERS) : 0;
 	}
@@ -1943,24 +2056,26 @@ public final class EmbeddedBlocksImpl {
 
 		final int layers = existing == null ? 0 : existing.state().getValue(BlockStateProperties.LAYERS);
 		if (layers >= limit || step.height() + (layers + 1) / 8D > ceiling + EDGE) return false;
+
 		final Embed grown = existing == null
 			? Embed.raised(layer.setValue(BlockStateProperties.LAYERS, 1), step.height())
 			: existing.withState(existing.state().setValue(BlockStateProperties.LAYERS, layers + 1));
 		final List<Embed> others = index < 0 ? parts : without(parts, index);
 		if (!CellPartRules.withinCell(primary, grown) || !CellPartRules.fits(level, pos, primary, others, grown) || !CellSpace.roomFor(level, pos, grown)) return false;
+
 		if (index < 0) {
 			parts.add(grown);
 		} else {
 			parts.set(index, grown);
 		}
+
 		return true;
 	}
 
 	/**
 	 * @return a layer left at a height with no layer step, moved to the step that now holds that area; null when there is none
 	 */
-	@Nullable
-	private static Embed rehomed(BlockState primary, Embed part) {
+	private static @Nullable Embed rehomed(BlockState primary, Embed part) {
 		final double height = part.offset().y;
 		StepSurfaces.Step home = null;
 		for (StepSurfaces.Step step : StepSurfaces.layers(primary)) {
@@ -1973,6 +2088,7 @@ public final class EmbeddedBlocksImpl {
 				if (step.height() < height - EDGE && step.height() >= height - 0.125D - EDGE && (home == null || step.height() > home.height())) home = step;
 			}
 		}
+
 		return home == null ? null : part.withOffset(new Vec3(0D, home.height(), 0D));
 	}
 
@@ -1986,13 +2102,13 @@ public final class EmbeddedBlocksImpl {
 		return item instanceof StandingAndWallBlockItem wallItem ? ((StandingAndWallBlockItemAccessor) wallItem).frozenLib$getWallBlock() : item.getBlock();
 	}
 
-	@Nullable
-	private static InteractionResult attach(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState host, Direction face) {
+	private static @Nullable InteractionResult attach(BlockPlaceContext context, BlockItem item, BlockPos pos, BlockState host, Direction face) {
 		final Level level = context.getLevel();
 		if (!level.getFluidState(pos).isEmpty()) return null;
 
 		final BlockState vanilla = withItemState(context, SupportView.view(level, pos, () -> ((BlockItemAccessor) item).frozenLib$getPlacementState(context)));
 		if (vanilla == null || !vanilla.hasProperty(BlockStateProperties.HORIZONTAL_FACING) || vanilla.getValue(BlockStateProperties.HORIZONTAL_FACING) != face) return null;
+
 		final BlockState wall = CellPartRules.dry(vanilla);
 
 		final Vec3 location = context.getClickLocation();
@@ -2023,8 +2139,7 @@ public final class EmbeddedBlocksImpl {
 		return closest;
 	}
 
-	@Nullable
-	private static InteractionResult share(BlockPlaceContext context, BlockItem item, BlockPos pos) {
+	private static @Nullable InteractionResult share(BlockPlaceContext context, BlockItem item, BlockPos pos) {
 		final Level level = context.getLevel();
 		final BlockState primary = level.getBlockState(pos);
 		if (!CellPartRules.isHost(primary) || !level.getFluidState(pos).isEmpty()) return null;
@@ -2048,20 +2163,17 @@ public final class EmbeddedBlocksImpl {
 		return finish(context, pos, part, List.copyOf(updated), null);
 	}
 
-	@Nullable
-	private static BlockState withItemState(BlockPlaceContext context, @Nullable BlockState state) {
+	private static @Nullable BlockState withItemState(BlockPlaceContext context, @Nullable BlockState state) {
 		if (state == null) return null;
 		final BlockItemStateProperties properties = context.getItemInHand().getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
 		return properties.isEmpty() ? state : properties.apply(state);
 	}
 
-	@Nullable
-	private static InteractionResult finish(BlockPlaceContext context, BlockPos pos, Embed placed, List<Embed> parts, @Nullable BlockState primary) {
+	private static @Nullable InteractionResult finish(BlockPlaceContext context, BlockPos pos, Embed placed, List<Embed> parts, @Nullable BlockState primary) {
 		return finish(context, pos, placed, parts, primary, null);
 	}
 
-	@Nullable
-	private static InteractionResult finish(
+	private static @Nullable InteractionResult finish(
 		BlockPlaceContext context,
 		BlockPos pos,
 		Embed placed,
@@ -2072,6 +2184,7 @@ public final class EmbeddedBlocksImpl {
 		final Level level = context.getLevel();
 		final Player player = context.getPlayer();
 		if (!unobstructed(level, pos, parts, primary, CollisionContext.placementContext(player))) return null;
+
 		return EmbedPlaceEvents.place(level, pos, player, context.getClickedFace(), () -> {
 			final InteractionResult result = placeInto(context, pos, placed, parts, primary);
 			if (after != null) after.run();
@@ -2125,6 +2238,7 @@ public final class EmbeddedBlocksImpl {
 		invoker.frozenLib$placeBlock(pos.equals(context.getClickedPos()) ? context : new CellPlaceContext(context, pos), primary);
 		final BlockState placed = level.getBlockState(pos);
 		if (!placed.is(primary.getBlock())) return placed;
+
 		final BlockState state = BlockItemAccessor.frozenLib$updateBlockStateFromTag(pos, level, stack, placed);
 		BlockItem.updateCustomBlockEntityTag(level, player, pos, stack);
 		BlockItemAccessor.frozenLib$updateBlockEntityComponents(level, pos, stack);
@@ -2135,12 +2249,15 @@ public final class EmbeddedBlocksImpl {
 	private static boolean unobstructed(Level level, BlockPos pos, List<Embed> parts, @Nullable BlockState primary, CollisionContext context) {
 		final BlockState current = level.getBlockState(pos);
 		if (primary != null && primary != current && !level.isUnobstructed(primary, pos, context)) return false;
+
 		final List<Embed> before = get(level, pos);
 		for (Embed part : parts) {
 			if (before.contains(part) || CellPartRules.isMixMarker(part) || part.state() == current && part.offset().equals(Vec3.ZERO)) continue;
+
 			final VoxelShape shape = part.collisionShape(level, pos, context);
 			if (!shape.isEmpty() && !level.isUnobstructed(null, shape.move(pos))) return false;
 		}
+
 		return true;
 	}
 
@@ -2203,6 +2320,7 @@ public final class EmbeddedBlocksImpl {
 	 */
 	public static BlockState clearedTo(Level level, LevelChunk chunk, BlockPos pos, BlockState state) {
 		if (EmptyTile.is(chunk.getBlockState(pos))) return state;
+
 		final List<Embed> parts = get(chunk, pos);
 		if (parts.isEmpty() || !anyFloating(level, pos, parts)) return state;
 		return settle(level, pos, EmptyTile.state(), parts, level.getFluidState(pos), new ArrayList<>(), false).isEmpty() ? state : EmptyTile.state();
@@ -2227,14 +2345,12 @@ public final class EmbeddedBlocksImpl {
 
 	private static List<Embed> settle(Level level, BlockPos pos, BlockState primary, List<Embed> parts, FluidState fluid, List<Embed> lost, boolean follow) {
 		if (primary.isAir()) {
-			for (Embed part : parts) {
-				if (!CellPartRules.isMixMarker(part)) lost.add(part);
-			}
-			for (Embed part : parts) {
-				if (CellPartRules.isMixMarker(part)) lost.add(part);
-			}
+			// FIXME: what on earth is the point of this,,
+			for (Embed part : parts) if (!CellPartRules.isMixMarker(part)) lost.add(part);
+			for (Embed part : parts) if (CellPartRules.isMixMarker(part)) lost.add(part);
 			return List.of();
 		}
+
 		final Embed[] settled = new Embed[parts.size()];
 		final List<Integer> resting = new ArrayList<>();
 		final List<Integer> markers = new ArrayList<>();
@@ -2243,11 +2359,11 @@ public final class EmbeddedBlocksImpl {
 			if (CellPartRules.isMixMarker(part)) {
 				markers.add(i);
 				continue;
-			}
-			if (CellPartRules.isResting(part)) {
+			} else if (CellPartRules.isResting(part)) {
 				resting.add(i);
 				continue;
 			}
+
 			settled[i] = keep(level, pos, primary, part, fluid);
 			if (settled[i] == null) lost.add(part);
 		}
@@ -2261,6 +2377,7 @@ public final class EmbeddedBlocksImpl {
 					if (rehomed != null && CellPartRules.fits(level, pos, primary, without(parts, index), rehomed) && CellSpace.roomFor(level, pos, rehomed)) part = rehomed;
 				}
 				part = CellPartRules.withinOpenTop(primary, part);
+
 				final boolean wet = !fluid.isEmpty() && CellPartRules.enter(level, pos, part, fluid) != EmbedTypes.PartResponse.KEEP;
 				final boolean floats = floats(level, pos, part);
 				if (wet || floats && !besideBlock(level, pos, primary, part) || !floats && !CellPartRules.carried(primary, parts, part) || part.layer() && !CellPartRules.withinCell(primary, part)) {
@@ -2269,8 +2386,10 @@ public final class EmbeddedBlocksImpl {
 					settled[index] = part;
 				}
 			}
+
 			resting.clear();
 		}
+
 		resting.sort(Comparator.comparingDouble(index -> parts.get(index).offset().y));
 		Embed support = new Embed(primary);
 		for (int index : resting) {
@@ -2286,6 +2405,7 @@ public final class EmbeddedBlocksImpl {
 				}
 				continue;
 			}
+
 			if (support == null || wet || !CellPartRules.carries(support.state(), part.state())) {
 				lost.add(part);
 				support = null;
@@ -2305,6 +2425,7 @@ public final class EmbeddedBlocksImpl {
 				support = null;
 				continue;
 			}
+
 			settled[index] = moved;
 			support = moved;
 		}
@@ -2326,12 +2447,13 @@ public final class EmbeddedBlocksImpl {
 		return List.copyOf(kept);
 	}
 
-	@Nullable
-	private static BlockState mixHost(BlockState primary, Embed[] settled) {
+	private static @Nullable BlockState mixHost(BlockState primary, Embed[] settled) {
 		if (EmbedRulesImpl.mix(primary).isPresent()) return primary;
+
 		for (Embed part : settled) {
 			if (part != null && !CellPartRules.isMixMarker(part) && EmbedRulesImpl.mix(part.state()).isPresent()) return part.state();
 		}
+
 		return null;
 	}
 
@@ -2339,16 +2461,18 @@ public final class EmbeddedBlocksImpl {
 		return CellPartRules.fits(level, pos, CellPartRules.dry(primary), List.of(), part);
 	}
 
-	@Nullable
-	private static Embed keep(Level level, BlockPos pos, BlockState primary, Embed part, FluidState fluid) {
+	private static @Nullable Embed keep(Level level, BlockPos pos, BlockState primary, Embed part, FluidState fluid) {
 		if (!fluid.isEmpty() && CellPartRules.enter(level, pos, part, fluid) != EmbedTypes.PartResponse.KEEP) return null;
+
 		if (floats(level, pos, part)) return besideBlock(level, pos, primary, part) ? part : null;
 		if (CellPartRules.isLayer(part)) return CellPartRules.layerFits(primary, part.state()) ? part : null;
 		if (CellPartRules.isAttached(part)) {
 			if (!EmbedRulesImpl.holdsContent(primary) || !CellPartRules.isPost(primary)) return null;
 			return CellPartRules.clashes(level, pos, primary, part) ? null : part;
 		}
+
 		if (CellPartRules.isHanging(part)) return CellPartRules.hangsUnder(primary, part) ? part : null;
+
 		final BlockState host = CellPartRules.dry(primary);
 		return EmbedRulesImpl.holdsContent(host) && CellPartRules.fits(level, pos, host, List.of(), part) ? part : null;
 	}
@@ -2356,9 +2480,11 @@ public final class EmbeddedBlocksImpl {
 	public static boolean refusesFluid(BlockGetter level, BlockPos pos, BlockState primary, FluidState fluid) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return false;
 		if (fillsCell(level, pos, primary)) return true;
+
 		for (Embed part : get(level, pos)) {
 			if (CellPartRules.enter(level, pos, part, fluid) == EmbedTypes.PartResponse.BLOCK) return true;
 		}
+
 		return false;
 	}
 
@@ -2432,12 +2558,23 @@ public final class EmbeddedBlocksImpl {
 		try {
 			for (Embed part : parts) {
 				Embed candidate = part;
-				if (!CellPartRules.isAttached(part) && !(CellPartRules.isResting(part) && direction == Direction.DOWN) && !(CellPartRules.isHanging(part) && direction == Direction.UP)) {
-					final BlockState state = CellPartContext.call(level, pos, part, () -> part.state().updateShape(level, ticks, pos, direction, neighborPos, neighborState, random));
+				if (!CellPartRules.isAttached(part)
+					&& !(CellPartRules.isResting(part)
+					&& direction == Direction.DOWN)
+					&& !(CellPartRules.isHanging(part)
+					&& direction == Direction.UP)
+				) {
+					final BlockState state = CellPartContext.call(
+						level,
+						pos,
+						part,
+						() -> part.state().updateShape(level, ticks, pos, direction, neighborPos, neighborState, random)
+					);
 					if (state.isAir()) {
 						destroy(level, pos, part);
 						continue;
 					}
+
 					if (state != part.state()) candidate = part.withState(state);
 				}
 
@@ -2445,6 +2582,7 @@ public final class EmbeddedBlocksImpl {
 					destroy(level, pos, candidate);
 					continue;
 				}
+
 				if (CellSpace.reaches(CellSpace.body(level, pos, candidate), direction)) {
 					final FluidState reached = level.getFluidState(neighborPos);
 					if (!reached.isEmpty() && CellPartRules.enter(level, pos, candidate, reached) == EmbedTypes.PartResponse.DESTROY) {
@@ -2472,6 +2610,7 @@ public final class EmbeddedBlocksImpl {
 		} finally {
 			updating = false;
 		}
+
 		if (!kept.equals(parts)) set(level, pos, List.copyOf(kept));
 		return result;
 	}
@@ -2483,19 +2622,23 @@ public final class EmbeddedBlocksImpl {
 		final List<Embed> fallen = breaking(level, pos, restingOn(primary(level, pos), remaining, part));
 		remaining.removeAll(fallen);
 		if (!set(level, pos, List.copyOf(remaining))) return false;
+
 		if (!level.isClientSide()) {
 			validate(level, pos, primary(level, pos), true);
 			for (Embed lost : fallen) destroy(level, pos, lost);
 		}
+
 		return true;
 	}
 
 	private static List<Embed> breaking(Level level, BlockPos pos, List<Embed> resting) {
 		if (resting.isEmpty()) return resting;
+
 		final List<Embed> breaking = new ArrayList<>(resting.size());
 		for (Embed part : resting) {
 			if (!standsAlone(level, pos, part.state())) breaking.add(part);
 		}
+
 		return breaking;
 	}
 
@@ -2507,8 +2650,10 @@ public final class EmbeddedBlocksImpl {
 		for (Embed part : parts) {
 			if (!CellPartRules.isResting(part) || part.offset().y <= support.offset().y || part.state().getBlock() instanceof FallingBlock) continue;
 			if (stepped && StepSurfaces.at(primary, part.offset().y) != null) continue;
+
 			fallen.add(part);
 		}
+
 		return fallen;
 	}
 
@@ -2519,21 +2664,21 @@ public final class EmbeddedBlocksImpl {
 
 	public static boolean joinsMix(Level level, BlockPos pos, BlockState host, BlockPlaceContext context) {
 		if (context.isSecondaryUseActive() || !(context.getItemInHand().getItem() instanceof BlockItem item)) return false;
+
 		final BlockState placing = item.getBlock().defaultBlockState();
 		if (EmbedRulesImpl.mix(placing).isEmpty()) return false;
 
 		final List<Embed> parts = get(level, pos);
 		if (host.is(placing.getBlock()) ? !MixedSlots.hasMarkers(parts) : !EmbedRulesImpl.mixes(host, placing)) return false;
+
 		final IntegerProperty count = EmbedRulesImpl.mix(host).orElseThrow().count();
 		if (host.getValue(count) >= count.getPossibleValues().getLast()) return false;
-		for (Embed part : parts) {
-			if (!CellPartRules.isMixMarker(part)) return false;
-		}
+		for (Embed part : parts) if (!CellPartRules.isMixMarker(part)) return false;
+
 		return true;
 	}
 
-	@Nullable
-	private static InteractionResult mix(BlockItem item, BlockPlaceContext context) {
+	private static @Nullable InteractionResult mix(BlockItem item, BlockPlaceContext context) {
 		final Level level = context.getLevel();
 		final BlockPos pos = context.getClickedPos();
 		final BlockState host = level.getBlockState(pos);
@@ -2548,8 +2693,7 @@ public final class EmbeddedBlocksImpl {
 		return finish(context, pos, added, List.copyOf(updated), host.setValue(count, host.getValue(count) + 1));
 	}
 
-	@Nullable
-	private static InteractionResult joinBeside(BlockItem item, BlockPlaceContext context, BlockPos pos, BlockState primary) {
+	private static @Nullable InteractionResult joinBeside(BlockItem item, BlockPlaceContext context, BlockPos pos, BlockState primary) {
 		if (!EmbedRulesImpl.mayHoldContent(primary)) return null;
 		final List<Embed> parts = get(context.getLevel(), pos);
 		final Embed host = parts.isEmpty() ? null : MixedSlots.hostPart(primary, parts);
@@ -2558,6 +2702,7 @@ public final class EmbeddedBlocksImpl {
 		final int index = parts.indexOf(host);
 		final InteractionResult mixed = mixPart(context, item, pos, primary, parts, index);
 		if (mixed != null || !host.state().is(item.getBlock())) return mixed;
+
 		return growPart(context, item, pos, parts, index);
 	}
 
@@ -2570,6 +2715,7 @@ public final class EmbeddedBlocksImpl {
 		final BlockPos pos = BlockPos.containing(origin);
 		final int markers = holdsMix(level, pos, state) ? Math.max(MixedSlots.markers(get(level, pos)), takeMixedDrops(level, pos)) : takeMixedDrops(level, pos);
 		if (markers <= 0) return state;
+
 		final IntegerProperty count = mix.get().count();
 		return state.setValue(count, Math.max(count.getPossibleValues().getFirst(), state.getValue(count) - markers));
 	}
@@ -2577,6 +2723,7 @@ public final class EmbeddedBlocksImpl {
 	private static boolean holdsMix(Level level, BlockPos pos, BlockState state) {
 		final BlockState primary = level.getBlockState(pos);
 		if (primary == state) return true;
+
 		final Embed host = MixedSlots.hostPart(primary, get(level, pos));
 		return host != null && host.state() == state;
 	}
@@ -2589,6 +2736,7 @@ public final class EmbeddedBlocksImpl {
 
 	private static void addMixedDrop(Level level, BlockPos pos) {
 		if (!(level instanceof ServerLevel serverLevel)) return;
+
 		final long time = serverLevel.getGameTime();
 		if (!MIXED_DROPS.isEmpty()) MIXED_DROPS.values().removeIf(pending -> pending.time() != time);
 		MIXED_DROPS.compute(pos.asLong(), (key, pending) -> pending == null || pending.dimension() != serverLevel.dimension()
@@ -2602,6 +2750,7 @@ public final class EmbeddedBlocksImpl {
 				showDestroyed(level, pos, part);
 				return;
 			}
+
 			addMixedDrop(level, pos);
 			final boolean[] dropping = DROPPING_MARKER.get();
 			dropping[0] = true;
@@ -2645,8 +2794,7 @@ public final class EmbeddedBlocksImpl {
 		private final double height;
 		private final double centerX;
 		private final double centerZ;
-		@Nullable
-		private BlockState state;
+		@Nullable private BlockState state;
 		private boolean spans;
 		private double top = Double.NEGATIVE_INFINITY;
 		private double distance = Double.MAX_VALUE;
@@ -2694,8 +2842,7 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	private static final class UndroppedMarkers {
-		@Nullable
-		private Level level;
+		@Nullable private Level level;
 		private long pos;
 
 		private boolean holds(Level level, BlockPos pos) {

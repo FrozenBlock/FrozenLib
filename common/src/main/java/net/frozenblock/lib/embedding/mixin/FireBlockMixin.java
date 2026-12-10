@@ -97,12 +97,20 @@ public abstract class FireBlockMixin {
 	}
 
 	@ModifyReturnValue(method = "isValidFireLocation", at = @At("RETURN"))
-	private boolean frozenLib$besideBurnableParts(boolean original, @Local(argsOnly = true) BlockGetter level, @Local(argsOnly = true) BlockPos pos) {
+	private boolean frozenLib$besideBurnableParts(
+		boolean original,
+		@Local(argsOnly = true) BlockGetter level,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return original || EmbeddedBlocksImpl.igniteOdds(level, pos, 0, this::getIgniteOdds) > 0;
 	}
 
 	@ModifyReturnValue(method = "getIgniteOdds(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)I", at = @At("RETURN"))
-	private int frozenLib$igniteFromParts(int original, @Local(argsOnly = true) LevelReader level, @Local(argsOnly = true) BlockPos pos) {
+	private int frozenLib$igniteFromParts(
+		int original,
+		@Local(argsOnly = true) LevelReader level,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return level.isEmptyBlock(pos) ? EmbeddedBlocksImpl.igniteOdds(level, pos, original, this::getIgniteOdds) : original;
 	}
 }

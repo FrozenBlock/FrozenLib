@@ -134,7 +134,11 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 	}
 
 	@ModifyReturnValue(method = "canSurvive", at = @At("RETURN"))
-	private boolean frozenLib$closeEncasedView(boolean original, @Local(argsOnly = true) LevelReader level, @Local(argsOnly = true) BlockPos pos) {
+	private boolean frozenLib$closeEncasedView(
+		boolean original,
+		@Local(argsOnly = true) LevelReader level,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		final BlockState state = BlockState.class.cast(this);
 		if (EmbedRulesImpl.get(state).seesEncased()) EncasedView.close();
 		return original
@@ -176,6 +180,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		final int z = pos.getZ() & 15;
 		final FluidState logged = storage.frozenLib$getLoggedFluid(x, y, z);
 		if (logged.isEmpty()) return result;
+
 		ticks.scheduleTick(pos, logged.getType(), EmbeddedFluidsImpl.tickDelay(level, pos, logged));
 		if (!logged.isSource()) EmbeddedFluidsImpl.scheduleOtherSides(ticks, level, pos, logged.getType(), storage.frozenLib$getSides(x, y, z));
 		return result;
@@ -190,7 +195,9 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		boolean movedByPiston,
 		CallbackInfo info
 	) {
-		if (this.frozenLib$mayHoldContent && level instanceof ServerLevel serverLevel) EmbeddedBlocksImpl.neighbourChanged(serverLevel, pos, block, orientation, movedByPiston);
+		if (this.frozenLib$mayHoldContent && level instanceof ServerLevel serverLevel) {
+			EmbeddedBlocksImpl.neighbourChanged(serverLevel, pos, block, orientation, movedByPiston);
+		}
 	}
 
 	@ModifyReturnValue(method = "getSignal", at = @At("RETURN"))
@@ -208,6 +215,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 	@WrapMethod(method = "getDirectSignal")
 	private int frozenLib$partDirectSignal(BlockGetter level, BlockPos pos, Direction direction, Operation<Integer> original) {
 		if (!this.frozenLib$mayHoldContent) return original.call(level, pos, direction);
+
 		final int[] depth = FROZENLIB$DIRECT.get();
 		depth[0]++;
 		final int own;
@@ -216,7 +224,9 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		} finally {
 			depth[0]--;
 		}
+
 		if (own >= 15 || EmbeddedBlocksImpl.rawState(level, pos) != (Object) this) return own;
+
 		return EmbeddedBlocksImpl.signal(level, pos, direction, own, true);
 	}
 

@@ -72,6 +72,7 @@ public final class StructureCells {
 				));
 			}
 		}
+
 		return List.copyOf(cells);
 	}
 
@@ -92,6 +93,7 @@ public final class StructureCells {
 
 			final BlockState primary = level.getBlockState(pos);
 			if (cell.block().isPresent() && !primary.is(cell.block().get().getBlock())) continue;
+
 			final ChunkAccess chunk = level.getChunk(pos);
 			final List<Embed> parts = transform(cell.parts(), settings);
 			if (!parts.isEmpty() && CellPartRules.isHost(primary)) {
@@ -103,6 +105,7 @@ public final class StructureCells {
 					chunk.markUnsaved();
 				}
 			}
+
 			cell.encased().ifPresent(encased -> {
 				final EncasedTile transformed = new EncasedTile(
 					encased.state().mirror(settings.getMirror()).rotate(settings.getRotation()),
@@ -117,6 +120,7 @@ public final class StructureCells {
 					chunk.markUnsaved();
 				}
 			});
+
 			final FluidState[] sides = sides(level.getBlockState(pos), cell, settings);
 			if (sides != null) {
 				EmbeddedFluidsImpl.storeSides(level, pos, sides, Block.UPDATE_ALL);

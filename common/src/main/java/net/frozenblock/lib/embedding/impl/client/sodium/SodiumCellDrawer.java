@@ -15,13 +15,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl.client;
+package net.frozenblock.lib.embedding.impl.client.sodium;
 
 import java.util.function.Consumer;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderCache;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
+import net.frozenblock.lib.embedding.impl.client.CellMemberModel;
+import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
+import net.frozenblock.lib.embedding.impl.client.CellTesselator;
+import net.frozenblock.lib.embedding.impl.client.ShaderBlockIds;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;

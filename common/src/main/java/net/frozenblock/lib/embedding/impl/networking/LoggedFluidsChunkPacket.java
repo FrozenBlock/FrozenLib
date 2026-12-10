@@ -41,16 +41,17 @@ public record LoggedFluidsChunkPacket(int chunkX, int chunkZ, List<Section> sect
 		LoggedFluidsChunkPacket::create
 	);
 
-	@Nullable
-	public static LoggedFluidsChunkPacket of(LevelChunk chunk) {
+	public static @Nullable LoggedFluidsChunkPacket of(LevelChunk chunk) {
 		List<Section> sections = null;
 		final LevelChunkSection[] chunkSections = chunk.getSections();
 		for (int index = 0; index < chunkSections.length; index++) {
 			final PalettedContainer<FluidState> fluids = LoggedFluidStorage.of(chunkSections[index]).frozenLib$getLoggedFluids();
 			if (fluids == null) continue;
+
 			if (sections == null) sections = new ArrayList<>();
 			sections.add(new Section(chunk.getSectionYFromSectionIndex(index), fluids.copy(), LoggedFluidStorage.of(chunkSections[index]).frozenLib$getSides()));
 		}
+
 		if (sections == null) return null;
 
 		final ChunkPos pos = chunk.getPos();

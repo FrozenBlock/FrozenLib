@@ -67,6 +67,7 @@ public abstract class AtlasPBRLoaderMixin {
 	) {
 		final StillSprites.Frame frame = StillSprites.frame(sprite.contents().name());
 		if (frame == null) return original.call(manager, location);
+
 		final Optional<Resource> source = original.call(manager, StillSprites.sourceFile(location));
 		if (source.isPresent()) FROZENLIB$STILL.set(frame);
 		return source;
@@ -96,6 +97,7 @@ public abstract class AtlasPBRLoaderMixin {
 		final NativeImage sheet = original.call(input);
 		final StillSprites.Frame frame = FROZENLIB$STILL.get();
 		if (frame == null) return sheet;
+
 		FROZENLIB$STILL.remove();
 		final NativeImage cropped = StillSprites.crop(frame, sheet);
 		if (cropped != sheet) sheet.close();

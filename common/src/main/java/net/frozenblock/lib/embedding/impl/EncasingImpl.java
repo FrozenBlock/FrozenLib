@@ -81,6 +81,7 @@ public final class EncasingImpl {
 			EmbeddedBlocksImpl.drop(level, pos, encased);
 			return false;
 		}
+
 		EmbeddedBlocksImpl.storeEncased(level, pos, encased);
 
 		final int neighborFlags = flags & ~(Block.UPDATE_NEIGHBORS | Block.UPDATE_SUPPRESS_DROPS);
@@ -89,6 +90,7 @@ public final class EncasingImpl {
 		primary.updateIndirectNeighbourShapes(level, pos, neighborFlags);
 		placed.updateNeighbourShapes(level, pos, neighborFlags);
 		placed.updateIndirectNeighbourShapes(level, pos, neighborFlags);
+
 		return true;
 	}
 }

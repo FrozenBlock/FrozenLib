@@ -26,7 +26,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-public final class EmbeddingC2meMixinPlugin implements IMixinConfigPlugin {
+public final class EmbeddingC2MEMixinPlugin implements IMixinConfigPlugin {
 	private static final String MOD = "c2me-rewrites-chunk-serializer";
 
 	@Override

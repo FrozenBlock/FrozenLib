@@ -24,7 +24,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import lombok.experimental.UtilityClass;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -34,6 +33,7 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.SharedConstants;
 
 @ApiStatus.Internal
 @UtilityClass
@@ -56,28 +56,40 @@ public final class EmbedDataFix {
 	/**
 	 * @return FrozenLib's keys of the chunk's sections and block entities, or null when it has none
 	 */
-	@Nullable
-	public static Saved save(CompoundTag chunk) {
+	public static @Nullable Saved save(CompoundTag chunk) {
 		Int2ObjectMap<CompoundTag> sections = null;
 		final ListTag sectionTags = chunk.getListOrEmpty(SECTIONS);
 		for (int i = 0; i < sectionTags.size(); i++) {
 			final CompoundTag section = sectionTags.getCompound(i).orElse(null);
 			if (section == null) continue;
+
 			final CompoundTag ours = ours(section);
 			if (ours == null) continue;
+
 			if (sections == null) sections = new Int2ObjectOpenHashMap<>();
 			sections.put(section.getIntOr("Y", Integer.MIN_VALUE), ours);
 		}
+
 		Long2ObjectMap<CompoundTag> entities = null;
 		final ListTag entityTags = chunk.getListOrEmpty(BLOCK_ENTITIES);
 		for (int i = 0; i < entityTags.size(); i++) {
 			final CompoundTag entity = entityTags.getCompound(i).orElse(null);
 			if (entity == null) continue;
+
 			final CompoundTag ours = ours(entity);
 			if (ours == null) continue;
+
 			if (entities == null) entities = new Long2ObjectOpenHashMap<>();
-			entities.put(BlockPos.asLong(entity.getIntOr("x", 0), entity.getIntOr("y", 0), entity.getIntOr("z", 0)), ours);
+			entities.put(
+				BlockPos.asLong(
+					entity.getIntOr("x", 0),
+					entity.getIntOr("y", 0),
+					entity.getIntOr("z", 0)
+				),
+				ours
+			);
 		}
+
 		return sections == null && entities == null ? null : new Saved(sections, entities);
 	}
 
@@ -87,16 +99,25 @@ public final class EmbedDataFix {
 			for (int i = 0; i < sectionTags.size(); i++) {
 				final CompoundTag section = sectionTags.getCompound(i).orElse(null);
 				if (section == null) continue;
+
 				final CompoundTag ours = saved.sections().get(section.getIntOr("Y", Integer.MIN_VALUE));
 				if (ours != null) putFixed(section, ours, from, to);
 			}
 		}
+
 		if (saved.entities() != null) {
 			final ListTag entityTags = chunk.getListOrEmpty(BLOCK_ENTITIES);
 			for (int i = 0; i < entityTags.size(); i++) {
 				final CompoundTag entity = entityTags.getCompound(i).orElse(null);
 				if (entity == null) continue;
-				final CompoundTag ours = saved.entities().get(BlockPos.asLong(entity.getIntOr("x", 0), entity.getIntOr("y", 0), entity.getIntOr("z", 0)));
+
+				final CompoundTag ours = saved.entities().get(
+					BlockPos.asLong(
+						entity.getIntOr("x", 0),
+						entity.getIntOr("y", 0),
+						entity.getIntOr("z", 0)
+					)
+				);
 				if (ours != null) putFixed(entity, ours, from, to);
 			}
 		}
@@ -110,21 +131,24 @@ public final class EmbedDataFix {
 		for (int i = 0; i < cells.size(); i++) {
 			final CompoundTag cell = cells.getCompound(i).orElse(null);
 			if (cell == null) continue;
+
 			embeds(cell.getListOrEmpty(PARTS), from, to);
 			cell.getCompound(ENCASED).ifPresent(encased -> encased(encased, from, to));
 			cell.getCompound(BLOCK).ifPresent(block -> cell.put(BLOCK, state(block, from, to)));
 		}
+
 		after.put(StructureCells.KEY, cells);
 	}
 
-	@Nullable
-	private static CompoundTag ours(CompoundTag tag) {
+	private static @Nullable CompoundTag ours(CompoundTag tag) {
 		CompoundTag ours = null;
 		for (String key : tag.keySet()) {
 			if (!key.startsWith(PREFIX)) continue;
+
 			if (ours == null) ours = new CompoundTag();
 			ours.put(key, tag.get(key).copy());
 		}
+
 		return ours;
 	}
 
@@ -145,8 +169,10 @@ public final class EmbedDataFix {
 	private static void section(CompoundTag embeds, int from, int to) {
 		final ListTag palette = embeds.getListOrEmpty("palette");
 		for (int i = 0; i < palette.size(); i++) palette.set(i, state(palette.get(i), from, to));
+
 		final ListTag extras = embeds.getListOrEmpty("encased_data");
 		for (int i = 0; i < extras.size(); i++) extras.getCompound(i).ifPresent(extra -> blockEntityData(extra, from, to));
+
 		final ListTag entities = embeds.getListOrEmpty(EmbedSectionData.BLOCK_ENTITIES);
 		for (int i = 0; i < entities.size(); i++) {
 			entities.getCompound(i).ifPresent(entry -> entry.getCompound(EmbedSectionData.ENTITY_DATA)
@@ -170,6 +196,7 @@ public final class EmbedDataFix {
 		final CompoundTag snapshot = holder.getCompound(BLOCK_ENTITY).orElse(null);
 		final String id = snapshot == null ? null : snapshot.getString(ID).orElse(null);
 		if (snapshot != null) holder.put(BLOCK_ENTITY, fix(References.BLOCK_ENTITY, snapshot, from, to));
+
 		final CompoundTag display = holder.getCompound(DISPLAY).orElse(null);
 		if (display == null || id == null) return;
 

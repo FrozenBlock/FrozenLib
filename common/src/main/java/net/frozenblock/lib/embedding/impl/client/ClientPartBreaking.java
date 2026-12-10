@@ -35,6 +35,5 @@ public interface ClientPartBreaking {
 	/**
 	 * @return the embed the player is breaking in the tile, or null when it is the block
 	 */
-	@Nullable
-	Embed frozenLib$destroyedPart(Level level, BlockPos pos);
+	@Nullable Embed frozenLib$destroyedPart(Level level, BlockPos pos);
 }

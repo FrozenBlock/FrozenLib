@@ -30,8 +30,7 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class PistonHeadRenderStateMixin implements MovingCellRenderState {
 
 	@Unique
-	@Nullable
-	private List<MovingPart> frozenLib$movingParts;
+	@Nullable private List<MovingPart> frozenLib$movingParts;
 
 	@Unique
 	@Override

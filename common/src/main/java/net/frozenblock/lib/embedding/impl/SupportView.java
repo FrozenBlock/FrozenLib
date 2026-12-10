@@ -75,9 +75,11 @@ public final class SupportView {
 
 	public static BlockState seen(Level level, BlockPos pos, BlockState original) {
 		if (OPEN.getPlain() == 0) return original;
+
 		final Scope scope = SCOPE.get();
 		if (scope == null || scope.level != level) return original;
 		if (scope.alone) return Blocks.AIR.defaultBlockState();
+
 		return scope.pos.equals(pos) ? CellPartRules.occluder() : original;
 	}
 

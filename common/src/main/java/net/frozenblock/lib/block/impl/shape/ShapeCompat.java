@@ -31,14 +31,16 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 final class ShapeCompat {
-	@Nullable
-	private static final MethodHandle LITHIUM_PATH_TYPES = find("net.caffeinemc.mods.lithium.common.ai.pathing.BlockStatePathingCache", "lithium$initializePathNodeTypeCache");
-	@Nullable
-	private static final MethodHandle MOONRISE_SHAPE_CACHE = findShapeCache();
+	private static final @Nullable MethodHandle LITHIUM_PATH_TYPES = find(
+		"net.caffeinemc.mods.lithium.common.ai.pathing.BlockStatePathingCache",
+		"lithium$initializePathNodeTypeCache"
+	);
+	private static final @Nullable MethodHandle MOONRISE_SHAPE_CACHE = findShapeCache();
 
 	static void refresh(List<BlockState> states) {
 		final MethodHandle pathTypes = LITHIUM_PATH_TYPES;
 		if (pathTypes == null) return;
+
 		for (BlockState state : states) {
 			try {
 				pathTypes.invoke(state);
@@ -54,6 +56,7 @@ final class ShapeCompat {
 	static void cache(VoxelShape shape) {
 		final MethodHandle cache = MOONRISE_SHAPE_CACHE;
 		if (cache == null) return;
+
 		try {
 			cache.invoke(shape);
 		} catch (Throwable throwable) {
@@ -61,8 +64,7 @@ final class ShapeCompat {
 		}
 	}
 
-	@Nullable
-	private static MethodHandle findShapeCache() {
+	private static @Nullable MethodHandle findShapeCache() {
 		try {
 			return MethodHandles.publicLookup().findVirtual(VoxelShape.class, "moonrise$initCache", MethodType.methodType(void.class));
 		} catch (ReflectiveOperationException | LinkageError exception) {
@@ -70,8 +72,7 @@ final class ShapeCompat {
 		}
 	}
 
-	@Nullable
-	private static MethodHandle find(String owner, String method) {
+	private static @Nullable MethodHandle find(String owner, String method) {
 		try {
 			final Class<?> type = Class.forName(owner, false, BlockState.class.getClassLoader());
 			if (!type.isAssignableFrom(BlockState.class)) return null;

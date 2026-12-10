@@ -56,18 +56,21 @@ public final class LegacyLayers {
 	private static void convertSection(CompoundTag section, Map<String, Block> properties) {
 		final CompoundTag blockStates = section.getCompound("block_states").orElse(null);
 		if (blockStates == null) return;
-		final ListTag palette = blockStates.getListOrEmpty("palette");
 
 		final Int2ObjectMap<BlockState> layers = new Int2ObjectOpenHashMap<>();
+		final ListTag palette = blockStates.getListOrEmpty("palette");
 		for (int index = 0; index < palette.size(); index++) {
 			final CompoundTag entry = palette.getCompound(index).orElse(null);
 			if (entry == null) continue;
+
 			final CompoundTag values = entry.getCompound("Properties").orElse(null);
 			if (values == null) continue;
+
 			final Block block = entry.getString("Name").map(Identifier::tryParse).flatMap(BuiltInRegistries.BLOCK::getOptional).orElse(null);
 			for (Map.Entry<String, Block> property : properties.entrySet()) {
 				final String value = values.getString(property.getKey()).orElse(null);
 				if (value == null || block != null && block.getStateDefinition().getProperty(property.getKey()) != null) continue;
+
 				values.remove(property.getKey());
 				if (values.isEmpty()) entry.remove("Properties");
 				final int count = parse(value);
@@ -84,11 +87,13 @@ public final class LegacyLayers {
 			final int paletteIndex = bits == 0 ? 0 : read(data, index, bits, perLong);
 			final BlockState layer = layers.get(paletteIndex);
 			if (layer == null) continue;
+
 			final int x = index & 15;
 			final int z = (index >> 4) & 15;
 			final int y = index >> 8;
 			added.put((short) (x << 8 | z << 4 | y), layer);
 		}
+
 		if (!added.isEmpty()) EmbedSectionData.addLayers(section, added);
 	}
 

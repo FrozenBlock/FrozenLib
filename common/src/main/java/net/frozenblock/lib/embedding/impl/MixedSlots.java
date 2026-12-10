@@ -42,15 +42,13 @@ public final class MixedSlots {
 	private static final Map<BlockState, int[]> ORDERS = new ConcurrentHashMap<>();
 
 	public static boolean hasMarkers(List<Embed> parts) {
-		for (Embed part : parts) {
-			if (CellPartRules.isMixMarker(part)) return true;
-		}
+		for (Embed part : parts) if (CellPartRules.isMixMarker(part)) return true;
 		return false;
 	}
 
-	@Nullable
-	public static BlockState hostState(BlockState primary, List<Embed> parts) {
+	public static @Nullable BlockState hostState(BlockState primary, List<Embed> parts) {
 		if (EmbedRulesImpl.mix(primary).isPresent()) return primary;
+
 		final Embed host = hostPart(primary, parts);
 		return host == null ? null : host.state();
 	}
@@ -58,28 +56,25 @@ public final class MixedSlots {
 	/**
 	 * @return the embed holding the tile's mixed candles, or null when it is the tile's own block
 	 */
-	@Nullable
-	public static Embed hostPart(BlockState primary, List<Embed> parts) {
+	public static @Nullable Embed hostPart(BlockState primary, List<Embed> parts) {
 		if (EmbedRulesImpl.mix(primary).isPresent()) return null;
+
 		for (Embed part : parts) {
 			if (!CellPartRules.isMixMarker(part) && EmbedRulesImpl.mix(part.state()).isPresent()) return part;
 		}
+
 		return null;
 	}
 
 	public static List<Embed> withoutMarkers(List<Embed> parts) {
 		final List<Embed> kept = new ArrayList<>(parts.size());
-		for (Embed part : parts) {
-			if (!CellPartRules.isMixMarker(part)) kept.add(part);
-		}
+		for (Embed part : parts) if (!CellPartRules.isMixMarker(part)) kept.add(part);
 		return kept;
 	}
 
 	public static int markers(List<Embed> parts) {
 		int markers = 0;
-		for (Embed part : parts) {
-			if (CellPartRules.isMixMarker(part)) markers++;
-		}
+		for (Embed part : parts) if (CellPartRules.isMixMarker(part)) markers++;
 		return markers;
 	}
 
@@ -101,6 +96,7 @@ public final class MixedSlots {
 		for (Embed part : parts) {
 			if (CellPartRules.isMixMarker(part)) markers.add(part.state().getBlock().withPropertiesOf(primary));
 		}
+
 		final int count = primary.getValue(mix.get().count());
 		final List<BlockState> placed = new ArrayList<>(count);
 		for (int i = 0; i < count - markers.size(); i++) placed.add(primary);
@@ -112,6 +108,7 @@ public final class MixedSlots {
 		for (int i = 0; i < count; i++) {
 			if (slots[i] == null) slots[i] = primary;
 		}
+
 		return List.of(slots);
 	}
 
@@ -119,13 +116,16 @@ public final class MixedSlots {
 		final BlockState key = primary.setValue(property, count);
 		final int[] cached = ORDERS.get(key);
 		if (cached != null) return cached;
+
 		return ORDERS.computeIfAbsent(key, state -> {
 			final int first = property.getPossibleValues().getFirst();
 			int[] previous = {0};
 			List<Vec3> previousCenters = centers(primary.setValue(property, first));
+
 			for (int candles = first + 1; candles <= count; candles++) {
 				final List<Vec3> centers = centers(primary.setValue(property, candles));
 				if (centers.size() <= previous.length) return previous;
+
 				final int[] order = new int[centers.size()];
 				final List<Vec3> from = new ArrayList<>();
 				for (int slot : previous) from.add(previousCenters.get(slot));
@@ -140,6 +140,7 @@ public final class MixedSlots {
 				previous = order;
 				previousCenters = centers;
 			}
+
 			return previous;
 		});
 	}
@@ -153,15 +154,25 @@ public final class MixedSlots {
 	}
 
 	private static void assign(
-		List<Vec3> from, List<Vec3> slots, int index, boolean[] taken, int[] current, double rise, double shift, int[] best, double[] bestCost
+		List<Vec3> from,
+		List<Vec3> slots,
+		int index,
+		boolean[] taken,
+		int[] current,
+		double rise,
+		double shift,
+		int[] best,
+		double[] bestCost
 	) {
 		if (worse(rise, shift, bestCost)) return;
+
 		if (index == from.size()) {
 			bestCost[0] = rise;
 			bestCost[1] = shift;
 			System.arraycopy(current, 0, best, 0, current.length);
 			return;
 		}
+
 		for (int slot = 0; slot < slots.size(); slot++) {
 			if (taken[slot]) continue;
 			final double dx = slots.get(slot).x - from.get(index).x;
@@ -199,6 +210,7 @@ public final class MixedSlots {
 				nearest = i;
 			}
 		}
+
 		return nearest;
 	}
 

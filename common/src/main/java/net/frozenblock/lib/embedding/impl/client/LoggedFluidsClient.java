@@ -84,6 +84,7 @@ public final class LoggedFluidsClient {
 				CellRendering.contentsChanged(blockPos);
 			}
 		}
+
 		level.setSectionDirtyWithNeighbors(sectionPos.x(), sectionPos.y(), sectionPos.z());
 	}
 }

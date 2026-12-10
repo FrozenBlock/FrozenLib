@@ -92,8 +92,7 @@ public record CellContentsUpdatePacket(long sectionPos, List<Cell> cells) implem
 	}
 
 	public record Cell(short pos, List<Embed> parts, @Nullable EncasedTile encased) {
-		@Nullable
-		public BlockState encasedState() {
+		public @Nullable BlockState encasedState() {
 			return this.encased == null ? null : this.encased.state();
 		}
 	}

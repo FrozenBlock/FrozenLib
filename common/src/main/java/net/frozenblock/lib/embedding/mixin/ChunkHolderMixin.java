@@ -94,6 +94,7 @@ public abstract class ChunkHolderMixin implements LoggedChunkHolder {
 		final ShortSet[] fluidChanges = this.frozenLib$changedLoggedFluids;
 		final ShortSet[] contentChanges = this.frozenLib$changedContents;
 		if (fluidChanges == null && contentChanges == null) return;
+
 		this.frozenLib$changedLoggedFluids = null;
 		this.frozenLib$changedContents = null;
 

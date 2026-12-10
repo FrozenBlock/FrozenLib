@@ -85,9 +85,8 @@ public final class CellOcclusion {
 	 * @return the uncovered parts of the face: null when nothing covers it, empty when all of it is covered; shared between calls for
 	 * the same quad
 	 */
-	@Nullable
 	@SuppressWarnings("unchecked")
-	public static List<float[]> visible(Filter filter, Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
+	public static @Nullable List<float[]> visible(Filter filter, Direction face, float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
 		final Lookups lookups = LOOKUPS.get();
 		final Quad quad = lookups.quad.set(filter, face, minX, minY, minZ, maxX, maxY, maxZ);
 		final Object cached = lookups.visible.getAndMoveToFirst(quad);
@@ -154,11 +153,13 @@ public final class CellOcclusion {
 			final List<Overlap> overlaps = new ArrayList<>();
 			for (int j = 0; j < count; j++) {
 				if (j == i || occlusion[j].isEmpty()) continue;
+
 				others = Shapes.or(others, occlusion[j]);
 				if (Shapes.joinIsNotEmpty(occlusion[j], shape, BooleanOp.AND)) overlaps.add(new Overlap(occlusion[j].move(back), j < i));
 			}
 			if (!others.isEmpty()) filters[i] = new Filter(others.move(back), List.copyOf(overlaps), shape.move(back));
 		}
+
 		return new Cell(filters, faces(composition));
 	}
 
@@ -204,12 +205,14 @@ public final class CellOcclusion {
 			this.own = own;
 		}
 
-		@Nullable
-		private List<float[]> visible(Direction face, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+		private @Nullable List<float[]> visible(Direction face, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
 			if (!this.overlaps.isEmpty()) return null;
 			final Direction.Axis axis = face.getAxis();
 			if (axis.choose(maxX - minX, maxY - minY, maxZ - minZ) > FLAT) return null;
-			if ((axis != Direction.Axis.X && maxX - minX < FLAT) || (axis != Direction.Axis.Y && maxY - minY < FLAT) || (axis != Direction.Axis.Z && maxZ - minZ < FLAT)) {
+			if ((axis != Direction.Axis.X && maxX - minX < FLAT)
+				|| (axis != Direction.Axis.Y && maxY - minY < FLAT)
+				|| (axis != Direction.Axis.Z && maxZ - minZ < FLAT)
+			) {
 				return null;
 			}
 
@@ -229,13 +232,17 @@ public final class CellOcclusion {
 					axis == Direction.Axis.Z ? (float) plane : (float) box.maxZ
 				});
 			}
+
 			return visible;
 		}
 
 		private boolean hides(Direction face, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
 			final Direction.Axis axis = face.getAxis();
 			if (axis.choose(maxX - minX, maxY - minY, maxZ - minZ) > FLAT) return false;
-			if ((axis != Direction.Axis.X && maxX - minX < FLAT) || (axis != Direction.Axis.Y && maxY - minY < FLAT) || (axis != Direction.Axis.Z && maxZ - minZ < FLAT)) {
+			if ((axis != Direction.Axis.X && maxX - minX < FLAT)
+				|| (axis != Direction.Axis.Y && maxY - minY < FLAT)
+				|| (axis != Direction.Axis.Z && maxZ - minZ < FLAT)
+			) {
 				return false;
 			}
 
@@ -252,6 +259,7 @@ public final class CellOcclusion {
 				final VoxelShape section = Shapes.join(overlap.shape(), slab(axis, plane - depth, plane, -1D, -1D, -1D, 2D, 2D, 2D), BooleanOp.AND);
 				if (Shapes.joinIsNotEmpty(section, this.own, BooleanOp.ONLY_FIRST)) return true;
 			}
+
 			return false;
 		}
 	}

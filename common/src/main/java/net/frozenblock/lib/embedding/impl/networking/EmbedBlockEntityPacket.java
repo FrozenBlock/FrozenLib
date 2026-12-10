@@ -17,7 +17,6 @@
 
 package net.frozenblock.lib.embedding.impl.networking;
 
-import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.embedding.api.Embed;
@@ -45,7 +44,7 @@ public record EmbedBlockEntityPacket(BlockPos pos, List<Entry> entries) implemen
 	}
 
 	public record Entry(Embed part, CompoundTag data) {
-		public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
+		public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
 			CellPartStorage.STREAM_CODEC, Entry::part,
 			ByteBufCodecs.TRUSTED_COMPOUND_TAG, Entry::data,
 			Entry::new

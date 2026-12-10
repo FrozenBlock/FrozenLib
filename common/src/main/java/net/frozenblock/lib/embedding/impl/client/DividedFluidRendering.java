@@ -258,6 +258,7 @@ public final class DividedFluidRendering {
 		for (int i = 0; i < sides.length; i++) {
 			final boolean meets = vertical ? geometry.overlaps(i, ownCells) : (geometry.contact(i, back) & ownEdge) != 0;
 			if (!meets) continue;
+
 			strongest = DividedFluids.strongest(strongest, sides[i]);
 			if (sides[i].is(own.getType())) {
 				same = true;
@@ -270,7 +271,9 @@ public final class DividedFluidRendering {
 				other = true;
 			}
 		}
+
 		if (!faces || !same) return strongest;
+
 		final boolean dry;
 		if (vertical) {
 			final BitSet uncovered = (BitSet) ownCells.clone();
@@ -285,14 +288,17 @@ public final class DividedFluidRendering {
 	private static FluidState atCorner(BlockAndTintGetter level, CellPartRenderView view, BlockPos queried, FluidState fluid, boolean east, boolean south) {
 		final FluidState[] sides = view.frozenLib$getFluidSides(queried);
 		if (sides == null) return fluid;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(queried));
 		if (geometry == null || geometry.count() != sides.length) return fluid;
+
 		return sides[geometry.corner(east, south)];
 	}
 
 	private static FluidState aboveCorner(BlockAndTintGetter level, CellPartRenderView view, BlockPos queried, FluidState fluid, boolean east, boolean south) {
 		final FluidState[] sides = view.frozenLib$getFluidSides(queried);
 		if (sides == null) return fluid;
+
 		final FluidSides.Sides geometry = FluidSides.of(level.getBlockState(queried));
 		if (geometry == null || geometry.count() != sides.length) return fluid;
 
@@ -306,15 +312,19 @@ public final class DividedFluidRendering {
 		for (int i = 0; i < sides.length; i++) {
 			if (geometry.overlaps(i, cells)) strongest = DividedFluids.strongest(strongest, sides[i]);
 		}
+
 		return strongest;
 	}
 
 	public static boolean sharesCorner(BlockPos pos, int dx, int dz) {
 		if (OPEN.getPlain() == 0) return false;
+
 		final Side side = CURRENT.get();
 		if (side != null && side.pos().equals(pos)) return true;
+
 		final Drawing drawing = DRAWING.get();
 		if (drawing == null || !drawing.pos.equals(pos)) return false;
+
 		final CellPartRenderView view = drawing.view;
 		return view.frozenLib$getFluidSides(pos.offset(dx, 0, 0)) != null
 			|| view.frozenLib$getFluidSides(pos.offset(0, 0, dz)) != null
@@ -358,12 +368,12 @@ public final class DividedFluidRendering {
 		return cells;
 	}
 
-	@Nullable
-	private static Direction direction(BlockPos from, BlockPos to) {
+	private static @Nullable Direction direction(BlockPos from, BlockPos to) {
 		final int dx = to.getX() - from.getX();
 		final int dy = to.getY() - from.getY();
 		final int dz = to.getZ() - from.getZ();
 		if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) return null;
+
 		if (dx != 0) return dx > 0 ? Direction.EAST : Direction.WEST;
 		if (dy != 0) return dy > 0 ? Direction.UP : Direction.DOWN;
 		return dz > 0 ? Direction.SOUTH : Direction.NORTH;
@@ -371,8 +381,10 @@ public final class DividedFluidRendering {
 
 	public static boolean cuts(BlockPos pos) {
 		if (OPEN.getPlain() == 0) return false;
+
 		final Side side = CURRENT.get();
 		if (side != null && side.pos().equals(pos)) return true;
+
 		final Drawing drawing = DRAWING.get();
 		return drawing != null && drawing.pos.equals(pos) && drawing.bordersDivided();
 	}
@@ -383,8 +395,7 @@ public final class DividedFluidRendering {
 	 * @param face the face's four vertices as x, y, z, u, v each, in section coordinates
 	 * @return the pieces to draw instead, or null to draw the face whole
 	 */
-	@Nullable
-	public static List<float[]> clip(BlockPos pos, float[] face) {
+	public static @Nullable List<float[]> clip(BlockPos pos, float[] face) {
 		final float ox = pos.getX() & 15;
 		final float oy = pos.getY() & 15;
 		final float oz = pos.getZ() & 15;
@@ -420,14 +431,15 @@ public final class DividedFluidRendering {
 	 *
 	 * @return the weights of each piece, or null to draw the face whole
 	 */
-	@Nullable
-	public static List<float[]> weights(BlockPos pos, float[] x, float[] y, float[] z) {
+	public static @Nullable List<float[]> weights(BlockPos pos, float[] x, float[] y, float[] z) {
 		if (OPEN.getPlain() == 0) return null;
+
 		final Side current = CURRENT.get();
 		final Side side = current != null && current.pos().equals(pos) ? current : null;
 		final Drawing tile = DRAWING.get();
 		final Drawing drawing = tile != null && tile.pos.equals(pos) ? tile : null;
 		if (side == null && (drawing == null || !drawing.bordersDivided())) return null;
+
 		final FluidState own = side != null ? side.fluid() : drawing.fluid;
 
 		float minX = Float.MAX_VALUE;
@@ -451,6 +463,7 @@ public final class DividedFluidRendering {
 			final BitSet wet = drawing == null ? null : wetCells(drawing, pos.relative(top ? Direction.UP : Direction.DOWN), own);
 			final Surface surface = !top ? null : side != null ? SideSurface.of(side) : conformed(drawing);
 			if (side == null && wet == null && surface == null) return null;
+
 			final BitSet region = (BitSet) (side == null ? ALL_CELLS : side.geometry().cells()[side.index()]).clone();
 			if (wet != null) region.andNot(wet);
 			return grid(region, surface, corner);
@@ -471,6 +484,7 @@ public final class DividedFluidRendering {
 		final int wet = below == null ? 0 : wetAlong(below, direction, direction.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1F : 0F);
 		if (wet != 0) changes(breaks, wet, 0F, 1F);
 		if (side == null && contact == FluidSides.FULL_EDGE && breaks.isEmpty() && wet == 0) return null;
+
 		return vertical(contact, x, y, z, direction, surface, breaks, wet);
 	}
 
@@ -492,12 +506,10 @@ public final class DividedFluidRendering {
 		surface[3] = heights[1];
 	}
 
-	@Nullable
-	private static Surface conformed(Drawing drawing) {
+	private static @Nullable Surface conformed(Drawing drawing) {
 		if (drawing.conformedKnown) return drawing.conformed;
-		for (float height : drawing.heights) {
-			if (Float.isNaN(height)) return null;
-		}
+		for (float height : drawing.heights) if (Float.isNaN(height)) return null;
+
 		final float[][] edges = new float[4][];
 		boolean bent = false;
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
@@ -516,6 +528,7 @@ public final class DividedFluidRendering {
 		final BlockPos neighbor = drawing.pos.relative(direction);
 		final FluidState[] sides = drawing.view.frozenLib$getFluidSides(neighbor);
 		if (sides == null) return null;
+
 		final FluidSides.Sides geometry = FluidSides.of(drawing.level.getBlockState(neighbor));
 		if (geometry == null || geometry.count() != sides.length) return null;
 
@@ -530,9 +543,11 @@ public final class DividedFluidRendering {
 		boolean bent = false;
 		for (int i = 0; i < sides.length; i++) {
 			if (sides[i].isEmpty() || !sides[i].is(drawing.fluid.getType())) continue;
+
 			final boolean low = geometry.covers(i, lowCell);
 			final boolean high = geometry.covers(i, highCell);
 			if (low == high) continue;
+
 			final float value = low ? ends[0] : ends[1];
 			final int contact = geometry.contact(i, back);
 			int cell = 0;
@@ -541,6 +556,7 @@ public final class DividedFluidRendering {
 					cell++;
 					continue;
 				}
+
 				int to = cell;
 				while (to < GRID && (contact & 1 << to) != 0) to++;
 				points.add(new float[]{(float) cell / GRID, value});
@@ -549,6 +565,7 @@ public final class DividedFluidRendering {
 				cell = to;
 			}
 		}
+
 		if (!bent) return null;
 		points.sort((a, b) -> Float.compare(a[0], b[0]));
 		final float[] flat = new float[points.size() * 2];
@@ -556,19 +573,22 @@ public final class DividedFluidRendering {
 			flat[i * 2] = points.get(i)[0];
 			flat[i * 2 + 1] = points.get(i)[1];
 		}
+
 		return flat;
 	}
 
-	@Nullable
-	private static BitSet wetCells(Drawing drawing, BlockPos neighbor, FluidState own) {
+	private static @Nullable BitSet wetCells(Drawing drawing, BlockPos neighbor, FluidState own) {
 		final FluidState[] sides = drawing.view.frozenLib$getFluidSides(neighbor);
 		if (sides == null) return null;
+
 		final FluidSides.Sides geometry = FluidSides.of(drawing.level.getBlockState(neighbor));
 		if (geometry == null || geometry.count() != sides.length) return null;
+
 		final BitSet wet = new BitSet(GRID * GRID);
 		for (int i = 0; i < sides.length; i++) {
 			if (sides[i].is(own.getType())) wet.or(geometry.cells()[i]);
 		}
+
 		return wet.isEmpty() ? null : wet;
 	}
 
@@ -597,12 +617,14 @@ public final class DividedFluidRendering {
 	private static int wetContact(Drawing drawing, BlockPos neighbor, Direction back, FluidState own) {
 		final FluidState[] sides = drawing.view.frozenLib$getFluidSides(neighbor);
 		if (sides == null) return 0;
+
 		final FluidSides.Sides geometry = FluidSides.of(drawing.level.getBlockState(neighbor));
 		if (geometry == null || geometry.count() != sides.length) return 0;
 		int wet = 0;
 		for (int i = 0; i < sides.length; i++) {
 			if (sides[i].is(own.getType())) wet |= geometry.contact(i, back);
 		}
+
 		return wet;
 	}
 
@@ -628,6 +650,7 @@ public final class DividedFluidRendering {
 				final int cellX = Math.clamp((int) ((gridX[i] + gridX[i + 1]) * 0.5F * GRID), 0, GRID - 1);
 				final int cellZ = Math.clamp((int) ((gridZ[j] + gridZ[j + 1]) * 0.5F * GRID), 0, GRID - 1);
 				if (!region.get(cellX + cellZ * GRID)) continue;
+
 				final float[] weight = new float[20];
 				for (int vertex = 0; vertex < 4; vertex++) {
 					final float s = (corner[vertex] & 1) != 0 ? gridX[i + 1] : gridX[i];
@@ -652,6 +675,7 @@ public final class DividedFluidRendering {
 		for (int i = 0; i < size; i++) {
 			final float value = sorted[i];
 			if (value < -1.0E-6F || value > 1F + 1.0E-6F) continue;
+
 			if (kept == 0 || value - sorted[kept - 1] > 1.0E-5F) sorted[kept++] = value;
 		}
 		return Arrays.copyOf(sorted, kept);
@@ -659,6 +683,7 @@ public final class DividedFluidRendering {
 
 	private static List<float[]> vertical(int contact, float[] x, float[] y, float[] z, Direction direction, @Nullable Surface surface, FloatArrayList breaks, int wet) {
 		if (contact == 0) return List.of();
+
 		final boolean alongX = direction.getAxis() == Direction.Axis.Z;
 		final float[] along = alongX ? x : z;
 		final int[] order = pairs(along);
@@ -673,6 +698,7 @@ public final class DividedFluidRendering {
 				cell++;
 				continue;
 			}
+
 			int to = cell;
 			while (to < GRID && (contact & 1 << to) != 0) to++;
 			final FloatArrayList cuts = new FloatArrayList(breaks.size() + 2);
@@ -682,6 +708,7 @@ public final class DividedFluidRendering {
 				final float at = breaks.getFloat(b);
 				if (at > (float) cell / GRID && at < (float) to / GRID) cuts.add(at);
 			}
+
 			final float[] stops = sorted(cuts);
 			for (int k = 0; k + 1 < stops.length; k++) {
 				final float first = (stops[k] - start) / (end - start);
@@ -709,6 +736,7 @@ public final class DividedFluidRendering {
 				}
 				pieces.add(weight);
 			}
+
 			cell = to;
 		}
 		return pieces;
@@ -822,8 +850,7 @@ public final class DividedFluidRendering {
 		private final CellPartRenderView view;
 		private final FluidState fluid;
 		private final float[] heights = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
-		@Nullable
-		private Surface conformed;
+		@Nullable private Surface conformed;
 		private boolean conformedKnown;
 		private int bordersDivided = -1;
 
@@ -857,12 +884,12 @@ public final class DividedFluidRendering {
 	}
 
 	private record SideSurface(Side side, float[] heights) implements Surface {
-		@Nullable
-		private static SideSurface of(Side side) {
+		private static @Nullable SideSurface of(Side side) {
 			final float[] heights = side.heights();
 			for (int corner = 0; corner < 4; corner++) {
 				if (side.holds(CORNER_X[corner], CORNER_Z[corner]) && Float.isNaN(heights[corner])) return null;
 			}
+
 			return new SideSurface(side, heights);
 		}
 

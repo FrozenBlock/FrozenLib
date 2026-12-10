@@ -35,13 +35,13 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
-import net.frozenblock.lib.embedding.api.EmbedFamilies;
+import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.EmbedSelectors;
-import net.frozenblock.lib.embedding.api.EmbedTags;
+import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.embedding.impl.family.EmbedFamilyData;
-import net.frozenblock.lib.embedding.impl.family.EmbedFamilyFiles;
+import net.frozenblock.lib.embedding.impl.family.EmbedFamilyLoader;
 import net.frozenblock.lib.embedding.mixin.StandingAndWallBlockItemAccessor;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.minecraft.core.BlockPos;
@@ -71,11 +71,12 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 @UtilityClass
+// TODO: most of this is unreadable
 public final class EmbedRulesImpl {
-	private static final VoxelShape STANDING_TORCH = Block.box(7.0, 0.0, 7.0, 9.0, 10.0, 9.0);
-	private static final VoxelShape STANDING_REDSTONE_TORCH = Block.box(6.5, 0.0, 6.5, 9.5, 10.0, 9.5);
-	private static final Map<Direction, VoxelShape> WALL_TORCH = Shapes.rotateHorizontal(Block.box(7.0, 3.0, 11.0, 9.0, 13.0, 16.0));
-	private static final Map<Direction, VoxelShape> WALL_REDSTONE_TORCH = Shapes.rotateHorizontal(Block.box(6.5, 3.0, 11.0, 9.5, 13.0, 16.0));
+	private static final VoxelShape STANDING_TORCH = Block.box(7D, 0D, 7D, 9D, 10D, 9D);
+	private static final VoxelShape STANDING_REDSTONE_TORCH = Block.box(6.5D, 0D, 6.5D, 9.5D, 10D, 9.5D);
+	private static final Map<Direction, VoxelShape> WALL_TORCH = Shapes.rotateHorizontal(Block.box(7D, 3D, 11D, 9D, 13D, 16D));
+	private static final Map<Direction, VoxelShape> WALL_REDSTONE_TORCH = Shapes.rotateHorizontal(Block.box(6.5D, 3D, 11D, 9.5D, 13D, 16D));
 	private static final CompiledBlockFamily[] NO_FAMILIES = new CompiledBlockFamily[0];
 	private static final int DIVIDES_FLUIDS = 1 << 30;
 	private static volatile Table table = Table.EMPTY;
@@ -84,15 +85,15 @@ public final class EmbedRulesImpl {
 	private static int stateCount;
 
 	public static void init() {
-		EmbedFamilyFiles.init();
+		EmbedFamilyLoader.init();
 		CommonLifecycleEvents.TAGS_LOADED.register((access, client) -> {
 			rebuild(access, client);
-			if (!client) EmbedFamilyFiles.broadcast(table.problems().size());
+			if (!client) EmbedFamilyLoader.broadcast(table.problems().size());
 		});
 	}
 
 	public static void receive(List<EmbedFamilyData.Source> sources, RegistryAccess access) {
-		if (EmbedFamilyFiles.receive(sources)) rebuild(access, true);
+		if (EmbedFamilyLoader.receive(sources)) rebuild(access, true);
 	}
 
 	public static ResolvedEmbedRules get(BlockState state) {
@@ -125,14 +126,18 @@ public final class EmbedRulesImpl {
 			final CompiledGrant grant = family.embeds().get(role);
 			if (grant == null) continue;
 			if (grant.deny().test(host)) return false;
+
 			granted |= grant.allow().test(host);
 		}
+
 		for (CompiledBlockFamily family : current.familiesOf(host.getBlock())) {
 			final CompiledGrant grant = family.hosts().get(role);
 			if (grant == null) continue;
 			if (grant.deny().test(embed)) return false;
+
 			granted |= grant.allow().test(embed);
 		}
+
 		return granted;
 	}
 
@@ -171,9 +176,12 @@ public final class EmbedRulesImpl {
 
 	public static boolean mixes(BlockState host, BlockState other) {
 		if (host.getBlock() == other.getBlock()) return false;
+
 		final Optional<ResolvedEmbedRules.Mix> hostMix = mix(host);
 		final Optional<ResolvedEmbedRules.Mix> otherMix = mix(other);
-		return hostMix.isPresent() && otherMix.isPresent() && hostMix.get().family().equals(otherMix.get().family())
+		return hostMix.isPresent()
+			&& otherMix.isPresent()
+			&& hostMix.get().family().equals(otherMix.get().family())
 			&& hostMix.get().count().getName().equals(otherMix.get().count().getName());
 	}
 
@@ -207,29 +215,41 @@ public final class EmbedRulesImpl {
 		final Table current = table;
 		final List<String> lines = new ArrayList<>();
 		final List<Identifier> families = familiesOf(state.getBlock());
-		if (state.is(EmbedTags.NO_EMBEDDING)) lines.add("  in #frozenlib:no_embedding: takes no part");
+		if (state.is(FrozenLibEmbedBlockTags.NO_EMBEDDING)) lines.add("  in #frozenlib:no_embedding: takes no part");
 		lines.add("  families: " + (families.isEmpty() ? "none" : families.toString()));
 		for (CompiledBlockFamily family : current.familiesOf(state.getBlock())) {
 			for (String file : family.definition().files()) lines.add("    " + family.id() + " from " + file);
 		}
+
 		final ResolvedEmbedRules rules = get(state);
+
 		final List<String> roles = new ArrayList<>();
 		if (rules.canShare()) roles.add("inside");
 		if (rules.canStack()) roles.add("layer");
 		if (rules.canRest()) roles.add("on_top");
 		if (rules.canAttach()) roles.add("on_side");
 		if (rules.canHang()) roles.add("under");
+
 		final List<String> hosts = new ArrayList<>();
 		if (rules.canHost()) hosts.add("inside/layer");
 		if (rules.acceptsResting()) hosts.add("on_top");
 		if (rules.acceptsAttached()) hosts.add("on_side");
 		if (rules.acceptsHanging()) hosts.add("under");
-		lines.add("  can embed as: " + (roles.isEmpty() ? "nothing" : String.join(", ", roles)) + "; can host: " + (hosts.isEmpty() ? "nothing" : String.join(", ", hosts)));
+
+		lines.add(
+			"  can embed as: " + (roles.isEmpty() ? "nothing" : String.join(", ", roles))
+			+ "; can host: " + (hosts.isEmpty() ? "nothing" : String.join(", ", hosts))
+		);
+
 		final List<String> fluids = new ArrayList<>();
 		for (ResolvedEmbedRules.ResolvedFluid fluid : rules.fluids()) {
-			fluids.add(BuiltInRegistries.FLUID.getKey(fluid.fluid()) + " " + (fluid.log() == EmbedTypes.LogMode.PASSABLE ? "flows through" : "held around its shape"));
+			fluids.add(
+				BuiltInRegistries.FLUID.getKey(fluid.fluid())
+				+ (fluid.log() == EmbedTypes.LogMode.PASSABLE ? " flows through" : " held around its shape")
+			);
 		}
 		if (!fluids.isEmpty()) lines.add("  fluids: " + String.join(", ", fluids));
+
 		return lines;
 	}
 
@@ -242,13 +262,17 @@ public final class EmbedRulesImpl {
 			if (grant.deny().test(host)) return "denied by " + family.id() + " embeds." + role.getSerializedName() + ".deny";
 			if (grant.allow().test(host)) grants.add(family.id() + " embeds." + role.getSerializedName());
 		}
+
 		for (CompiledBlockFamily family : current.familiesOf(host.getBlock())) {
 			final CompiledGrant grant = family.hosts().get(role);
 			if (grant == null) continue;
 			if (grant.deny().test(embed)) return "denied by " + family.id() + " hosts." + role.getSerializedName() + ".deny";
 			if (grant.allow().test(embed)) grants.add(family.id() + " hosts." + role.getSerializedName());
 		}
-		return grants.isEmpty() ? "no family grants this now (kept because a reload never removes placed content)" : "allowed by " + String.join(", ", grants);
+
+		return grants.isEmpty()
+			? "no family grants this now (kept because a reload never removes placed content)"
+			: "allowed by " + String.join(", ", grants);
 	}
 
 	/**
@@ -278,7 +302,7 @@ public final class EmbedRulesImpl {
 
 	private static Table build(RegistryAccess access, boolean client) {
 		final List<String> problems = new ArrayList<>();
-		final EmbedFamilyData.Families families = EmbedFamilyData.load(EmbedFamilyFiles.sources(client), EmbedRulesImpl::resolvable, problems::add);
+		final EmbedFamilyData.Families families = EmbedFamilyData.load(EmbedFamilyLoader.sources(client), EmbedRulesImpl::resolvable, problems::add);
 		if (!client) {
 			for (String problem : problems) FrozenLibConstants.LOGGER.warn("Embed families: {}", problem);
 		}
@@ -340,7 +364,7 @@ public final class EmbedRulesImpl {
 				final ResolvedEmbedRules rule = capabilities == 0 ? resolved[i] : resolved[i].withFlags(resolved[i].flags() | ResolvedEmbedRules.PART_CANDIDATE);
 				final int index = stateIndex(states.get(i));
 				rules[index] = interned.computeIfAbsent(rule, Function.identity());
-				flags[index] = rule.flags() | (states.get(i).is(EmbedTags.DIVIDES_FLUIDS) ? DIVIDES_FLUIDS : 0);
+				flags[index] = rule.flags() | (states.get(i).is(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS) ? DIVIDES_FLUIDS : 0);
 			}
 		}
 		markMayHoldContent(Blocks.MOVING_PISTON.defaultBlockState());
@@ -358,20 +382,20 @@ public final class EmbedRulesImpl {
 
 	private static Set<Block> members(Identifier family) {
 		final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
-		BuiltInRegistries.BLOCK.get(EmbedFamilies.blockMembers(family)).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
+		BuiltInRegistries.BLOCK.get(BlockEmbedFamilies.blockMembers(family)).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
 		for (Block block : List.copyOf(blocks)) {
 			final Item item = block.asItem();
 			if (item instanceof StandingAndWallBlockItem wallItem && wallItem.getBlock() == block) {
 				blocks.add(((StandingAndWallBlockItemAccessor) wallItem).frozenLib$getWallBlock());
 			}
 		}
-		blocks.removeIf(block -> block.defaultBlockState().is(EmbedTags.NO_EMBEDDING));
+		blocks.removeIf(block -> block.defaultBlockState().is(FrozenLibEmbedBlockTags.NO_EMBEDDING));
 		return blocks;
 	}
 
 	private static Set<Fluid> fluidMembers(Identifier family) {
 		final Set<Fluid> fluids = Collections.newSetFromMap(new IdentityHashMap<>());
-		BuiltInRegistries.FLUID.get(EmbedFamilies.fluidMembers(family)).ifPresent(tag -> tag.forEach(holder -> fluids.add(holder.value())));
+		BuiltInRegistries.FLUID.get(BlockEmbedFamilies.fluidMembers(family)).ifPresent(tag -> tag.forEach(holder -> fluids.add(holder.value())));
 		return fluids;
 	}
 
@@ -399,7 +423,8 @@ public final class EmbedRulesImpl {
 		for (EmbedFamilyData.Entry entry : entries) {
 			switch (entry.kind()) {
 				case BLOCK -> BuiltInRegistries.BLOCK.getOptional(entry.id()).ifPresent(blocks::add);
-				case TAG -> BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id())).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
+				case TAG -> BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id()))
+					.ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
 				case FAMILY -> blocks.addAll(members.getOrDefault(entry.id(), Set.of()));
 				case SELECTOR -> EmbedSelectors.get(entry.value()).ifPresent(selectors::add);
 			}
@@ -461,7 +486,7 @@ public final class EmbedRulesImpl {
 		List<Fluid> fluids,
 		List<Identifier> visited
 	) {
-		if (state.isAir() || state.is(EmbedTags.NO_EMBEDDING)) return ResolvedEmbedRules.DEFAULT;
+		if (state.isAir() || state.is(FrozenLibEmbedBlockTags.NO_EMBEDDING)) return ResolvedEmbedRules.DEFAULT;
 
 		final boolean blockEntity = state.hasBlockEntity();
 		final boolean dry = state.getFluidState().isEmpty();
@@ -486,8 +511,7 @@ public final class EmbedRulesImpl {
 		List<ResolvedEmbedRules.ResolvedFluid> resolvedFluids = List.of();
 		boolean passable = false;
 		boolean shaped = false;
-		for (int i = 0; i < fluids.size(); i++) {
-			final Fluid fluid = fluids.get(i);
+		for (final Fluid fluid : fluids) {
 			final EmbedTypes.LogMode mode = fluidMode(state, fluid, fluidFamilies, fluidById, visited);
 			if (mode == EmbedTypes.LogMode.NONE) continue;
 			if (resolvedFluids.isEmpty()) resolvedFluids = new ArrayList<>(2);
@@ -495,6 +519,7 @@ public final class EmbedRulesImpl {
 			passable |= mode == EmbedTypes.LogMode.PASSABLE;
 			shaped |= mode == EmbedTypes.LogMode.SHAPED;
 		}
+
 		final boolean full = shaped && LoggedFluidRules.isFull(state);
 		if (passable || shaped) flags |= ResolvedEmbedRules.FLUID_RULE;
 		if (full) flags |= ResolvedEmbedRules.FLUID_FULL;
@@ -503,8 +528,7 @@ public final class EmbedRulesImpl {
 		final boolean holdsNatively = state.hasProperty(BlockStateProperties.WATERLOGGED) || state.getBlock() instanceof LiquidBlockContainer;
 		Set<Fluid> nativeConversions = null;
 		Set<Fluid> deniedConversions = null;
-		for (int i = 0; i < fluidFamilies.size(); i++) {
-			final CompiledFluidFamily family = fluidFamilies.get(i);
+		for (final CompiledFluidFamily family : fluidFamilies) {
 			if (family.encasesDeny().test(state)) {
 				if (deniedConversions == null) deniedConversions = new LinkedHashSet<>();
 				deniedConversions.addAll(family.members());
@@ -514,6 +538,7 @@ public final class EmbedRulesImpl {
 				nativeConversions.addAll(family.members());
 			}
 		}
+
 		if (nativeConversions != null && deniedConversions != null) nativeConversions.removeAll(deniedConversions);
 
 		Optional<Boolean> breaks = Optional.empty();
@@ -543,7 +568,7 @@ public final class EmbedRulesImpl {
 			keeps,
 			draw.map(value -> value == EmbedFamilyData.Draw.THROUGH_CASING ? EmbedTypes.EncasedRender.OVER : EmbedTypes.EncasedRender.UNDER),
 			shows,
-			state.is(EmbedTags.SEES_THROUGH_CASING),
+			state.is(FrozenLibEmbedBlockTags.SEES_THROUGH_CASING),
 			body(state),
 			mix,
 			openTopLayers.orElse(ResolvedEmbedRules.MAX_LAYERS)
@@ -551,24 +576,20 @@ public final class EmbedRulesImpl {
 	}
 
 	private static boolean asEmbed(BlockState state, CompiledBlockFamily[] own, Map<EmbedRole, List<CompiledGrant>> hostGrants, EmbedRole role) {
-		for (CompiledBlockFamily family : own) {
-			if (family.embeds().containsKey(role)) return true;
-		}
+		for (CompiledBlockFamily family : own) if (family.embeds().containsKey(role)) return true;
+
 		final List<CompiledGrant> grants = hostGrants.get(role);
-		for (int i = 0; i < grants.size(); i++) {
-			if (grants.get(i).allow().test(state)) return true;
-		}
+		for (CompiledGrant grant : grants) if (grant.allow().test(state)) return true;
+
 		return false;
 	}
 
 	private static boolean asHost(BlockState state, CompiledBlockFamily[] own, Map<EmbedRole, List<CompiledGrant>> embedGrants, EmbedRole role) {
-		for (CompiledBlockFamily family : own) {
-			if (family.hosts().containsKey(role)) return true;
-		}
+		for (CompiledBlockFamily family : own) if (family.hosts().containsKey(role)) return true;
+
 		final List<CompiledGrant> grants = embedGrants.get(role);
-		for (int i = 0; i < grants.size(); i++) {
-			if (grants.get(i).allow().test(state)) return true;
-		}
+		for (CompiledGrant grant : grants) if (grant.allow().test(state)) return true;
+
 		return false;
 	}
 
@@ -580,13 +601,15 @@ public final class EmbedRulesImpl {
 		List<Identifier> visited
 	) {
 		EmbedTypes.LogMode mode = EmbedTypes.LogMode.NONE;
-		for (int i = 0; i < families.size(); i++) {
-			final CompiledFluidFamily family = families.get(i);
+		for (final CompiledFluidFamily family : families) {
 			if (!family.members().contains(fluid)) continue;
+
 			if (family.deny().test(state)) return EmbedTypes.LogMode.NONE;
+
 			visited.clear();
 			mode = strongest(mode, familyMode(state, family, byId, visited));
 		}
+
 		return mode;
 	}
 
@@ -597,17 +620,22 @@ public final class EmbedRulesImpl {
 		List<Identifier> visited
 	) {
 		if (visited.contains(family.definition().id())) return EmbedTypes.LogMode.NONE;
+
 		visited.add(family.definition().id());
 		if (family.deny().test(state)) return EmbedTypes.LogMode.NONE;
 		if (family.flowsThrough().test(state)) return EmbedTypes.LogMode.PASSABLE;
+
 		EmbedTypes.LogMode mode = family.in().test(state) ? EmbedTypes.LogMode.SHAPED : EmbedTypes.LogMode.NONE;
 		final List<Identifier> likes = family.definition().embedsLike();
-		for (int i = 0; i < likes.size(); i++) {
-			final CompiledFluidFamily other = byId.get(likes.get(i));
+		for (Identifier like : likes) {
+			final CompiledFluidFamily other = byId.get(like);
 			if (other == null) continue;
-			if (other.members().contains(Fluids.WATER) && state.hasProperty(BlockStateProperties.WATERLOGGED)) mode = strongest(mode, EmbedTypes.LogMode.SHAPED);
+
+			if (other.members().contains(Fluids.WATER) && state.hasProperty(BlockStateProperties.WATERLOGGED))
+				mode = strongest(mode, EmbedTypes.LogMode.SHAPED);
 			mode = strongest(mode, familyMode(state, other, byId, visited));
 		}
+
 		return mode;
 	}
 
@@ -628,16 +656,16 @@ public final class EmbedRulesImpl {
 
 	private static Optional<VoxelShape> body(BlockState state) {
 		if (!(state.getBlock() instanceof BaseTorchBlock)) return Optional.empty();
+
 		final boolean redstone = state.getBlock() instanceof RedstoneTorchBlock;
 		if (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return Optional.of(redstone ? STANDING_REDSTONE_TORCH : STANDING_TORCH);
+
 		return Optional.of((redstone ? WALL_REDSTONE_TORCH : WALL_TORCH).get(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
 	}
 
 	private static boolean solidAtFaces(BlockState state) {
 		if (state.getRenderShape() != RenderShape.MODEL || state.hasBlockEntity() || !state.canOcclude()) return false;
-		for (Direction direction : Direction.values()) {
-			if (!state.getFaceOcclusionShape(direction).isEmpty()) return true;
-		}
+		for (Direction direction : Direction.values()) if (!state.getFaceOcclusionShape(direction).isEmpty()) return true;
 		return false;
 	}
 
@@ -647,10 +675,10 @@ public final class EmbedRulesImpl {
 
 		private boolean test(BlockState state) {
 			if (this.any || this.blocks.contains(state.getBlock())) return true;
+
 			final List<Predicate<BlockState>> selectors = this.selectors;
-			for (int i = 0; i < selectors.size(); i++) {
-				if (selectors.get(i).test(state)) return true;
-			}
+			for (Predicate<BlockState> selector : selectors) if (selector.test(state)) return true;
+
 			return false;
 		}
 	}

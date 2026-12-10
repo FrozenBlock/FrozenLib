@@ -46,6 +46,7 @@ public final class EmbedViews {
 
 	public static void closeLeaked() {
 		if (!anyOpen()) return;
+
 		final int closed = CellPartContext.closeLeaked() + EncasedView.closeLeaked();
 		if (closed > 0) FrozenLibConstants.LOGGER.warn("FrozenLib embedding: closed {} view(s) of embedded content an exception left open", closed);
 	}

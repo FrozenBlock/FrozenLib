@@ -73,7 +73,7 @@ public abstract class ServerLevelMixin {
 		boolean original,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) Block type,
-		@Local BlockState state
+		@Local(name = "state") BlockState state
 	) {
 		if (EmbedRulesImpl.mayHoldContent(state)) EmbeddedBlocksImpl.tickPart(ServerLevel.class.cast(this), pos, type);
 		return original;
@@ -91,15 +91,18 @@ public abstract class ServerLevelMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getFluidState()Lnet/minecraft/world/level/material/FluidState;"
 		)
 	)
-	private FluidState frozenLib$tickLoggedFluid(FluidState original, @Local(argsOnly = true) BlockPos pos, @Local(argsOnly = true) Fluid type) {
+	private FluidState frozenLib$tickLoggedFluid(
+		FluidState original,
+		@Local(argsOnly = true) BlockPos pos,
+		@Local(argsOnly = true) Fluid type
+	) {
 		return original.isEmpty() ? EmbeddedFluidsImpl.tickedFluid(ServerLevel.class.cast(this), pos, type) : original;
 	}
 
 	@Inject(method = "tickChunk", at = @At("TAIL"))
-	private void frozenLib$randomTickContents(LevelChunk chunk, int randomTickSpeed, CallbackInfo info) {
-		if (randomTickSpeed > 0) {
-			this.frozenLib$contentTickSeed = EmbeddedBlocksImpl.randomTickContents(ServerLevel.class.cast(this), chunk, randomTickSpeed, this.frozenLib$contentTickSeed);
-		}
+	private void frozenLib$randomTickContents(LevelChunk chunk, int tickSpeed, CallbackInfo info) {
+		if (tickSpeed <= 0) return;
+		this.frozenLib$contentTickSeed = EmbeddedBlocksImpl.randomTickContents(ServerLevel.class.cast(this), chunk, tickSpeed, this.frozenLib$contentTickSeed);
 	}
 
 	@WrapOperation(
@@ -151,20 +154,23 @@ public abstract class ServerLevelMixin {
 	}
 
 	@Inject(method = "sendBlockUpdated", at = @At("HEAD"))
-	private void frozenLib$sendPartBlockEntities(BlockPos pos, BlockState oldState, BlockState newState, int flags, CallbackInfo info) {
+	private void frozenLib$sendPartBlockEntities(BlockPos pos, BlockState old, BlockState current, int updateFlags, CallbackInfo info) {
 		EmbedBlockEntities.markDirty(ServerLevel.class.cast(this), pos);
 	}
 
 	@WrapMethod(method = "doBlockEvent")
-	private boolean frozenLib$partBlockEvent(BlockEventData event, Operation<Boolean> original) {
+	private boolean frozenLib$partBlockEvent(BlockEventData eventData, Operation<Boolean> original) {
 		final ServerLevel level = ServerLevel.class.cast(this);
-		final BlockPos pos = event.pos();
-		if (level.getBlockState(pos).is(event.block())) return original.call(event);
-		final Embed part = EmbedBlockEntities.eventPart(level, pos, event.block());
-		if (part == null) return original.call(event);
-		if (CellPartContext.call(level, pos, part, () -> part.state().triggerEvent(level, pos, event.paramA(), event.paramB()))) {
-			EmbedBlockEventPacket.broadcast(level, pos, part, event.paramA(), event.paramB());
+		final BlockPos pos = eventData.pos();
+		if (level.getBlockState(pos).is(eventData.block())) return original.call(eventData);
+
+		final Embed part = EmbedBlockEntities.eventPart(level, pos, eventData.block());
+		if (part == null) return original.call(eventData);
+
+		if (CellPartContext.call(level, pos, part, () -> part.state().triggerEvent(level, pos, eventData.paramA(), eventData.paramB()))) {
+			EmbedBlockEventPacket.broadcast(level, pos, part, eventData.paramA(), eventData.paramB());
 		}
+
 		return false;
 	}
 
@@ -177,6 +183,7 @@ public abstract class ServerLevelMixin {
 			original.call(source, type, pos, data);
 			return;
 		}
+
 		CellPartEventPacket.broadcast(level, source instanceof Player player ? player : null, type, pos, data, part);
 	}
 }
