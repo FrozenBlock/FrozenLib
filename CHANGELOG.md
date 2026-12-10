@@ -226,11 +226,11 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
 - FrozenLib now requires SubPacks.
 - Added block embedding: a block can hold other blocks and fluids in its own space.
   - Data packs decide what can go where with embed families (`data/<namespace>/frozenlib/embed_family`) and their member tags (`data/<namespace>/tags/block/embed_family`). FrozenLib's own families have no members, so nothing changes until a pack adds some.
-  - Embedded blocks keep real block entities.
-  - An embed whose shape has an empty body fills the rest of its block, so blocks like mesoglea can hold other blocks the way water does.
+  - Embedded blocks keep real Block Entities.
+  - An embed whose shape has an empty body fills the rest of its block, so blocks like Mesoglea from `Wilder Wild` can hold other blocks the way water does.
   - Snow settles on each step of a stair, and snow on fences and walls is one piece that sits at each part's own height. Block families can limit how many layers an open top holds with `open_top_layers`.
-  - Resource packs can paint blocks with overlays (`assets/<namespace>/frozenlib/overlays`) and say which see-through blocks hide each other's faces (`assets/<namespace>/frozenlib/culling`).
-  - Added `/frozenlib embed explain` and `/frozenlib embed problems`.
+  - Resource packs can paint blocks with overlays (`assets/<namespace>/frozenlib/overlays`) and define which see-through blocks hide each other's faces (`assets/<namespace>/frozenlib/culling`).
+  - Added the `/frozenlib embed explain` and `/frozenlib embed problems` Commands.
   - Works with Sodium, Iris, Lithium, ScalableLux, Moonrise, C2ME, Bobby, Distant Horizons and Voxy.
 - Added block shape files: data packs can change a block's selection, collision and interaction shapes (`data/<namespace>/frozenlib/block_shape`), and resource packs can change its outline (`assets/<namespace>/frozenlib/block_outline`).
 - Added datagen providers for embed families, block shapes, outlines, overlays, culling and SubPacks folders.

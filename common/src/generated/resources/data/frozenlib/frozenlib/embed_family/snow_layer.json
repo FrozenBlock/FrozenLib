@@ -2,7 +2,7 @@
   "type": "block",
   "embeds": {
     "layer": [
-      "#frozenlib:snowloggable"
+      "#frozenlib:embed/snowloggable"
     ],
     "on_top": [
       "#minecraft:slabs",

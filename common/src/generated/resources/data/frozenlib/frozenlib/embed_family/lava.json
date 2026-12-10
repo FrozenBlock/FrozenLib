@@ -2,10 +2,10 @@
   "type": "fluid",
   "embeds": {
     "flows_through": [
-      "#frozenlib:lava_flows_through"
+      "#frozenlib:embed/lava_flows_through"
     ],
     "in": [
-      "#frozenlib:embeds_lava"
+      "#frozenlib:embed/embeds_lava"
     ]
   }
 }
