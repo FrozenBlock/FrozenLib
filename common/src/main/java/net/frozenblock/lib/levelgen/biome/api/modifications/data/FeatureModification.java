@@ -17,12 +17,10 @@
 
 package net.frozenblock.lib.levelgen.biome.api.modifications.data;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import net.frozenblock.lib.levelgen.biome.api.modifications.BiomeModificationContext;
@@ -38,6 +36,7 @@ import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -51,17 +50,17 @@ public class FeatureModification extends BiomeModification {
 	public static final MapCodec<FeatureModification> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 		SELECTOR_MAP_CODEC.forGetter(FeatureModification::selector),
 		MODIFICATION_PHASE_MAP_CODEC.forGetter(FeatureModification::phase),
-		Step.ListWrapper.CODEC.optionalFieldOf(FEATURE_REMOVALS_KEY, Step.ListWrapper.empty()).forGetter(modification -> modification.removals),
-		Step.ListWrapper.CODEC.optionalFieldOf(FEATURE_ADDITIONS_KEY, Step.ListWrapper.empty()).forGetter(modification -> modification.additions)
+		Step.COMPAT_LIST_CODEC.optionalFieldOf(FEATURE_REMOVALS_KEY, List.of()).forGetter(modification -> modification.removals),
+		Step.COMPAT_LIST_CODEC.optionalFieldOf(FEATURE_ADDITIONS_KEY, List.of()).forGetter(modification -> modification.additions)
 	).apply(instance, FeatureModification::new));
-	private final Step.ListWrapper removals;
-	private final Step.ListWrapper additions;
+	private final List<Step> removals;
+	private final List<Step> additions;
 
 	private FeatureModification(
 		Holder<BiomeSelector> selector,
 		ModificationPhase phase,
-		Step.ListWrapper removals,
-		Step.ListWrapper additions
+		List<Step> removals,
+		List<Step> additions
 	) {
 		super(selector, phase);
 		this.removals = removals;
@@ -73,7 +72,7 @@ public class FeatureModification extends BiomeModification {
 		ModificationPhase phase,
 		HolderSet<PlacedFeature> removals
 	) {
-		return new FeatureModification(selector, phase, Step.wrap(List.of(new Step(removals))), Step.ListWrapper.empty());
+		return new FeatureModification(selector, phase, List.of(new Step(removals)), List.of());
 	}
 
 	public static FeatureModification forAddition(
@@ -82,7 +81,7 @@ public class FeatureModification extends BiomeModification {
 		GenerationStep.Decoration step,
 		HolderSet<PlacedFeature> additions
 	) {
-		return new FeatureModification(selector, phase, Step.ListWrapper.empty(), Step.wrap(List.of(new Step(Optional.of(step), additions))));
+		return new FeatureModification(selector, phase, List.of(), List.of(new Step(Optional.of(step), additions)));
 	}
 
 	public static FeatureModification forReplacement(
@@ -92,7 +91,7 @@ public class FeatureModification extends BiomeModification {
 		GenerationStep.Decoration step,
 		HolderSet<PlacedFeature> additions
 	) {
-		return new FeatureModification(selector, phase, Step.wrap(List.of(new Step(removals))), Step.wrap(List.of(new Step(Optional.of(step), additions))));
+		return new FeatureModification(selector, phase, List.of(new Step(removals)), List.of(new Step(Optional.of(step), additions)));
 	}
 
 	@Override
@@ -148,18 +147,14 @@ public class FeatureModification extends BiomeModification {
 	}
 
 	public record Step(Optional<GenerationStep.Decoration> step, HolderSet<PlacedFeature> features) implements Validatable {
-		public static final Codec<Step> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		private static final Codec<Step> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			GenerationStep.Decoration.CODEC.optionalFieldOf("step").forGetter(Step::step),
 			RegistryCodecs.holderSet(Registries.PLACED_FEATURE).optionalFieldOf("features", HolderSet.empty()).forGetter(step -> step.features)
 		).apply(instance, Step::new));
+		public static final Codec<List<Step>> COMPAT_LIST_CODEC = ExtraCodecs.compactListCodec(CODEC);
 
 		private Step(HolderSet<PlacedFeature> features) {
 			this(Optional.empty(), features);
-		}
-
-		private static ListWrapper wrap(List<Step> steps) {
-			if (steps.size() == 1) return new ListWrapper(Either.left(steps.getFirst()));
-			return new ListWrapper(Either.right(steps));
 		}
 
 		@Override
@@ -178,24 +173,6 @@ public class FeatureModification extends BiomeModification {
 			}
 
 			context.enterElement(new ProblemReporter.ElementReferencePathElement(key), key);
-		}
-
-		private record ListWrapper(Either<Step, List<Step>> wrapped) implements Iterable<Step> {
-			private static final ListWrapper EMPTY = new ListWrapper(Either.right(List.of()));
-			private static final Codec<ListWrapper> CODEC = Codec.either(Step.CODEC, Step.CODEC.listOf()).xmap(ListWrapper::new, ListWrapper::wrapped);
-
-			private static ListWrapper empty() {
-				return EMPTY;
-			}
-
-			public boolean isEmpty() {
-				return this.wrapped.map(step -> false, List::isEmpty);
-			}
-
-			@Override
-			public Iterator<Step> iterator() {
-				return this.wrapped.map(List::of, steps -> steps).iterator();
-			}
 		}
 	}
 

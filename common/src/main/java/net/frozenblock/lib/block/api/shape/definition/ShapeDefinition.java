@@ -18,9 +18,6 @@
 package net.frozenblock.lib.block.api.shape.definition;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.Decoder;
-import com.mojang.serialization.Dynamic;
-import com.mojang.serialization.Encoder;
 import com.mojang.serialization.MapCodec;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -29,7 +26,6 @@ import java.util.function.Supplier;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.frozenblock.lib.registry.FrozenLibBuiltInRegistries;
-import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -38,26 +34,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code type} is read by that type's codec. Shapes are written in the short form when they have one.
  */
 public interface ShapeDefinition {
-	Codec<ShapeDefinition> TYPED = FrozenLibBuiltInRegistries.SHAPE_DEFINITION_TYPE.byNameCodec().dispatch(ShapeDefinition::codec, Function.identity());
-	Codec<ShapeDefinition> CODEC = FormatCodecs.byInput(ShapeDefinition::decoder, ShapeDefinition::encoder);
+	Codec<ShapeDefinition> CODEC = FrozenLibBuiltInRegistries.SHAPE_DEFINITION_TYPE.byNameCodec().dispatch(ShapeDefinition::codec, Function.identity());
 
 	MapCodec<? extends ShapeDefinition> codec();
-
-	private static Decoder<ShapeDefinition> decoder(Dynamic<?> input) {
-		if (input.asString().isSuccess()) return TypedShapeDefinition.NAME;
-		if (input.asStreamOpt().isSuccess()) return BoxShapeDefinition.LIST;
-		if (input.get("type").result().isPresent()) return TYPED;
-		return input.get("union").result().isPresent() ? UnionShapeDefinition.SHORT : BoxShapeDefinition.SHORT;
-	}
-
-	private static Encoder<ShapeDefinition> encoder(ShapeDefinition definition) {
-		return switch (definition) {
-			case TypedShapeDefinition typed -> TypedShapeDefinition.NAME;
-			case BoxShapeDefinition box -> box.isBare() ? BoxShapeDefinition.LIST : BoxShapeDefinition.SHORT;
-			case UnionShapeDefinition union -> UnionShapeDefinition.SHORT;
-			default -> TYPED;
-		};
-	}
 
 	/**
 	 * @return whether this is or contains a typed shape of that type

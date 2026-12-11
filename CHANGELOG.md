@@ -223,7 +223,7 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
 - Built-in Data Packs and Resource Packs can now be registered separately on both Fabric and NeoForge.
   - This fixes an issue that caused built-in Data Packs to display in the Resource Packs screen on NeoForge.
 - Built-in Data Packs and Resource Packs can now be registered with a custom Pack Source.
-- FrozenLib now requires SubPacks.
+- FrozenLib now requires the `SubPacks` mod.
 - Added block embedding: a block can hold other blocks and fluids in its own space.
   - Data packs decide what can go where with embed families (`data/<namespace>/frozenlib/embed_family`) and their member tags (`data/<namespace>/tags/block/embed_family`). FrozenLib's own families have no members, so nothing changes until a pack adds some.
   - Embedded blocks keep real Block Entities.

@@ -671,7 +671,7 @@ public final class BlockShapes {
 			.rotateY(Math.toRadians(-yAngle))
 			.rotateX(Math.toRadians(-xAngle))
 			.rotateZ(Math.toRadians(-zAngle));
-		final Vec3 pivot = boxDefinition.pivotPoint();
+		final Vec3 pivot = boxDefinition.getPivot();
 		final double pivotX = pivot.x;
 		final double pivotY = pivot.y;
 		final double pivotZ = pivot.z;
@@ -679,6 +679,7 @@ public final class BlockShapes {
 		if (snap(rotation)) {
 			VoxelShape shape = Shapes.empty();
 			for (BoxShapeDefinition.Box box : boxDefinition.boxes()) {
+				// TODO: convert to proper scale
 				shape = Shapes.or(shape, Shapes.create(new AABB(
 					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 0),
 					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 1),

@@ -19,9 +19,7 @@ package net.frozenblock.lib.block.api.shape.definition;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.PrimitiveCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,9 +29,10 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
-import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -52,52 +51,40 @@ public record BoxShapeDefinition(
 	Optional<Angle> xAngle,
 	Optional<Angle> yAngle,
 	Optional<Angle> zAngle,
-	Optional<Vec3> pivot
+	Vec3 pivot
 ) implements ShapeDefinition {
+	private static final double BLOCK_SHAPE_COORDINATE_SCALE = 16D;
+	private static final double BLOCK_SHAPE_TO_WORLD_COORDINATE_SCALE = 1D / BLOCK_SHAPE_COORDINATE_SCALE;
+	private static final double MIN_COORDINATE = -BLOCK_SHAPE_COORDINATE_SCALE;
+	private static final double MAX_COORDINATE = BLOCK_SHAPE_COORDINATE_SCALE;
 	private static final Vec3 DEFAULT_PIVOT = Vec3.atCenterOf(BlockPos.ZERO);
-	private static final Codec<Double> NUMBER = new PrimitiveCodec<>() {
-		@Override
-		public <T> DataResult<Double> read(DynamicOps<T> ops, T input) {
-			return ops.getNumberValue(input).flatMap(number -> Double.isFinite(number.doubleValue())
-				? DataResult.success(number.doubleValue())
-				: DataResult.error(() -> "Not a finite number: " + number)
-			);
-		}
-
-		@Override
-		public <T> T write(DynamicOps<T> ops, Double value) {
-			return value == Math.rint(value) && Math.abs(value) < 1.0E15D
-				? ops.createLong(value.longValue())
-				: ops.createDouble(value);
-		}
-	};
-	private static final Codec<List<Box>> BOXES = FormatCodecs.nonEmptyList(Box.CODEC.listOf());
-	private static final Codec<Vec3> PIVOT = FormatCodecs.checked(
-		NUMBER.listOf(),
-		pixels -> pixels.size() == 3
-			? DataResult.success(new Vec3(pixels.get(0) / 16D, pixels.get(1) / 16D, pixels.get(2) / 16D))
-			: DataResult.error(() -> "A pivot needs 3 numbers, not " + pixels.size()),
-		pivot -> List.of(pivot.x * 16D, pivot.y * 16D, pivot.z * 16D)
-	);
+	private static final Codec<Vec3> PIVOT_CODEC = Codec.doubleRange(MIN_COORDINATE, MAX_COORDINATE)
+		.listOf()
+		.comapFlatMap(
+			input -> Util.fixedSize(input, 3)
+				.map(doubles -> new Vec3(doubles.get(0), doubles.get(1), doubles.get(2))),
+			pos -> List.of(pos.x(), pos.y(), pos.z())
+		).flatComapMap(
+			pivot -> pivot,
+			pivot -> DataResult.success(pivot.scale(BLOCK_SHAPE_TO_WORLD_COORDINATE_SCALE))
+		);
 	public static final MapCodec<BoxShapeDefinition> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-		BOXES.fieldOf("boxes").forGetter(BoxShapeDefinition::boxes),
+		Box.COMPACT_LIST_CODEC.fieldOf("boxes").forGetter(BoxShapeDefinition::boxes),
 		Angle.CODEC.optionalFieldOf("x").forGetter(BoxShapeDefinition::xAngle),
 		Angle.CODEC.optionalFieldOf("y").forGetter(BoxShapeDefinition::yAngle),
 		Angle.CODEC.optionalFieldOf("z").forGetter(BoxShapeDefinition::zAngle),
-		PIVOT.optionalFieldOf("pivot").forGetter(BoxShapeDefinition::pivot)
+		PIVOT_CODEC.optionalFieldOf("pivot", DEFAULT_PIVOT).forGetter(BoxShapeDefinition::pivot)
 	).apply(instance, BoxShapeDefinition::new));
-	static final Codec<ShapeDefinition> SHORT = FormatCodecs.upcast(MAP_CODEC.codec(), BoxShapeDefinition.class);
-	static final Codec<ShapeDefinition> LIST = FormatCodecs.upcast(BOXES.xmap(BoxShapeDefinition::of, BoxShapeDefinition::boxes), BoxShapeDefinition.class);
 
 	public BoxShapeDefinition {
 		boxes = List.copyOf(boxes);
 	}
 
 	/**
-	 * @return a box from its corners, in pixels from 0 to 16 across the block
+	 * @return A Box from its corners, defined in pixels from 0 to 16 across the Block.
 	 */
 	public static BoxShapeDefinition box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-		return of(List.of(Box.of(new AABB(minX / 16D, minY / 16D, minZ / 16D, maxX / 16D, maxY / 16D, maxZ / 16D))));
+		return of(new Box(minX, minY, minZ, maxX, maxY, maxZ));
 	}
 
 	public static BoxShapeDefinition of(VoxelShape shape) {
@@ -114,32 +101,32 @@ public record BoxShapeDefinition(
 		return new BoxShapeDefinition(boxes, this.xAngle, this.yAngle, this.zAngle, this.pivot);
 	}
 
-	public BoxShapeDefinition turnX(Angle angle) {
+	public BoxShapeDefinition turnedX(Angle angle) {
 		return new BoxShapeDefinition(this.boxes, Optional.of(angle), this.yAngle, this.zAngle, this.pivot);
 	}
 
-	public BoxShapeDefinition turnX(double degrees) {
-		return this.turnX(Angle.ofRotation(degrees));
+	public BoxShapeDefinition turnedX(double degrees) {
+		return this.turnedX(Angle.ofRotation(degrees));
 	}
 
-	public BoxShapeDefinition turnY(Angle angle) {
+	public BoxShapeDefinition turnedY(Angle angle) {
 		return new BoxShapeDefinition(this.boxes, this.xAngle, Optional.of(angle), this.zAngle, this.pivot);
 	}
 
-	public BoxShapeDefinition turnY(double degrees) {
-		return this.turnY(Angle.ofRotation(degrees));
+	public BoxShapeDefinition turnedY(double degrees) {
+		return this.turnedY(Angle.ofRotation(degrees));
 	}
 
-	public BoxShapeDefinition turnZ(Angle angle) {
+	public BoxShapeDefinition turnedZ(Angle angle) {
 		return new BoxShapeDefinition(this.boxes, this.xAngle, this.yAngle, Optional.of(angle), this.pivot);
 	}
 
-	public BoxShapeDefinition turnZ(double degrees) {
-		return this.turnZ(Angle.ofRotation(degrees));
+	public BoxShapeDefinition turnedZ(double degrees) {
+		return this.turnedZ(Angle.ofRotation(degrees));
 	}
 
-	public BoxShapeDefinition pivot(double x, double y, double z) {
-		return new BoxShapeDefinition(this.boxes, this.xAngle, this.yAngle, this.zAngle, Optional.of(new Vec3(x / 16D, y / 16D, z / 16D)));
+	public BoxShapeDefinition pivoted(double x, double y, double z) {
+		return new BoxShapeDefinition(this.boxes, this.xAngle, this.yAngle, this.zAngle, new Vec3(x, y, z));
 	}
 
 	@Override
@@ -166,69 +153,118 @@ public record BoxShapeDefinition(
 	/**
 	 * @return the point the boxes turn around, in block units
 	 */
-	public Vec3 pivotPoint() {
-		return this.pivot.orElse(DEFAULT_PIVOT);
+	public Vec3 getPivot() {
+		return this.pivot;
 	}
 
 	boolean isBare() {
-		return this.xAngle.isEmpty() && this.yAngle.isEmpty() && this.zAngle.isEmpty() && this.pivot.isEmpty();
+		return this.xAngle.isEmpty() && this.yAngle.isEmpty() && this.zAngle.isEmpty() && this.pivot.equals(DEFAULT_PIVOT);
 	}
 
 	private static BoxShapeDefinition of(List<Box> boxes) {
-		return new BoxShapeDefinition(boxes, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+		return new BoxShapeDefinition(boxes, Optional.empty(), Optional.empty(), Optional.empty(), DEFAULT_PIVOT);
+	}
+
+	private static BoxShapeDefinition of(Box box) {
+		return new BoxShapeDefinition(List.of(box), Optional.empty(), Optional.empty(), Optional.empty(), DEFAULT_PIVOT);
 	}
 
 	private static double round(double blocks) {
-		return Math.round(blocks * 16D * 100000D) / 100000D / 16D;
+		return Math.round(blocks * BLOCK_SHAPE_COORDINATE_SCALE * 100000D) / 100000D / BLOCK_SHAPE_COORDINATE_SCALE;
 	}
 
 	public record Box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-		public static final Codec<Box> CODEC = FormatCodecs.checked(NUMBER.listOf(), Box::read, Box::write);
+		private static final double EPSILON = 1.0E-7;
+		private static final int ARGUMENT_COUNT = 6;
+		private static final Codec<Box> CODEC = Codec.doubleRange(MIN_COORDINATE, MAX_COORDINATE)
+			.listOf(ARGUMENT_COUNT, ARGUMENT_COUNT)
+			.flatXmap(
+				input -> Util.fixedSize(input, ARGUMENT_COUNT)
+					.map(doubles -> new Box(doubles.get(0), doubles.get(1), doubles.get(2), doubles.get(3), doubles.get(4), doubles.get(5))),
+				box -> DataResult.success(box.toDoubleList())
+			).validate(box -> {
+				if (box.getXSize() < EPSILON && box.getYSize() < EPSILON && box.getZSize() < EPSILON) {
+					return DataResult.error(
+						() -> "Box's x, y, and z sizes cannot all be less than " + EPSILON
+							+ ", was: [ "
+							+ box.getXSize()
+							+ ", " + box.getYSize()
+							+ ", " + box.getZSize()
+							+ " ]"
+					);
+				}
 
-		public static Box of(AABB aabb) {
-			return new Box(aabb.minX, aabb.minY, aabb.minZ, aabb.maxX, aabb.maxY, aabb.maxZ);
-		}
+				if (box.maxX < box.minX) return DataResult.error(() -> "Box's min x cannot be greater than its max x: min[ " + box.minX + " ], max[ " + box.maxX + " ]");
+				if (box.maxY < box.minY) return DataResult.error(() -> "Box's min y cannot be greater than its max y: min[ " + box.minY + " ], max[ " + box.maxY + " ]");
+				if (box.maxZ < box.minZ) return DataResult.error(() -> "Box's min z cannot be greater than its max z: min[ " + box.minZ + " ], max[ " + box.maxZ + " ]");
+				return DataResult.success(box);
+			}).flatComapMap(
+				box -> box,
+				box -> DataResult.success(box.scaled(BLOCK_SHAPE_TO_WORLD_COORDINATE_SCALE))
+			);
+		private static final Codec<List<Box>> LIST_CODEC = CODEC.listOf(1, Integer.MAX_VALUE);
+		private static final Codec<List<Box>> COMPACT_LIST_CODEC = ExtraCodecs.compactListCodec(CODEC, LIST_CODEC);
 
 		public AABB toAABB() {
 			return new AABB(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
 		}
 
-		private static DataResult<Box> read(List<Double> pixels) {
-			if (pixels.size() != 6) return DataResult.error(() -> "A box needs 6 numbers, not " + pixels.size());
-			final AABB box = new AABB(
-				pixels.get(0) / 16D, pixels.get(1) / 16D, pixels.get(2) / 16D,
-				pixels.get(3) / 16D, pixels.get(4) / 16D, pixels.get(5) / 16D
-			);
-			return box.getXsize() == 0D || box.getYsize() == 0D || box.getZsize() == 0D
-				? DataResult.error(() -> "The box " + pixels + " has no volume")
-				: DataResult.success(of(box));
+		private double getXSize() {
+			return this.maxX - this.minX;
 		}
 
-		private static List<Double> write(Box box) {
-			return List.of(box.minX * 16D, box.minY * 16D, box.minZ * 16D, box.maxX * 16D, box.maxY * 16D, box.maxZ * 16D);
+		private double getYSize() {
+			return this.maxY - this.minY;
+		}
+
+		private double getZSize() {
+			return this.maxZ - this.minZ;
+		}
+
+		private List<Double> toDoubleList() {
+			return List.of(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
+		}
+
+		private Box scaled(double scalar) {
+			return new Box(
+				this.minX * scalar,
+				this.minY * scalar,
+				this.minZ * scalar,
+				this.maxX * scalar,
+				this.maxY * scalar,
+				this.maxZ * scalar
+			);
 		}
 	}
 
 	/**
 	 * A turn in degrees, fixed or following a block state property.
 	 *
-	 * @param baseRotation The degrees to turn by, or to add to what the property gives.
-	 * @param rotationPropertyName The name of the {@link Property} (an Integer, Direction, or Axis property) to turn with if present.
-	 * @param rotationPerProperty The degrees per value of an Integer property; a full turn split evenly between its values if absent.
+	 * @param offset The base offset, in degrees, of the angle.
+	 * <p>
+	 * This applies irrespective of {@link rotationProperty} and {@link rotationStep}.
+	 * @param rotationProperty The name of the {@link Property}
+	 * (an {@link IntegerProperty}, {@link Direction} {@link EnumProperty}, or {@link Direction.Axis} {@link EnumProperty})
+	 * to rotate with if present.
+	 * @param rotationStep How many degrees to rotate by per-{@link IntegerProperty} step.
+	 * <p>
+	 * If not present, {@link MAX_ROTATION} (split evenly amongst each {@link IntegerProperty} value) will be used instead.
 	 */
-	public record Angle(double baseRotation, Optional<String> rotationPropertyName, Optional<Double> rotationPerProperty) {
+	public record Angle(double offset, Optional<String> rotationProperty, Optional<Double> rotationStep) {
+		private static final double MIN_ROTATION = -360D;
 		private static final double MAX_ROTATION = 360D;
 		private static final double DEFAULT_ROTATION = 0D;
-		private static final Codec<Angle> FIXED = NUMBER.xmap(Angle::ofRotation, Angle::baseRotation);
-		private static final Codec<Angle> BY_PROPERTY = RecordCodecBuilder.create(instance -> instance.group(
-			Codec.STRING.fieldOf("property").forGetter(angle -> angle.rotationPropertyName.orElseThrow()),
-			NUMBER.optionalFieldOf("step").forGetter(Angle::rotationPerProperty),
-			NUMBER.optionalFieldOf("offset", DEFAULT_ROTATION).forGetter(Angle::baseRotation)
-		).apply(instance, (property, step, offset) -> new Angle(offset, Optional.of(property), step)));
-		public static final Codec<Angle> CODEC = FormatCodecs.byInput(
-			input -> input.asNumber().isSuccess() ? FIXED : BY_PROPERTY,
-			angle -> angle.rotationPropertyName.isPresent() ? BY_PROPERTY : FIXED
-		);
+		private static final Codec<Double> ROTATION_CODEC = Codec.doubleRange(MIN_ROTATION, MAX_ROTATION);
+		private static final Codec<Angle> ONLY_OFFSET_CODEC = ROTATION_CODEC.xmap(Angle::ofRotation, Angle::offset);
+		private static final Codec<Angle> WITH_PROPERTY_CODEC = RecordCodecBuilder.<Angle>create(instance -> instance.group(
+			ROTATION_CODEC.optionalFieldOf("offset", DEFAULT_ROTATION).forGetter(Angle::offset),
+			Codec.STRING.optionalFieldOf("property").forGetter(angle -> angle.rotationProperty),
+			ROTATION_CODEC.optionalFieldOf("step").forGetter(Angle::rotationStep)
+		).apply(instance, Angle::new)).validate(angle -> {
+			if (angle.rotationProperty.isEmpty()) return DataResult.error(() -> "Angle's property cannot be empty");
+			return DataResult.success(angle);
+		});
+		public static final Codec<Angle> CODEC = Codec.withAlternative(WITH_PROPERTY_CODEC, ONLY_OFFSET_CODEC);
 
 		public static Angle ofRotation(double baseRotation) {
 			return new Angle(baseRotation, Optional.empty(), Optional.empty());
@@ -247,20 +283,25 @@ public record BoxShapeDefinition(
 		}
 
 		/**
-		 * An integer property such as a sign's {@code rotation} turns by a full turn split evenly between its values, unless given
-		 * a step. A horizontal direction property turns boxes written facing north to face it.
+		 * An {@link IntegerProperty} such as {@link net.minecraft.world.level.block.StandingSignBlock#ROTATION ROTATION}
+		 * turns by {@link MAX_ROTATION}, split evenly between its values.
+		 * <p>
+		 * If {@link rotationStep} is present, it will be used per-step instead.
+		 * <p>
+		 * // FIXME: what? north yRot -> 90, and you're adding 180 so it ends up being 270....
+		 * A horizontal {@link Direction} {@link EnumProperty} turns boxes written facing north to face it.
 		 */
 		public static Angle of(Property<?> property) {
 			return new Angle(DEFAULT_ROTATION, Optional.of(property.getName()), Optional.empty());
 		}
 
 		public Angle step(double degrees) {
-			if (this.rotationPropertyName.isEmpty()) throw new IllegalStateException("Only property angles have a step");
-			return new Angle(this.baseRotation, this.rotationPropertyName, Optional.of(degrees));
+			if (this.rotationProperty.isEmpty()) throw new IllegalStateException("Only property angles have a step");
+			return new Angle(this.offset, this.rotationProperty, Optional.of(degrees));
 		}
 
 		public Angle offset(double degrees) {
-			return new Angle(this.baseRotation + degrees, this.rotationPropertyName, this.rotationPerProperty);
+			return new Angle(this.offset + degrees, this.rotationProperty, this.rotationStep);
 		}
 
 		static double tryResolve(Optional<Angle> angle, BlockState state, Consumer<String> onBlockStatePropertyMissing) {
@@ -268,18 +309,18 @@ public record BoxShapeDefinition(
 		}
 
 		public double resolve(BlockState state, Consumer<String> onPropertyMissing) {
-			if (this.rotationPropertyName.isEmpty()) return this.baseRotation;
+			if (this.rotationProperty.isEmpty()) return this.offset;
 
-			final @Nullable Property<?> property = state.getBlock().getStateDefinition().getProperty(this.rotationPropertyName.get());
+			final @Nullable Property<?> property = state.getBlock().getStateDefinition().getProperty(this.rotationProperty.get());
 			switch (property) {
 				case null -> {
-					onPropertyMissing.accept(this.rotationPropertyName.get());
-					return this.baseRotation;
+					onPropertyMissing.accept(this.rotationProperty.get());
+					return this.offset;
 				}
 				case IntegerProperty integerProperty -> {
 					final List<Integer> values = integerProperty.getPossibleValues();
-					final double rotationStep = this.rotationPerProperty.orElseGet(() -> MAX_ROTATION / values.size());
-					return this.baseRotation + ((state.getValue(integerProperty) - values.getFirst()) * rotationStep);
+					final double rotationStep = this.rotationStep.orElseGet(() -> MAX_ROTATION / values.size());
+					return this.offset + ((state.getValue(integerProperty) - values.getFirst()) * rotationStep);
 				}
 				case EnumProperty<?> enumProperty -> {
 					@Nullable Direction direction = null;
@@ -292,7 +333,7 @@ public record BoxShapeDefinition(
 					}
 
 					if (direction != null) {
-						return this.baseRotation + ((direction.toYRot() + 180D) % 360D);
+						return this.offset + ((direction.toYRot() + 180D) % 360D);
 					} else {
 						break;
 					}
@@ -300,11 +341,12 @@ public record BoxShapeDefinition(
 				default -> {}
 			}
 
-			return this.baseRotation;
+			return this.offset;
 		}
 	}
 
 	private record Key(BoxShapeDefinition definition, double xAngle, double yAngle, double zAngle, ShapeGetter.Role role) {
+		// FIXME: is this necessary?
 		@Override
 		public boolean equals(Object object) {
 			return object instanceof Key other
@@ -315,6 +357,7 @@ public record BoxShapeDefinition(
 				&& other.role == this.role;
 		}
 
+		// FIXME: is this necessary?
 		@Override
 		public int hashCode() {
 			return System.identityHashCode(this.definition) * 31
