@@ -47,16 +47,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(BlockRenderer.class)
 public abstract class BlockRendererMixin implements SodiumMemberRenderer {
-
 	@Shadow
 	@Final
 	private Vector3f posOffset;
+
 	@Unique
-	@Nullable
-	private Vec3 frozenLib$memberOffset;
+	@Nullable private Vec3 frozenLib$memberOffset;
 	@Unique
-	@Nullable
-	private SodiumCellDrawer frozenLib$cellDrawer;
+	@Nullable private SodiumCellDrawer frozenLib$cellDrawer;
 
 	@Inject(
 		method = "renderModel",

@@ -43,7 +43,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(value = Level.class, priority = 1100)
 public abstract class LevelMixin {
-
 	@Unique
 	private int frozenLib$removing;
 	@Unique

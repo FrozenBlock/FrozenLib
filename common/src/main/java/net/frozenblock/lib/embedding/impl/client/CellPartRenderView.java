@@ -88,10 +88,9 @@ public interface CellPartRenderView {
 	}
 
 	/**
-	 * @return the block renderer meshing this region, for shader packs that need the drawn block
+	 * @return The Block renderer meshing this region, for shader packs that need the drawn Block.
 	 */
-	@Nullable
-	default Object frozenLib$shaderRenderer() {
+	default @Nullable Object frozenLib$shaderRenderer() {
 		return null;
 	}
 

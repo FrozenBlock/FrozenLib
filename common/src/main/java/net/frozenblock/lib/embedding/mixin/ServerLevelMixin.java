@@ -20,7 +20,6 @@ package net.frozenblock.lib.embedding.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
@@ -28,9 +27,6 @@ import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
-import net.frozenblock.lib.embedding.impl.HeldFluidScope;
-import net.frozenblock.lib.embedding.impl.LayerSnowfall;
-import net.frozenblock.lib.embedding.impl.LoggedFluidReactions;
 import net.frozenblock.lib.embedding.impl.networking.CellPartEventPacket;
 import net.frozenblock.lib.embedding.impl.networking.EmbedBlockEventPacket;
 import net.minecraft.core.BlockPos;
@@ -39,13 +35,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockEventData;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
@@ -103,54 +95,6 @@ public abstract class ServerLevelMixin {
 	private void frozenLib$randomTickContents(LevelChunk chunk, int tickSpeed, CallbackInfo info) {
 		if (tickSpeed <= 0) return;
 		this.frozenLib$contentTickSeed = EmbeddedBlocksImpl.randomTickContents(ServerLevel.class.cast(this), chunk, tickSpeed, this.frozenLib$contentTickSeed);
-	}
-
-	@WrapOperation(
-		method = "tickPrecipitation",
-		at = @At(
-			value = "INVOKE",
-			target = "Lnet/minecraft/world/level/biome/Biome;shouldFreeze(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z"
-		)
-	)
-	private boolean frozenLib$freezeHeldWater(Biome biome, LevelReader level, BlockPos pos, Operation<Boolean> original) {
-		return HeldFluidScope.test(() -> original.call(biome, level, pos));
-	}
-
-	@WrapOperation(
-		method = "tickPrecipitation",
-		at = @At(
-			value = "INVOKE",
-			target = "Lnet/minecraft/world/level/biome/Biome;shouldSnow(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z"
-		)
-	)
-	private boolean frozenLib$snowIntoHosts(Biome biome, LevelReader level, BlockPos pos, Operation<Boolean> original) {
-		return HeldFluidScope.test(() -> original.call(biome, level, pos));
-	}
-
-	@WrapOperation(
-		method = "tickPrecipitation",
-		at = @At(
-			value = "INVOKE",
-			target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
-			ordinal = 0
-		)
-	)
-	private boolean frozenLib$encaseInIce(ServerLevel level, BlockPos pos, BlockState ice, Operation<Boolean> original) {
-		if (!(level.getBlockState(pos).getBlock() instanceof LiquidBlock)) return LoggedFluidReactions.freeze(level, pos);
-		return original.call(level, pos, ice);
-	}
-
-	@WrapOperation(
-		method = "tickPrecipitation",
-		at = @At(
-			value = "INVOKE",
-			target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
-			ordinal = 2
-		)
-	)
-	private boolean frozenLib$snowIntoTiles(ServerLevel level, BlockPos pos, BlockState snow, Operation<Boolean> original) {
-		if (LayerSnowfall.vanillaPlaces(level, pos)) return original.call(level, pos, snow);
-		return LayerSnowfall.fall(level, pos, snow, level.getGameRules().get(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT));
 	}
 
 	@Inject(method = "sendBlockUpdated", at = @At("HEAD"))

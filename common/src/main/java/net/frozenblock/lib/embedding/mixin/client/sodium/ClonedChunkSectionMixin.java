@@ -43,14 +43,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClonedChunkSectionMixin implements SectionContents.Holder, OverlayCasters.Holder {
 
 	@Unique
-	@Nullable
-	private SectionContents frozenLib$sectionContents;
+	@Nullable private SectionContents frozenLib$sectionContents;
 	@Unique
 	private volatile long @Nullable [] frozenLib$casters;
 
 	@Shadow
-	@Nullable
-	public abstract PalettedContainerRO<BlockState> getBlockData();
+	public abstract @Nullable PalettedContainerRO<BlockState> getBlockData();
 
 	@Unique
 	@Override

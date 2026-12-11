@@ -1,18 +1,18 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "net.frozenblock.lib.embedding.mixin.lithium",
-  "plugin": "net.frozenblock.lib.embedding.mixin.lithium.EmbeddingLithiumMixinPlugin",
+  "package": "net.frozenblock.lib.embedding.mixin.mod_compat.lithium",
+  "plugin": "net.frozenblock.lib.embedding.mixin.mod_compat.lithium.EmbeddingLithiumMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 0
   },
   "mixins": [
-    "ChunkAwareBlockCollisionSweeperMixin",
-    "CollisionSweeperAccessor",
-    "CollisionSweeperComputeNextMixin",
-    "FlowingFluidSpreadMixin",
-    "RedStoneWireBlockAccessor",
-    "RedstoneWirePowerCalculationsMixin"
+    "collision.ChunkAwareBlockCollisionSweeperMixin",
+    "collision.CollisionSweeperAccessor",
+    "collision.CollisionSweeperComputeNextMixin",
+    "fluid.FlowingFluidSpreadMixin",
+    "redstone.RedStoneWireBlockAccessor",
+    "redstone.RedstoneWirePowerCalculationsMixin"
   ]
 }

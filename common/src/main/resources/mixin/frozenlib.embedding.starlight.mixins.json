@@ -1,8 +1,8 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "net.frozenblock.lib.embedding.mixin.starlight",
-  "plugin": "net.frozenblock.lib.embedding.mixin.starlight.EmbeddingStarlightMixinPlugin",
+  "package": "net.frozenblock.lib.embedding.mixin.mod_compat.starlight",
+  "plugin": "net.frozenblock.lib.embedding.mixin.mod_compat.starlight.EmbeddingStarlightMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 0

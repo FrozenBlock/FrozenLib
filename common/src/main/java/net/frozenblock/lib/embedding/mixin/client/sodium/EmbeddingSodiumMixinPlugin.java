@@ -27,21 +27,21 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 public final class EmbeddingSodiumMixinPlugin implements IMixinConfigPlugin {
-	private static final String MOD = "sodium";
+	private static final String MOD_ID = "sodium";
 
 	@Override
 	public void onLoad(String mixinPackage) {}
 
 	@Override
-	@Nullable
-	public String getRefMapperConfig() {
+	public @Nullable String getRefMapperConfig() {
 		return null;
 	}
 
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-		if (!ModLoader.isModLoaded(MOD)) return false;
-		CompatHooks.checkTarget(MOD, targetClassName);
+		if (!ModLoader.isModLoaded(MOD_ID)) return false;
+
+		CompatHooks.checkTarget(MOD_ID, targetClassName);
 		return true;
 	}
 
@@ -49,8 +49,7 @@ public final class EmbeddingSodiumMixinPlugin implements IMixinConfigPlugin {
 	public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
 
 	@Override
-	@Nullable
-	public List<String> getMixins() {
+	public @Nullable List<String> getMixins() {
 		return null;
 	}
 
@@ -59,6 +58,6 @@ public final class EmbeddingSodiumMixinPlugin implements IMixinConfigPlugin {
 
 	@Override
 	public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-		CompatHooks.checkApplied(MOD, targetClassName, targetClass, mixinInfo);
+		CompatHooks.checkApplied(MOD_ID, targetClassName, targetClass, mixinInfo);
 	}
 }

@@ -17,7 +17,7 @@
 
 package net.frozenblock.lib.embedding.impl;
 
-import net.frozenblock.lib.embedding.mixin.platform.IdMapperAccessor;
+import net.frozenblock.lib.embedding.mixin.neoforge.IdMapperAccessor;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.material.Fluid;

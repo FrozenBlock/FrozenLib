@@ -26,7 +26,6 @@ import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.embedding.impl.CellBehaviourState;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
-import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
 import net.frozenblock.lib.embedding.impl.EncasedView;
@@ -62,8 +61,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin implements CellBehaviourState {
 
-	@Unique
-	private static final EmbedThreadLocal<int[]> FROZENLIB$DIRECT = EmbedThreadLocal.withInitial(() -> new int[1]);
 	@Unique
 	private int frozenLib$cellIndex;
 	@Unique
@@ -109,11 +106,6 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		final BlockState state = BlockState.class.cast(this);
 		final BlockState dropped = EmbeddedBlocksImpl.mixedDropState(state, params);
 		return dropped == state ? original.call(params) : dropped.getDrops(params);
-	}
-
-	@ModifyReturnValue(method = "isRedstoneConductor", at = @At("RETURN"))
-	private boolean frozenLib$filledCellConducts(boolean original, @Local(argsOnly = true) BlockGetter level, @Local(argsOnly = true) BlockPos pos) {
-		return original || this.frozenLib$mayHoldContent && EmbeddedBlocksImpl.fillsCell(level, pos, BlockState.class.cast(this));
 	}
 
 	@ModifyVariable(method = "updateShape", at = @At("HEAD"), argsOnly = true)
@@ -187,7 +179,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 	}
 
 	@Inject(method = "handleNeighborChanged", at = @At("TAIL"))
-	private void frozenLib$updateParts(
+	private void frozenLib$handlePartsNeighborChanged(
 		Level level,
 		BlockPos pos,
 		Block block,
@@ -198,36 +190,6 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		if (this.frozenLib$mayHoldContent && level instanceof ServerLevel serverLevel) {
 			EmbeddedBlocksImpl.neighbourChanged(serverLevel, pos, block, orientation, movedByPiston);
 		}
-	}
-
-	@ModifyReturnValue(method = "getSignal", at = @At("RETURN"))
-	private int frozenLib$partSignal(
-		int original,
-		@Local(argsOnly = true) BlockGetter level,
-		@Local(argsOnly = true) BlockPos pos,
-		@Local(argsOnly = true) Direction direction
-	) {
-		if (original >= 15 || !this.frozenLib$mayHoldContent || FROZENLIB$DIRECT.get()[0] > 0) return original;
-		if (EmbeddedBlocksImpl.rawState(level, pos) != (Object) this) return original;
-		return EmbeddedBlocksImpl.signal(level, pos, direction, original, false);
-	}
-
-	@WrapMethod(method = "getDirectSignal")
-	private int frozenLib$partDirectSignal(BlockGetter level, BlockPos pos, Direction direction, Operation<Integer> original) {
-		if (!this.frozenLib$mayHoldContent) return original.call(level, pos, direction);
-
-		final int[] depth = FROZENLIB$DIRECT.get();
-		depth[0]++;
-		final int own;
-		try {
-			own = original.call(level, pos, direction);
-		} finally {
-			depth[0]--;
-		}
-
-		if (own >= 15 || EmbeddedBlocksImpl.rawState(level, pos) != (Object) this) return own;
-
-		return EmbeddedBlocksImpl.signal(level, pos, direction, own, true);
 	}
 
 	@Unique

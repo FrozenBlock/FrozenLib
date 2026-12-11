@@ -106,6 +106,8 @@ transitive-accessible method net/minecraft/world/level/block/Blocks always (Lnet
 transitive-accessible method net/minecraft/world/level/block/Blocks always (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z
 transitive-accessible method net/minecraft/world/level/block/Blocks never (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Ljava/lang/Boolean;
 transitive-accessible method net/minecraft/world/level/block/Blocks never (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z
+transitive-accessible class net/minecraft/world/level/redstone/CollectingNeighborUpdater$FullNeighborUpdate
+transitive-accessible method net/minecraft/world/level/redstone/CollectingNeighborUpdater$FullNeighborUpdate <init> (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/redstone/Orientation;Z)V
 
 # Registry & Blocks
 transitive-accessible class net/minecraft/data/BlockFamilies

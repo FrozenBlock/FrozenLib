@@ -76,14 +76,11 @@ public abstract class DefaultFluidRendererMixin {
 	private float[] brightness;
 
 	@Unique
-	@Nullable
-	private LightPipeline frozenLib$innerLighter;
+	@Nullable private LightPipeline frozenLib$innerLighter;
 	@Unique
-	@Nullable
-	private Direction frozenLib$innerDirection;
+	@Nullable private Direction frozenLib$innerDirection;
 	@Unique
-	@Nullable
-	private ModelQuadFacing frozenLib$innerFacing;
+	@Nullable private ModelQuadFacing frozenLib$innerFacing;
 	@Unique
 	private float frozenLib$innerBrightness;
 	@Unique
@@ -115,8 +112,15 @@ public abstract class DefaultFluidRendererMixin {
 
 	@Shadow
 	protected abstract void updateQuad(
-		ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter, Direction dir, ModelQuadFacing facing, float brightness,
-		ColorProvider<FluidState> colorProvider, FluidState fluidState
+		ModelQuadViewMutable quad,
+		LevelSlice level,
+		BlockPos pos,
+		LightPipeline lighter,
+		Direction dir,
+		ModelQuadFacing facing,
+		float brightness,
+		ColorProvider<FluidState> colorProvider,
+		FluidState fluidState
 	);
 
 	@Shadow
@@ -130,8 +134,13 @@ public abstract class DefaultFluidRendererMixin {
 
 	@Shadow
 	protected abstract void writeQuad(
-		ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material, BlockPos offset,
-		ModelQuadView quad, ModelQuadFacing facing, boolean flip
+		ChunkModelBuilder builder,
+		TranslucentGeometryCollector collector,
+		Material material,
+		BlockPos offset,
+		ModelQuadView quad,
+		ModelQuadFacing facing,
+		boolean flip
 	);
 
 	@Shadow

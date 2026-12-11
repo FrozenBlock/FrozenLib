@@ -76,8 +76,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	@Unique
 	private byte frozenLib$casting;
 	@Unique
-	@Nullable
-	private Drapes.Cache frozenLib$castCache;
+	@Nullable private Drapes.Cache frozenLib$castCache;
 	@Unique
 	private long frozenLib$reachedSection = Long.MAX_VALUE;
 	@Unique
@@ -91,8 +90,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	@Unique
 	private long frozenLib$cell;
 	@Unique
-	@Nullable
-	private Object frozenLib$shaderRenderer;
+	@Nullable private Object frozenLib$shaderRenderer;
 
 	@Inject(method = "copyData", at = @At("HEAD"))
 	private void frozenLib$clearContents(ChunkRenderContext context, CallbackInfo info) {
@@ -224,8 +222,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	}
 
 	@Unique
-	@Nullable
-	private SectionContents frozenLib$section(int x, int y, int z) {
+	private @Nullable SectionContents frozenLib$section(int x, int y, int z) {
 		final SectionContents[] sections = this.frozenLib$sections;
 		if (sections == null || !this.volume.isInside(x, y, z)) return null;
 
@@ -271,8 +268,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	}
 
 	@Unique
-	@Nullable
-	private OverlayCasters.Holder frozenLib$cloneAt(int sectionX, int sectionY, int sectionZ) {
+	private @Nullable OverlayCasters.Holder frozenLib$cloneAt(int sectionX, int sectionY, int sectionZ) {
 		final OverlayCasters.Holder[] clones = this.frozenLib$clones;
 		if (clones == null) return null;
 
@@ -317,9 +313,8 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public Object frozenLib$shaderRenderer() {
+	public @Nullable Object frozenLib$shaderRenderer() {
 		return this.frozenLib$shaderRenderer;
 	}
 

@@ -22,7 +22,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
 import net.fabricmc.fabric.impl.client.indigo.renderer.IndigoRenderer;
 import net.fabricmc.fabric.impl.client.indigo.renderer.render.TerrainAltModelBlockRendererImpl;
-import net.frozenblock.lib.embedding.mixin.fabric.SectionCompilerAccessor;
+import net.frozenblock.lib.embedding.mixin.fabric.client.SectionCompilerAccessor;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;

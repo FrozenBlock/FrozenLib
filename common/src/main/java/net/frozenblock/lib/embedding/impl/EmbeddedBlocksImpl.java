@@ -34,10 +34,11 @@ import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.embedding.impl.networking.CellPartEventPacket;
-import net.frozenblock.lib.embedding.mixin.BlockBehaviourAccessor;
+import net.frozenblock.lib.embedding.impl.snow.LayerSnowfall;
+import net.frozenblock.lib.embedding.mixin.redstone.BlockBehaviourAccessor;
 import net.frozenblock.lib.embedding.mixin.BlockItemAccessor;
 import net.frozenblock.lib.embedding.mixin.FlowingFluidAccessor;
-import net.frozenblock.lib.embedding.mixin.ServerChunkCacheAccessor;
+import net.frozenblock.lib.embedding.mixin.chunk.ServerChunkCacheAccessor;
 import net.frozenblock.lib.embedding.mixin.StandingAndWallBlockItemAccessor;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -523,7 +524,7 @@ public final class EmbeddedBlocksImpl {
 		}
 	}
 
-	public static int signal(BlockGetter level, BlockPos pos, Direction direction, int signal, boolean direct) {
+	public static int getSignal(BlockGetter level, BlockPos pos, Direction direction, int signal, boolean direct) {
 		int strongest = signal;
 		for (Embed part : get(level, pos)) {
 			final BlockState state = part.state();
@@ -531,8 +532,12 @@ public final class EmbeddedBlocksImpl {
 
 			final BlockBehaviourAccessor block = (BlockBehaviourAccessor) state.getBlock();
 			final int partSignal = level instanceof Level world
-				? CellPartContext.call(world, pos, part, () -> direct ? block.frozenLib$getDirectSignal(state, level, pos, direction) : block.frozenLib$getSignal(state, level, pos, direction))
-				: direct ? block.frozenLib$getDirectSignal(state, level, pos, direction) : block.frozenLib$getSignal(state, level, pos, direction);
+				? CellPartContext.call(world, pos, part, () -> direct
+					? block.frozenLib$getDirectSignal(state, level, pos, direction)
+					: block.frozenLib$getSignal(state, level, pos, direction))
+				: direct
+					? block.frozenLib$getDirectSignal(state, level, pos, direction)
+					: block.frozenLib$getSignal(state, level, pos, direction);
 			strongest = Math.max(strongest, partSignal);
 			if (strongest >= Redstone.SIGNAL_MAX) break;
 		}

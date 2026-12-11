@@ -43,8 +43,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BlockItemMixin {
 
 	@Inject(method = "place", at = @At("HEAD"), cancellable = true)
-	private void frozenLib$placeAsPart(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> info) {
-		final InteractionResult result = EmbeddedBlocksImpl.place(BlockItem.class.cast(this), context);
+	private void frozenLib$placeAsPart(BlockPlaceContext placeContext, CallbackInfoReturnable<InteractionResult> info) {
+		final InteractionResult result = EmbeddedBlocksImpl.place(BlockItem.class.cast(this), placeContext);
 		if (result != null) info.setReturnValue(result);
 	}
 

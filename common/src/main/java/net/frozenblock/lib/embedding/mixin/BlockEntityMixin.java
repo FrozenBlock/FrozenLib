@@ -26,10 +26,8 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(BlockEntity.class)
 public abstract class BlockEntityMixin implements DisplayedPart {
-
 	@Unique
-	@Nullable
-	private Embed frozenLib$displayedPart;
+	@Nullable private Embed frozenLib$displayedPart;
 
 	@Unique
 	@Override

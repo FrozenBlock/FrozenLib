@@ -18,7 +18,7 @@
 package net.frozenblock.lib.embedding.impl;
 
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.embedding.mixin.ServerChunkCacheAccessor;
+import net.frozenblock.lib.embedding.mixin.chunk.ServerChunkCacheAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;

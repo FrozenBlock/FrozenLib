@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.frozenblock.lib.embedding.mixin.mod_compat.distanthorizons",
+  "plugin": "net.frozenblock.lib.embedding.mixin.mod_compat.distanthorizons.EmbeddingDistantHorizonsMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "mixins": [
+    "ChunkWrapperMixin"
+  ]
+}

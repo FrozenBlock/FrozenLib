@@ -1,8 +1,8 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "net.frozenblock.lib.embedding.mixin.neoforge",
-  "plugin": "net.frozenblock.lib.embedding.mixin.neoforge.EmbeddingSodiumNeoForgeMixinPlugin",
+  "package": "net.frozenblock.lib.embedding.mixin.neoforge.client.sodium",
+  "plugin": "net.frozenblock.lib.embedding.mixin.neoforge.client.sodium.EmbeddingSodiumNeoForgeMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 0

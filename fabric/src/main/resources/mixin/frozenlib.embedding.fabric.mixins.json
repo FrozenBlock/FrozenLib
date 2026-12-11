@@ -7,11 +7,12 @@
     "defaultRequire": 1
   },
   "mixins": [
+    "BucketItemMixin",
     "EntityStepSoundsMixin",
     "ServerGameModeBreakMixin"
   ],
   "client": [
-    "ClientGameModeBreakMixin",
-    "SectionCompilerAccessor"
+    "client.ClientGameModeBreakMixin",
+    "client.SectionCompilerAccessor"
   ]
 }

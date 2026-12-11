@@ -54,7 +54,10 @@ config="mixin/frozenlib.embedding.lithium.mixins.json"
 requiredMods=["lithium"]
 
 [[mixins]]
-config="mixin/frozenlib.embedding.lod.mixins.json"
+config="mixin/frozenlib.embedding.distanthorizons.mixins.json"
+
+[[mixins]]
+config="mixin/frozenlib.embedding.voxy.mixins.json"
 
 [[mixins]]
 config="mixin/frozenlib.embedding.starlight.mixins.json"

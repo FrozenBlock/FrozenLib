@@ -1,13 +1,13 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "net.frozenblock.lib.embedding.mixin.iris",
-  "plugin": "net.frozenblock.lib.embedding.mixin.iris.EmbeddingIrisMixinPlugin",
+  "package": "net.frozenblock.lib.embedding.mixin.mod_compat.iris",
+  "plugin": "net.frozenblock.lib.embedding.mixin.mod_compat.iris.EmbeddingIrisMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 0
   },
   "client": [
-    "AtlasPBRLoaderMixin"
+    "client.AtlasPBRLoaderMixin"
   ]
 }

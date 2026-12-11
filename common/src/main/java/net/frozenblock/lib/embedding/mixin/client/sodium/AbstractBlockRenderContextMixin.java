@@ -45,14 +45,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(AbstractBlockRenderContext.class)
 public abstract class AbstractBlockRenderContextMixin implements SodiumMemberLight {
-
 	@Shadow
 	protected LevelSlice slice;
 	@Shadow
 	protected BlockState state;
+
 	@Unique
-	@Nullable
-	private BlockPos frozenLib$lightPos;
+	@Nullable private BlockPos frozenLib$lightPos;
 
 	@Unique
 	@Override

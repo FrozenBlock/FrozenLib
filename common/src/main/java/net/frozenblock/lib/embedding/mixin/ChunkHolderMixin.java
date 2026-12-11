@@ -41,13 +41,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChunkHolder.class)
 public abstract class ChunkHolderMixin implements LoggedChunkHolder {
-
 	@Shadow
 	@Final
 	private LevelHeightAccessor levelHeightAccessor;
 	@Shadow
 	@Final
 	private ChunkHolder.PlayerProvider playerProvider;
+
 	@Unique
 	private ShortSet @Nullable [] frozenLib$changedLoggedFluids;
 	@Unique

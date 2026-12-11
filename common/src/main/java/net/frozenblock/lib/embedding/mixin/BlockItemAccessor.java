@@ -34,8 +34,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface BlockItemAccessor {
 
 	@Invoker("getPlacementState")
-	@Nullable
-	BlockState frozenLib$getPlacementState(BlockPlaceContext context);
+	@Nullable BlockState frozenLib$getPlacementState(BlockPlaceContext context);
 
 	@Invoker("placeBlock")
 	boolean frozenLib$placeBlock(BlockPlaceContext context, BlockState state);
@@ -51,6 +50,5 @@ public interface BlockItemAccessor {
 	}
 
 	@Invoker("getPlaceSound")
-	@Nullable
-	Holder<SoundEvent> frozenLib$getPlaceSound(BlockSoundSet blockSoundSet);
+	@Nullable Holder<SoundEvent> frozenLib$getPlaceSound(BlockSoundSet blockSoundSet);
 }

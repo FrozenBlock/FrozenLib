@@ -36,7 +36,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(BlockCollisions.class)
 public abstract class BlockCollisionsMixin {
-
 	@Shadow
 	@Final
 	private CollisionContext context;
