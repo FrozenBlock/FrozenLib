@@ -68,8 +68,9 @@ public final class ShapeGetter {
 		this.reachBounds = role == Role.OUTLINE ? null : this.bounds();
 	}
 
-	static ShapeGetter fixed(VoxelShape shape, Role role, boolean cutAtReach) {
+	public static ShapeGetter fixed(VoxelShape shape, Role role, boolean cutAtReach) {
 		if (role == Role.OUTLINE) return new ShapeGetter(Mode.FIXED, role, shape, NO_PARTS, null, false);
+
 		final VoxelShape reaching = within(shape, REACH);
 		return new ShapeGetter(Mode.FIXED, role, reaching, NO_PARTS, REACH, cutAtReach || reaching != shape);
 	}

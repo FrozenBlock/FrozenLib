@@ -193,30 +193,6 @@ public final class BlockShapeData {
 
 	public record Union(List<Spec> parts) implements Spec {}
 
-	/**
-	 * An angle in degrees, fixed or read from a property of the block state.
-	 *
-	 * @param step degrees per value of an integer property, or NaN for a full turn split evenly between its values
-	 */
-	public record Angle(double degrees, @Nullable String property, double step) {
-		public static final Angle ZERO = new Angle(0D, null, Double.NaN);
-
-		public double resolve(BlockState state) {
-			if (this.property == null) return this.degrees;
-
-			final Property<?> property = state.getBlock().getStateDefinition().getProperty(this.property);
-			if (property instanceof IntegerProperty integer) {
-				final List<Integer> values = integer.getPossibleValues();
-				final double step = Double.isNaN(this.step) ? 360D / values.size() : this.step;
-				return this.degrees + (state.getValue(integer) - values.getFirst()) * step;
-			} else if (property instanceof EnumProperty<?> enumProperty && state.getValue(enumProperty) instanceof Direction direction && direction.getAxis().isHorizontal()) {
-				return this.degrees + (direction.toYRot() + 180D) % 360D;
-			}
-
-			return this.degrees;
-		}
-	}
-
 	public record Case(
 		@Nullable StatePropertiesPredicate when,
 		@Nullable Spec shape,

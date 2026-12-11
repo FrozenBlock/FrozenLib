@@ -50,10 +50,8 @@ public final class BlockShapeLoader {
 	public static final FileToIdConverter BLOCK_SHAPE_LISTER = FileToIdConverter.json("frozenlib/block_shape");
 	private static volatile List<BlockShapeData.RawFile> server = List.of();
 	private static volatile List<BlockShapeData.RawFile> built = List.of();
-	@Nullable
-	private static volatile List<BlockShapeData.RawFile> synced;
-	@Nullable
-	private static volatile MinecraftServer running;
+	@Nullable private static volatile List<BlockShapeData.RawFile> synced;
+	@Nullable private static volatile MinecraftServer running;
 
 	public static void init() {
 		FrozenLibResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FrozenLibConstants.id("block_shape"), new Listener());

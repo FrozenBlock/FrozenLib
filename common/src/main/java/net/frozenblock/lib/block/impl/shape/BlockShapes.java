@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.mixin.shape.BlockBehaviourAccessor;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
@@ -656,9 +657,9 @@ public final class BlockShapes {
 					: ShapeGetter.vanilla(named.kind(), role, state, horizontalOffset(state), downwardOffset(state));
 			};
 			case BlockShapeData.Boxes boxes -> {
-				final double x = angle(boxes.x(), state, compile.missing());
-				final double y = angle(boxes.y(), state, compile.missing());
-				final double z = angle(boxes.z(), state, compile.missing());
+				final double x = angle(boxes.x(), state, compile.missingProperties());
+				final double y = angle(boxes.y(), state, compile.missingProperties());
+				final double z = angle(boxes.z(), state, compile.missingProperties());
 				yield compiled.computeIfAbsent(new BoxesKey(boxes, x, y, z, role), key -> ShapeGetter.fixed(boxes(boxes, x, y, z), role, false));
 			}
 			case BlockShapeData.Union union -> {
@@ -681,38 +682,37 @@ public final class BlockShapes {
 
 	private static ShapeGetter selectionCollision(BlockState state, Compile compile) {
 		final BlockShapeData.Spec selection = compile.selection() == null ? new BlockShapeData.Named(BlockShapeData.Kind.OUTLINE) : compile.selection();
-		final ShapeGetter getter = compile(selection, state, new Compile(compile.role(), compile.compiled(), compile.missing(), compile.far(), null, false));
+		final ShapeGetter getter = compile(selection, state, new Compile(compile.role(), compile.compiled(), compile.missingProperties(), compile.far(), null, false));
 		return moving(getter, state, compile.selectionOffset(), compile.compiled());
 	}
 
-	private static double angle(BlockShapeData.Angle angle, BlockState state, Set<String> missing) {
-		if (angle.property() != null && state.getBlock().getStateDefinition().getProperty(angle.property()) == null) missing.add(angle.property());
-		return angle.resolve(state);
-	}
+	public static VoxelShape getVoxelShapeFromBoxes(BlockShapeOverride.Specification.Boxes boxes, double xAngle, double yAngle, double zAngle) {
+		final Matrix3d rotation = new Matrix3d()
+			.rotateY(Math.toRadians(-yAngle))
+			.rotateX(Math.toRadians(-xAngle))
+			.rotateZ(Math.toRadians(-zAngle));
+		final double pivotX = boxes.pivot().x;
+		final double pivotY = boxes.pivot().y;
+		final double pivotZ = boxes.pivot().z;
 
-	static VoxelShape boxes(BlockShapeData.Boxes spec, double x, double y, double z) {
-		final Matrix3d rotation = new Matrix3d().rotateY(Math.toRadians(-y)).rotateX(Math.toRadians(-x)).rotateZ(Math.toRadians(-z));
-		final double pivotX = spec.pivot()[0];
-		final double pivotY = spec.pivot()[1];
-		final double pivotZ = spec.pivot()[2];
 		if (snap(rotation)) {
 			VoxelShape shape = Shapes.empty();
-			for (AABB box : spec.boxes()) {
+			for (BlockShapeOverride.Specification.Boxes.Box box : boxes.boxes()) {
 				shape = Shapes.or(shape, Shapes.create(new AABB(
-					turn(rotation, box.minX, box.minY, box.minZ, pivotX, pivotY, pivotZ, 0),
-					turn(rotation, box.minX, box.minY, box.minZ, pivotX, pivotY, pivotZ, 1),
-					turn(rotation, box.minX, box.minY, box.minZ, pivotX, pivotY, pivotZ, 2),
-					turn(rotation, box.maxX, box.maxY, box.maxZ, pivotX, pivotY, pivotZ, 0),
-					turn(rotation, box.maxX, box.maxY, box.maxZ, pivotX, pivotY, pivotZ, 1),
-					turn(rotation, box.maxX, box.maxY, box.maxZ, pivotX, pivotY, pivotZ, 2)
+					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 0),
+					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 1),
+					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 2),
+					turn(rotation, box.maxX(), box.maxY(), box.maxZ(), pivotX, pivotY, pivotZ, 0),
+					turn(rotation, box.maxX(), box.maxY(), box.maxZ(), pivotX, pivotY, pivotZ, 1),
+					turn(rotation, box.maxX(), box.maxY(), box.maxZ(), pivotX, pivotY, pivotZ, 2)
 				)));
 			}
 			return shape.optimize();
 		}
 
-		final List<OrientedBox> boxes = new ArrayList<>(spec.boxes().size());
-		for (AABB box : spec.boxes()) boxes.add(OrientedBox.of(box, rotation, pivotX, pivotY, pivotZ, null));
-		return OrientedShape.of(boxes);
+		final List<OrientedBox> orientedBoxes = new ArrayList<>(boxes.boxes().size());
+		for (BlockShapeOverride.Specification.Boxes.Box box : boxes.boxes()) orientedBoxes.add(OrientedBox.of(box.toAABB(), rotation, pivotX, pivotY, pivotZ, null));
+		return OrientedShape.of(orientedBoxes);
 	}
 
 	private static double turn(Matrix3d rotation, double x, double y, double z, double pivotX, double pivotY, double pivotZ, int axis) {
@@ -872,14 +872,16 @@ public final class BlockShapes {
 		}
 	}
 
-	private record Compile(
+	public record Compile(
 		ShapeGetter.Role role,
 		Map<Object, ShapeGetter> compiled,
-		Set<String> missing,
+		Set<String> missingProperties,
 		Set<String> far,
 		@Nullable BlockShapeData.Spec selection,
 		boolean selectionOffset
 	) {}
+
+	public record CompileKey(Object value, ShapeGetter.Role role) {}
 
 	private record NamedKey(BlockShapeData.Kind kind, ShapeGetter.Role role) {}
 
