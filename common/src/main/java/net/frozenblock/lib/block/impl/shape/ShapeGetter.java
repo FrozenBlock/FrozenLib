@@ -17,11 +17,9 @@
 
 package net.frozenblock.lib.block.impl.shape;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -33,10 +31,10 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 public final class ShapeGetter {
-	static final AABB BLOCK = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
-	static final AABB REACH = new AABB(-1D, -1D, -1D, 2D, 2D, 2D);
+	public static final AABB BLOCK = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
+	public static final AABB REACH = new AABB(-1D, -1D, -1D, 2D, 2D, 2D);
 	private static final int OWN_BLOCK = 1 << bit(0, 0, 0);
-	private static final ShapeGetter[] NO_PARTS = new ShapeGetter[0];
+	public static final ShapeGetter[] NO_PARTS = new ShapeGetter[0];
 	private static final int MOVES = 256;
 	private final Mode mode;
 	private final Role role;
@@ -53,7 +51,7 @@ public final class ShapeGetter {
 	@Nullable private Joined joined;
 	@Nullable private Moved[] moves;
 
-	private ShapeGetter(Mode mode, Role role, @Nullable VoxelShape fixed, ShapeGetter[] parts, @Nullable AABB region, boolean cutAtReach) {
+	public ShapeGetter(Mode mode, Role role, @Nullable VoxelShape fixed, ShapeGetter[] parts, @Nullable AABB region, boolean cutAtReach) {
 		this.mode = mode;
 		this.role = role;
 		this.fixed = fixed;
@@ -75,56 +73,10 @@ public final class ShapeGetter {
 		return new ShapeGetter(Mode.FIXED, role, reaching, NO_PARTS, REACH, cutAtReach || reaching != shape);
 	}
 
-	static ShapeGetter vanilla(BlockShapeData.Kind kind) {
-		return new ShapeGetter(mode(kind, Role.OUTLINE), Role.OUTLINE, null, NO_PARTS, null, false);
-	}
 
-	/**
-	 * @param horizontal the most the random offset moves the block along x and z
-	 * @param down the most it moves the block down; negative means up
-	 * @return a getter for vanilla's selection or collision of one block state, measured with room for its random offset
-	 */
-	static ShapeGetter vanilla(BlockShapeData.Kind kind, Role role, BlockState state, double horizontal, double down) {
-		final Mode mode = mode(kind, role);
-		return new ShapeGetter(mode, role, null, NO_PARTS, measured(mode, role, state, horizontal, down), false);
-	}
 
 	static ShapeGetter animated(AABB region) {
 		return new ShapeGetter(Mode.ANIMATED, Role.SELECTION, null, NO_PARTS, region, false);
-	}
-
-	private static Mode mode(BlockShapeData.Kind kind, Role role) {
-		return switch (kind) {
-			case COLLISION -> role == Role.COLLISION ? Mode.OWN : Mode.COLLISION;
-			case INTERACTION -> Mode.INTERACTION;
-			case SELECTION -> Mode.SELECTION;
-			default -> role == Role.COLLISION ? Mode.OUTLINE : Mode.OWN;
-		};
-	}
-
-	private static AABB measured(Mode mode, Role role, BlockState state, double horizontal, double down) {
-		if (state.getBlock().hasDynamicShape()) return REACH;
-
-		final VoxelShape shape = switch (mode) {
-			case COLLISION -> BlockShapes.vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-			case INTERACTION -> state.getInteractionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-			case OWN -> role == Role.COLLISION
-				? BlockShapes.vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())
-				: state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-			default -> state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-		};
-
-		if (shape.isEmpty()) return BLOCK;
-
-		final AABB bounds = shape.bounds().move(state.getOffset(BlockPos.ZERO).reverse());
-		return new AABB(
-			Math.min(bounds.minX - horizontal, 0D), Math.min(bounds.minY - Math.max(down, 0D), 0D), Math.min(bounds.minZ - horizontal, 0D),
-			Math.max(bounds.maxX + horizontal, 1D), Math.max(bounds.maxY + Math.max(-down, 0D), 1D), Math.max(bounds.maxZ + horizontal, 1D)
-		).intersect(REACH);
-	}
-
-	static ShapeGetter union(@Nullable VoxelShape fixed, List<ShapeGetter> parts, Role role, boolean cutAtReach) {
-		return new ShapeGetter(Mode.UNION, role, fixed, parts.toArray(ShapeGetter[]::new), role == Role.OUTLINE ? null : REACH, cutAtReach);
 	}
 
 	/**
@@ -164,7 +116,7 @@ public final class ShapeGetter {
 		return this.mode == Mode.FIXED ? this.fixed : null;
 	}
 
-	boolean cutAtReach() {
+	public boolean cutAtReach() {
 		return this.cutAtReach;
 	}
 
@@ -329,7 +281,7 @@ public final class ShapeGetter {
 		return shape.isEmpty() || inside(shape, region) ? shape : OrientedShape.limit(shape, region);
 	}
 
-	enum Role {
+	public enum Role {
 		OUTLINE,
 		SELECTION,
 		COLLISION
@@ -364,7 +316,7 @@ public final class ShapeGetter {
 
 	private record Joined(VoxelShape[] from, VoxelShape to) {}
 
-	private enum Mode {
+	public enum Mode {
 		FIXED,
 		OWN,
 		OUTLINE,

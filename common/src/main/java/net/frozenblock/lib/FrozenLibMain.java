@@ -26,6 +26,7 @@ import net.frozenblock.lib.block.api.sound.BlockSoundSetOverrides;
 import net.frozenblock.lib.block.impl.fire.FireData;
 import net.frozenblock.lib.block.impl.piston.PistonPushUtil;
 import net.frozenblock.lib.block.impl.shape.BlockShapeLoader;
+import net.frozenblock.lib.block.impl.shape.definition.ShapeDefinitionTypes;
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.commands.FrozenLibSerializableArgumentTypes;
 import net.frozenblock.lib.commands.suggestions.FrozenLibSerializableSuggestionTypes;
@@ -130,6 +131,7 @@ public final class FrozenLibMain {
 		FrozenLibFoliagePlacerTypes.init();
 		FrozenLibTreeDecoratorTypes.init();
 		FrozenLibBlockStateProviderTypes.init();
+		ShapeDefinitionTypes.init();
 		ConfigPredicateTypes.init();
 		PitchProviderTypes.init();
 		FrozenLibContextFloatProviderTypes.init();

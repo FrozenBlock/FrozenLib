@@ -33,7 +33,9 @@ import java.util.Set;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
-import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
+import net.frozenblock.lib.block.api.shape.definition.BoxShapeDefinition;
+import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
+import net.frozenblock.lib.block.api.shape.definition.TypedShapeDefinition;
 import net.frozenblock.lib.block.mixin.shape.BlockBehaviourAccessor;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
@@ -386,7 +388,7 @@ public final class BlockShapes {
 					}
 					final BlockShapeData.Spec selection = file.selectionFor(state);
 					if (selection != null) {
-						final BlockShapeData.Spec source = selection instanceof BlockShapeData.Named named && named.kind() == BlockShapeData.Kind.SAME ? spec : selection;
+						final ShapeDefinition source = selection instanceof TypedShapeDefinition typed && typed.type() == BlockShapeData.Kind.SAME ? spec : selection;
 						if (source == null) {
 							unshaped.add(state.toString());
 						} else if (BlockShapeData.refers(source, BlockShapeData.Kind.SELECTION)) {
@@ -616,20 +618,20 @@ public final class BlockShapes {
 		return blocks;
 	}
 
-	private static ShapeGetter shape(BlockShapeData.Spec spec, BlockState state, Compile compile, boolean offset) {
-		final ShapeGetter getter = compile(spec, state, compile);
+	private static ShapeGetter shape(ShapeDefinition shapeDefinition, BlockState state, Compile compile, boolean offset) {
+		final ShapeGetter getter = compile(shapeDefinition, state, compile);
 		if (compile.role() != ShapeGetter.Role.OUTLINE && getter.cutAtReach()) compile.far().add(state.toString());
 		return moving(getter, state, offset, compile.compiled());
 	}
 
-	private static ShapeGetter moving(ShapeGetter getter, BlockState state, boolean offset, Map<Object, ShapeGetter> compiled) {
+	public static ShapeGetter moving(ShapeGetter getter, BlockState state, boolean offset, Map<Object, ShapeGetter> compiled) {
 		if (!offset || !state.hasOffsetFunction()) return getter;
 		final double horizontal = horizontalOffset(state);
 		final double down = downwardOffset(state);
 		return compiled.computeIfAbsent(new OffsetKey(getter, horizontal, down), key -> ShapeGetter.offset(getter, horizontal, down));
 	}
 
-	private static double horizontalOffset(BlockState state) {
+	public static double horizontalOffset(BlockState state) {
 		if (!state.hasOffsetFunction()) return 0D;
 		final float max = ((BlockBehaviourAccessor) state.getBlock()).frozenLib$getMaxHorizontalOffset();
 		return max >= 0F ? Math.min(0.25D, max) : -max;
@@ -638,66 +640,37 @@ public final class BlockShapes {
 	/**
 	 * @return the most the random offset moves the block down; negative means up
 	 */
-	private static double downwardOffset(BlockState state) {
+	public static double downwardOffset(BlockState state) {
 		return state.hasOffsetFunction() ? ((BlockBehaviourAccessor) state.getBlock()).frozenLib$getMaxVerticalOffset() : 0D;
 	}
 
-	private static ShapeGetter compile(BlockShapeData.Spec spec, BlockState state, Compile compile) {
+	public static ShapeGetter compile(ShapeDefinition shapeDefinition, BlockState state, Compile compile) {
 		final ShapeGetter.Role role = compile.role();
 		final Map<Object, ShapeGetter> compiled = compile.compiled();
-		return switch (spec) {
-			case BlockShapeData.Named named -> switch (named.kind()) {
-				case FULL -> compiled.computeIfAbsent(new NamedKey(BlockShapeData.Kind.FULL, role), key -> ShapeGetter.fixed(Shapes.block(), role, false));
-				case EMPTY -> compiled.computeIfAbsent(new NamedKey(BlockShapeData.Kind.EMPTY, role), key -> ShapeGetter.fixed(Shapes.empty(), role, false));
-				case SELECTION -> role == ShapeGetter.Role.COLLISION
-					? selectionCollision(state, compile)
-					: compiled.computeIfAbsent(new NamedKey(BlockShapeData.Kind.SELECTION, role), key -> ShapeGetter.vanilla(BlockShapeData.Kind.SELECTION));
-				default -> role == ShapeGetter.Role.OUTLINE
-					? compiled.computeIfAbsent(new NamedKey(named.kind(), role), key -> ShapeGetter.vanilla(named.kind()))
-					: ShapeGetter.vanilla(named.kind(), role, state, horizontalOffset(state), downwardOffset(state));
-			};
-			case BlockShapeData.Boxes boxes -> {
-				final double x = angle(boxes.x(), state, compile.missingProperties());
-				final double y = angle(boxes.y(), state, compile.missingProperties());
-				final double z = angle(boxes.z(), state, compile.missingProperties());
-				yield compiled.computeIfAbsent(new BoxesKey(boxes, x, y, z, role), key -> ShapeGetter.fixed(boxes(boxes, x, y, z), role, false));
-			}
-			case BlockShapeData.Union union -> {
-				VoxelShape fixed = null;
-				boolean cut = false;
-				final List<ShapeGetter> dynamic = new ArrayList<>();
-				for (BlockShapeData.Spec part : union.parts()) {
-					final ShapeGetter getter = compile(part, state, compile);
-					cut |= getter.cutAtReach();
-					if (getter.isFixed()) {
-						fixed = fixed == null ? getter.fixedShape() : OrientedShape.or(fixed, getter.fixedShape());
-					} else {
-						dynamic.add(getter);
-					}
-				}
-				yield dynamic.isEmpty() ? ShapeGetter.fixed(fixed == null ? Shapes.empty() : fixed, role, cut) : ShapeGetter.union(fixed, dynamic, role, cut);
-			}
-		};
+		if (shapeDefinition.isSpecialCompileCase(state, role)) {
+			return shapeDefinition.compileSpecialCase(state, compile);
+		} else {
+			return shapeDefinition.compile(
+				state,
+				role,
+				(key, shapeGetterSupplier) -> compiled.computeIfAbsent(key, o -> shapeGetterSupplier.get()),
+				compile.missingProperties::add
+			);
+		}
 	}
 
-	private static ShapeGetter selectionCollision(BlockState state, Compile compile) {
-		final BlockShapeData.Spec selection = compile.selection() == null ? new BlockShapeData.Named(BlockShapeData.Kind.OUTLINE) : compile.selection();
-		final ShapeGetter getter = compile(selection, state, new Compile(compile.role(), compile.compiled(), compile.missingProperties(), compile.far(), null, false));
-		return moving(getter, state, compile.selectionOffset(), compile.compiled());
-	}
-
-	public static VoxelShape getVoxelShapeFromBoxes(BlockShapeOverride.Specification.Boxes boxes, double xAngle, double yAngle, double zAngle) {
+	public static VoxelShape getVoxelShapeFromBoxDefinition(BoxShapeDefinition boxDefinition, double xAngle, double yAngle, double zAngle) {
 		final Matrix3d rotation = new Matrix3d()
 			.rotateY(Math.toRadians(-yAngle))
 			.rotateX(Math.toRadians(-xAngle))
 			.rotateZ(Math.toRadians(-zAngle));
-		final double pivotX = boxes.pivot().x;
-		final double pivotY = boxes.pivot().y;
-		final double pivotZ = boxes.pivot().z;
+		final double pivotX = boxDefinition.pivot().x;
+		final double pivotY = boxDefinition.pivot().y;
+		final double pivotZ = boxDefinition.pivot().z;
 
 		if (snap(rotation)) {
 			VoxelShape shape = Shapes.empty();
-			for (BlockShapeOverride.Specification.Boxes.Box box : boxes.boxes()) {
+			for (BoxShapeDefinition.Box box : boxDefinition.boxes()) {
 				shape = Shapes.or(shape, Shapes.create(new AABB(
 					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 0),
 					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 1),
@@ -710,8 +683,8 @@ public final class BlockShapes {
 			return shape.optimize();
 		}
 
-		final List<OrientedBox> orientedBoxes = new ArrayList<>(boxes.boxes().size());
-		for (BlockShapeOverride.Specification.Boxes.Box box : boxes.boxes()) orientedBoxes.add(OrientedBox.of(box.toAABB(), rotation, pivotX, pivotY, pivotZ, null));
+		final List<OrientedBox> orientedBoxes = new ArrayList<>(boxDefinition.boxes().size());
+		for (BoxShapeDefinition.Box box : boxDefinition.boxes()) orientedBoxes.add(OrientedBox.of(box.toAABB(), rotation, pivotX, pivotY, pivotZ, null));
 		return OrientedShape.of(orientedBoxes);
 	}
 
@@ -818,7 +791,7 @@ public final class BlockShapes {
 	private static final class Pending {
 		private final int count;
 		@Nullable
-		private BlockShapeData.Spec[] specs;
+		private ShapeDefinition[] shapeDefinition;
 		@Nullable
 		private boolean[] offsets;
 		@Nullable
@@ -830,30 +803,34 @@ public final class BlockShapes {
 			this.count = count;
 		}
 
-		private void take(int index, @Nullable BlockShapeData.Spec spec, BlockShapeData.File file, BlockState state) {
-			if (spec == null) return;
-			if (this.specs == null) {
-				this.specs = new BlockShapeData.Spec[this.count];
+		private void take(int index, @Nullable ShapeDefinition shapeDefinition, BlockShapeData.File file, BlockState state) {
+			if (shapeDefinition == null) return;
+
+			if (this.shapeDefinition == null) {
+				this.shapeDefinition = new ShapeDefinition[this.count];
 				this.offsets = new boolean[this.count];
 				this.files = new BlockShapeData.File[this.count];
 				this.states = new BlockState[this.count];
 			}
-			this.specs[index] = spec;
+
+			this.shapeDefinition[index] = shapeDefinition;
 			this.offsets[index] = file.randomOffsetFor(state);
 			this.files[index] = file;
 			this.states[index] = state;
 		}
 
 		private Object @Nullable [] compile(
-			Map<Object, ShapeGetter> compiled, BlockShapeData.Spec @Nullable [] selections, boolean @Nullable [] selectionOffsets, String field, List<String> problems
+			Map<Object, ShapeGetter> compiled, ShapeDefinition @Nullable [] selections, boolean @Nullable [] selectionOffsets, String field, List<String> problems
 		) {
-			if (this.specs == null) return null;
+			if (this.shapeDefinition == null) return null;
+
 			final Object[] table = new Object[this.count];
 			final Map<BlockShapeData.File, Map<Block, Set<String>>> missing = new LinkedHashMap<>();
 			final Map<BlockShapeData.File, Map<Block, Set<String>>> far = new LinkedHashMap<>();
 			for (int index = 0; index < this.count; index++) {
-				final BlockShapeData.Spec spec = this.specs[index];
-				if (spec == null) continue;
+				final ShapeDefinition shapeDefinition = this.shapeDefinition[index];
+				if (shapeDefinition == null) continue;
+
 				final BlockState state = this.states[index];
 				final BlockShapeData.File file = this.files[index];
 				final Compile compile = new Compile(
@@ -864,8 +841,9 @@ public final class BlockShapes {
 					selections == null ? null : selections[index],
 					selectionOffsets != null && selectionOffsets[index]
 				);
-				table[index] = shape(spec, state, compile, this.offsets[index]);
+				table[index] = shape(shapeDefinition, state, compile, this.offsets[index]);
 			}
+
 			missing.forEach((file, blocks) -> blocks.forEach((block, names) -> missing(file, block, names, problems)));
 			far.forEach((file, blocks) -> blocks.forEach((block, names) -> far(file, block, names, field, problems)));
 			return table;
@@ -877,13 +855,9 @@ public final class BlockShapes {
 		Map<Object, ShapeGetter> compiled,
 		Set<String> missingProperties,
 		Set<String> far,
-		@Nullable BlockShapeData.Spec selection,
+		@Nullable ShapeDefinition selection,
 		boolean selectionOffset
 	) {}
-
-	public record CompileKey(Object value, ShapeGetter.Role role) {}
-
-	private record NamedKey(BlockShapeData.Kind kind, ShapeGetter.Role role) {}
 
 	private record OffsetKey(ShapeGetter getter, double horizontal, double down) {
 		@Override

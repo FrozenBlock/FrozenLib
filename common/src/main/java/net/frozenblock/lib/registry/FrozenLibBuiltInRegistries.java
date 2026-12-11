@@ -22,6 +22,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicate;
 import net.frozenblock.lib.integration.api.ModIntegration;
 import net.frozenblock.lib.integration.api.ModIntegrationSupplier;
@@ -86,6 +87,10 @@ public final class FrozenLibBuiltInRegistries {
 		Lifecycle.stable(),
 		false,
 		BoundSoundConditions::bootstrap
+	);
+	public static final MappedRegistry<MapCodec<? extends ShapeDefinition>> SHAPE_DEFINITION_TYPE = RegistryHelper.createSimple(
+		FrozenLibRegistries.SHAPE_DEFINITION_TYPE,
+		Lifecycle.stable()
 	);
 
 	@ApiStatus.Internal

@@ -21,6 +21,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.block.impl.clipgroup.ClipGroup;
 import net.frozenblock.lib.block.impl.fire.FireType;
 import net.frozenblock.lib.block.impl.sound.BlockSoundSetOverride;
@@ -55,6 +56,7 @@ public final class FrozenLibRegistries {
 	public static final ResourceKey<Registry<MapCodec<? extends BiomeSelector>>> BIOME_SELECTOR_TYPE = createRegistryKey("biome_selector_type");
 	public static final ResourceKey<Registry<BiomeModificationType<?>>> BIOME_MODIFICATION_TYPE = createRegistryKey("biome_modification_type");
 	public static final ResourceKey<Registry<Predicate<Entity>>> BOUND_SOUND_CONDITION = createRegistryKey("bound_sound_condition");
+	public static final ResourceKey<Registry<MapCodec<? extends ShapeDefinition>>> SHAPE_DEFINITION_TYPE = createRegistryKey("shape_definition_type");
 
 	// DYNAMIC REGISTRIES
 	public static final ResourceKey<Registry<ConfigPredicate>> CONFIG_PREDICATE = createRegistryKey("config_predicate");
