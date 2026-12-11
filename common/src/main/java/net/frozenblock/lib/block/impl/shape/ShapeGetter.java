@@ -73,8 +73,6 @@ public final class ShapeGetter {
 		return new ShapeGetter(Mode.FIXED, role, reaching, NO_PARTS, REACH, cutAtReach || reaching != shape);
 	}
 
-
-
 	static ShapeGetter animated(AABB region) {
 		return new ShapeGetter(Mode.ANIMATED, Role.SELECTION, null, NO_PARTS, region, false);
 	}

@@ -22,8 +22,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.sound.api.filter.AudioFilter;
+import net.frozenblock.lib.sound.api.filter.AudioFilterFile;
 import net.frozenblock.lib.sound.client.api.EmitterSound;
-import net.frozenblock.lib.sound.client.api.filter.AudioFilter;
 import net.frozenblock.lib.sound.mixin.client.EntityBoundSoundInstanceAccessor;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Camera;
@@ -271,8 +272,8 @@ public final class AudioFilterEngine {
 		for (int slot = 0; slot < files.slots(); slot++) {
 			out[slot] = -1;
 			for (int file = files.start(slot); file < files.end(slot); file++) {
-				final AudioFilterResource data = files.file(file);
-				if (data.testedAt().atSound() && files.affects(file, filter.category, filter.sound) && data.condition().test(POINT)) {
+				final AudioFilterFile data = files.file(file);
+				if (data.testedAt().atSound() && files.affects(file, filter.category, filter.sound) && POINT.matches(data.condition())) {
 					out[slot] = file;
 					break;
 				}
@@ -331,7 +332,7 @@ public final class AudioFilterEngine {
 	}
 
 	private static void floor(float[] gains) {
-		for (int i = 0; i < 3; i++) gains[i] = Math.max(gains[i], GainFade.MIN_GAIN);
+		for (int i = 0; i < 3; i++) gains[i] = Math.max(gains[i], AudioFilter.MIN_GAIN);
 	}
 
 	private static boolean fromViewer(SoundInstance instance, @Nullable Entity emitter, @Nullable Entity viewer) {

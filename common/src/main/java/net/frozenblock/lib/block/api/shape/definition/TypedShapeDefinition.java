@@ -1,5 +1,23 @@
+/*
+ * Copyright (C) 2026 FrozenBlock
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package net.frozenblock.lib.block.api.shape.definition;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.function.BiFunction;
@@ -7,6 +25,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -16,10 +35,24 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public record TypedShapeDefinition(Type type) implements ShapeDefinition {
+public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
+	public static final TypedShapeDefinition OUTLINE = new TypedShapeDefinition(Type.OUTLINE);
+	public static final TypedShapeDefinition COLLISION = new TypedShapeDefinition(Type.COLLISION);
+	public static final TypedShapeDefinition INTERACTION = new TypedShapeDefinition(Type.INTERACTION);
+	public static final TypedShapeDefinition FULL = new TypedShapeDefinition(Type.FULL);
+	public static final TypedShapeDefinition EMPTY = new TypedShapeDefinition(Type.EMPTY);
+	/**
+	 * The block's selection, for collisions and outline files' drawn shapes.
+	 */
+	public static final TypedShapeDefinition SELECTION = new TypedShapeDefinition(Type.SELECTION);
+	public static final TypedShapeDefinition SAME = new TypedShapeDefinition(Type.SAME);
 	public static final MapCodec<TypedShapeDefinition> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-		Type.CODEC.fieldOf("type").forGetter(TypedShapeDefinition::type)
+		Type.CODEC.fieldOf("shape").forGetter(TypedShapeDefinition::shape)
 	).apply(instance, TypedShapeDefinition::new));
+	static final Codec<ShapeDefinition> NAME = FormatCodecs.upcast(
+		Type.CODEC.xmap(TypedShapeDefinition::new, TypedShapeDefinition::shape),
+		TypedShapeDefinition.class
+	);
 
 	@Override
 	public MapCodec<? extends ShapeDefinition> codec() {
@@ -33,21 +66,21 @@ public record TypedShapeDefinition(Type type) implements ShapeDefinition {
 		BiFunction<Object, Supplier<ShapeGetter>, ShapeGetter> getFromCacheOrCreate,
 		Consumer<String> onBlockStatePropertyMissing
 	) {
-		if (this.type == Type.FULL) {
+		if (this.shape == Type.FULL) {
 			return getFromCacheOrCreate.apply(
 				new Key(Type.FULL, role),
 				() -> ShapeGetter.fixed(Shapes.block(), role, false)
 			);
 		}
 
-		if (this.type == Type.EMPTY) {
+		if (this.shape == Type.EMPTY) {
 			return getFromCacheOrCreate.apply(
 				new Key(Type.EMPTY, role),
 				() -> ShapeGetter.fixed(Shapes.empty(), role, false)
 			);
 		}
 
-		if (this.type == Type.SELECTION) {
+		if (this.shape == Type.SELECTION) {
 			if (role == ShapeGetter.Role.COLLISION) throw new IllegalStateException("Typed shape definition (selection, collision,) is not being handled as a special case");
 
 			return getFromCacheOrCreate.apply(
@@ -58,22 +91,27 @@ public record TypedShapeDefinition(Type type) implements ShapeDefinition {
 
 		if (role == ShapeGetter.Role.OUTLINE) {
 			return getFromCacheOrCreate.apply(
-				new Key(this.type, role),
-				() -> vanilla(this.type)
+				new Key(this.shape, role),
+				() -> vanilla(this.shape)
 			);
 		}
 
-		return vanilla(this.type, role, state, BlockShapes.horizontalOffset(state), BlockShapes.downwardOffset(state));
+		return vanilla(this.shape, role, state, BlockShapes.horizontalOffset(state), BlockShapes.downwardOffset(state));
+	}
+
+	@Override
+	public boolean refersTo(Type type) {
+		return this.shape == type;
 	}
 
 	@Override
 	public boolean isSpecialCompileCase(BlockState state, ShapeGetter.Role role) {
-		return this.type == Type.SELECTION && role == ShapeGetter.Role.COLLISION;
+		return this.shape == Type.SELECTION && role == ShapeGetter.Role.COLLISION;
 	}
 
 	@Override
 	public ShapeGetter compileSpecialCase(BlockState state, BlockShapes.Compile compile) {
-		if (this.type != Type.SELECTION || compile.role() != ShapeGetter.Role.COLLISION) {
+		if (this.shape != Type.SELECTION || compile.role() != ShapeGetter.Role.COLLISION) {
 			throw new IllegalStateException("Trying to compile typed shape definition as special case, but isn't a special case");
 		}
 
@@ -82,7 +120,7 @@ public record TypedShapeDefinition(Type type) implements ShapeDefinition {
 
 	public static ShapeGetter getShapeGetterForSelectionTypeCollision(BlockState state, BlockShapes.Compile compile) {
 		final ShapeDefinition selectionShapeDefinition = compile.selection() == null
-			? new TypedShapeDefinition(Type.OUTLINE)
+			? OUTLINE
 			: compile.selection();
 
 		final ShapeGetter shapeGetter = BlockShapes.compile(

@@ -18,6 +18,7 @@
 package net.frozenblock.lib.sound.client.impl.filter;
 
 import java.util.Arrays;
+import net.frozenblock.lib.sound.api.filter.AudioFilter;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.ApiStatus;
@@ -25,7 +26,6 @@ import org.jetbrains.annotations.ApiStatus;
 @ClientOnly
 @ApiStatus.Internal
 public final class GainFade {
-	public static final float MIN_GAIN = 0.001F;
 	public static final float NEAR_NEUTRAL = (float) Math.pow(10D, -0.4D / 20D);
 	public static final int STEPS = 1024;
 	private static final float[] CAPS = {0.5F, 0.2F, 0.2F};
@@ -111,7 +111,7 @@ public final class GainFade {
 	}
 
 	public static float unpack(long packed, int shift) {
-		return Math.max((int) (packed >>> shift & 0xFFFFL) / (float) STEPS, MIN_GAIN);
+		return Math.max((int) (packed >>> shift & 0xFFFFL) / (float) STEPS, AudioFilter.MIN_GAIN);
 	}
 
 	private static int quantize(float gain) {

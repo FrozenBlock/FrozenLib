@@ -27,6 +27,7 @@ import java.util.Objects;
 import java.util.Set;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.client.CellRendering;
+import net.frozenblock.lib.embedding.api.overlay.BlockOverlayFile;
 import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
 import net.frozenblock.lib.embedding.impl.StepSurfaces;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -233,12 +234,12 @@ public final class Drapes {
 		return footings;
 	}
 
-	private static BlockOverlays.Across status(List<Occupant> occupants, double at) {
-		BlockOverlays.Across found = BlockOverlays.Across.OPEN;
+	private static BlockOverlayFile.Across status(List<Occupant> occupants, double at) {
+		BlockOverlayFile.Across found = BlockOverlayFile.Across.OPEN;
 		for (Occupant occupant : occupants) {
 			if (at <= occupant.from() || at >= occupant.to()) continue;
-			if (occupant.status() == BlockOverlays.Across.CONNECTED) return BlockOverlays.Across.CONNECTED;
-			found = BlockOverlays.Across.SOLID;
+			if (occupant.status() == BlockOverlayFile.Across.CONNECTED) return BlockOverlayFile.Across.CONNECTED;
+			found = BlockOverlayFile.Across.SOLID;
 		}
 
 		return found;
@@ -498,7 +499,7 @@ public final class Drapes {
 		}
 	}
 
-	private record Occupant(double from, double to, BlockOverlays.Across status) {}
+	private record Occupant(double from, double to, BlockOverlayFile.Across status) {}
 
 	private record Source(
 		BlockAndTintGetter level,
@@ -541,7 +542,7 @@ public final class Drapes {
 							final int direction = BlockOverlays.index(dx, dy, dz);
 							if (!this.overlay.toward(direction)) continue;
 							found = dx == 0 && dz == 0
-								? this.add(found, rect, rect, base, top, dx, dy, dz, direction, BlockOverlays.Across.ANY, 0, 0, 0)
+								? this.add(found, rect, rect, base, top, dx, dy, dz, direction, BlockOverlayFile.Across.ANY, 0, 0, 0)
 								: dx != 0 && dz != 0 ? this.corner(found, footprint, rect, base, top, dx, dy, dz, direction)
 								: this.side(found, footprint, rect, base, top, dx, dy, dz, direction);
 						}
@@ -602,7 +603,7 @@ public final class Drapes {
 					final double cut = cuts[i];
 					if (cut - previous > EDGE) {
 						final double middle = (previous + cut) / 2D;
-						final BlockOverlays.Across status = status(occupants, middle);
+						final BlockOverlayFile.Across status = status(occupants, middle);
 						final int width = width(footprint, normal, positive, plane, middle, base);
 						final double outX = normal == 0 ? plane + (positive ? EDGE : -EDGE) : middle;
 						final double outZ = normal == 0 ? middle : plane + (positive ? EDGE : -EDGE);
@@ -632,7 +633,7 @@ public final class Drapes {
 
 			final double pointX = cornerX + dx * EDGE;
 			final double pointZ = cornerZ + dz * EDGE;
-			final BlockOverlays.Across status = this.at(pointX, pointZ, base);
+			final BlockOverlayFile.Across status = this.at(pointX, pointZ, base);
 			final boolean onTile = (dx > 0 ? cornerX >= 1D - EDGE : cornerX <= EDGE) || (dz > 0 ? cornerZ >= 1D - EDGE : cornerZ <= EDGE);
 			final int width = (int) Math.round(Math.min(rect[2] - rect[0], rect[3] - rect[1]) * 16D);
 			final int drop = this.overlay.measuresDrop() ? this.drop(pointX, pointZ, base) : 0;
@@ -649,7 +650,7 @@ public final class Drapes {
 			int dy,
 			int dz,
 			int direction,
-			BlockOverlays.Across status,
+			BlockOverlayFile.Across status,
 			int edge,
 			int width,
 			int drop
@@ -754,15 +755,15 @@ public final class Drapes {
 				if (!crosses(near, far, plane, positive)) continue;
 				final double from = normal == 0 ? box.minZ + offsetZ : box.minX + offsetX;
 				final double to = normal == 0 ? box.maxZ + offsetZ : box.maxX + offsetX;
-				occupants.add(new Occupant(from, to, connects ? BlockOverlays.Across.CONNECTED : BlockOverlays.Across.SOLID));
+				occupants.add(new Occupant(from, to, connects ? BlockOverlayFile.Across.CONNECTED : BlockOverlayFile.Across.SOLID));
 			}
 		}
 
-		private BlockOverlays.Across at(double x, double z, double base) {
+		private BlockOverlayFile.Across at(double x, double z, double base) {
 			final int tileX = (int) Math.floor(x);
 			final int tileZ = (int) Math.floor(z);
 			final int tileY = base >= 1D - EDGE ? 1 : 0;
-			BlockOverlays.Across found = BlockOverlays.Across.OPEN;
+			BlockOverlayFile.Across found = BlockOverlayFile.Across.OPEN;
 			for (int lift = base <= EDGE ? -1 : 0; lift <= tileY; lift++) {
 				final BlockPos at = this.tile.offset(tileX, lift, tileZ);
 				final BlockState primary = this.level.getBlockState(at);
@@ -795,9 +796,9 @@ public final class Drapes {
 			return found;
 		}
 
-		private static BlockOverlays.Across stronger(BlockOverlays.Across found, boolean inside, boolean connects) {
-			if (!inside || found == BlockOverlays.Across.CONNECTED) return found;
-			return connects ? BlockOverlays.Across.CONNECTED : BlockOverlays.Across.SOLID;
+		private static BlockOverlayFile.Across stronger(BlockOverlayFile.Across found, boolean inside, boolean connects) {
+			if (!inside || found == BlockOverlayFile.Across.CONNECTED) return found;
+			return connects ? BlockOverlayFile.Across.CONNECTED : BlockOverlayFile.Across.SOLID;
 		}
 
 		private static boolean contains(VoxelShape shape, double offsetX, double offsetY, double offsetZ, double x, double y, double z) {
@@ -860,8 +861,7 @@ public final class Drapes {
 		}
 
 		public int color(Hit hit) {
-			final BlockOverlays.Tint tint = hit.cast().tint();
-			return tint == null ? -1 : tint.color(Drapes.this.level, Drapes.this.pos, this.state);
+			return hit.cast().tintColor(Drapes.this.level, Drapes.this.pos, this.state);
 		}
 
 		/**

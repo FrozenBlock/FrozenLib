@@ -19,19 +19,16 @@ package net.frozenblock.lib.embedding.impl.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.embedding.api.culling.BlockCullingFile;
 import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.resources.FileToIdConverter;
@@ -51,14 +48,6 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 public final class BlockCulling {
 	private static final FileToIdConverter CULLING_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/culling");
-	private static final Codec<Merge> MERGE = Codec.STRING.comapFlatMap(Merge::parse, merge -> merge.name().toLowerCase(Locale.ROOT));
-	private static final Codec<Edges> EDGES = Codec.STRING.comapFlatMap(Edges::parse, edges -> edges.name().toLowerCase(Locale.ROOT));
-	private static final Codec<Rule> RULE = RecordCodecBuilder.<Rule>create(instance -> instance.group(
-		BlockOverlays.blockSets().fieldOf("blocks").forGetter(Rule::blocks),
-		MERGE.optionalFieldOf("merge").forGetter(Rule::merge),
-		EDGES.optionalFieldOf("edges").forGetter(Rule::edges)
-	).apply(instance, Rule::new)).validate(rule -> rule.merge().isPresent() || rule.edges().isPresent()
-		? DataResult.success(rule) : DataResult.error(() -> "A culling file needs \"merge\" or \"edges\""));
 	private static final Info NONE = new Info(-1, new long[0], false, false);
 	private static volatile List<Rule> rules = List.of();
 
@@ -99,7 +88,7 @@ public final class BlockCulling {
 		int group = 0;
 		for (Rule rule : all) {
 			final boolean member = rule.blocks().contains(block);
-			if (rule.merge().orElse(null) == Merge.GROUP) {
+			if (rule.merge().orElse(null) == BlockCullingFile.Merge.GROUP) {
 				if (member) {
 					if (groups.length <= group / 64) groups = Arrays.copyOf(groups, group / 64 + 1);
 					groups[group / 64] |= 1L << (group % 64);
@@ -108,37 +97,13 @@ public final class BlockCulling {
 			}
 			if (!member) continue;
 
-			if (rule.merge().orElse(null) == Merge.SAME_BLOCK) sameBlock = true;
-			if (rule.edges().orElse(null) == Edges.KEEP) keepsEdges = true;
+			if (rule.merge().orElse(null) == BlockCullingFile.Merge.SAME_BLOCK) sameBlock = true;
+			if (rule.edges().orElse(null) == BlockCullingFile.Edges.KEEP) keepsEdges = true;
 		}
 
 		final Info built = new Info(generation, groups, sameBlock, keepsEdges);
 		cached.frozenLib$setCulling(built);
 		return built;
-	}
-
-	public enum Merge {
-		GROUP,
-		SAME_BLOCK;
-
-		private static DataResult<Merge> parse(String name) {
-			for (Merge merge : values()) {
-				if (merge.name().toLowerCase(Locale.ROOT).equals(name)) return DataResult.success(merge);
-			}
-			return DataResult.error(() -> "Unknown merge \"" + name + "\", expected group or same_block");
-		}
-	}
-
-	public enum Edges {
-		CULL,
-		KEEP;
-
-		private static DataResult<Edges> parse(String name) {
-			for (Edges edges : values()) {
-				if (edges.name().toLowerCase(Locale.ROOT).equals(name)) return DataResult.success(edges);
-			}
-			return DataResult.error(() -> "Unknown edges \"" + name + "\", expected cull or keep");
-		}
 	}
 
 	/**
@@ -160,7 +125,7 @@ public final class BlockCulling {
 		void frozenLib$setCulling(Info info);
 	}
 
-	private record Rule(BlockOverlays.BlockSet blocks, Optional<Merge> merge, Optional<Edges> edges) {}
+	private record Rule(BlockOverlays.BlockSet blocks, Optional<BlockCullingFile.Merge> merge, Optional<BlockCullingFile.Edges> edges) {}
 
 	private static final class Listener extends SimplePreparableReloadListener<List<Rule>> {
 		@Override
@@ -171,8 +136,8 @@ public final class BlockCulling {
 				for (Resource resource : file.getValue()) {
 					try (Reader reader = resource.openAsReader()) {
 						final JsonElement json = JsonParser.parseReader(reader);
-						RULE.parse(JsonOps.INSTANCE, json)
-							.ifSuccess(found::add)
+						BlockCullingFile.CODEC.parse(JsonOps.INSTANCE, json)
+							.ifSuccess(rule -> found.add(new Rule(BlockOverlays.BlockSet.of(rule.blocks()), rule.merge(), rule.edges())))
 							.ifError(error -> FrozenLibConstants.LOGGER.error(
 								"Could not read block culling {} from {}: {}", id, resource.sourcePackId(), error.message())
 							);

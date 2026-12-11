@@ -19,6 +19,7 @@ package net.frozenblock.lib.sound.client.api.filter;
 
 import java.util.Map;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.sound.api.filter.AudioFilter;
 import net.frozenblock.lib.sound.client.impl.filter.AudioFilterEngine;
 import net.frozenblock.lib.sound.client.impl.filter.FilterUploader;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;

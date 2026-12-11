@@ -18,9 +18,7 @@
 package net.frozenblock.lib.sound.client.impl.binding;
 
 import com.google.gson.JsonParser;
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,6 +31,7 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;
+import net.frozenblock.lib.sound.api.binding.SoundBindingFile;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -40,6 +39,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.sounds.SoundEvent;
@@ -78,11 +78,11 @@ public final class SoundBindingLoader {
 
 	public static List<Entry> read(ResourceManager manager) {
 		final List<Entry> found = new ArrayList<>();
-		for (Map.Entry<Identifier, net.minecraft.server.packs.resources.Resource> resource : SOUND_BINDING_LISTER.listMatchingResources(manager).entrySet()) {
+		for (Map.Entry<Identifier, Resource> resource : SOUND_BINDING_LISTER.listMatchingResources(manager).entrySet()) {
 			final Identifier id = SOUND_BINDING_LISTER.fileToId(resource.getKey());
 			final String pack = resource.getValue().sourcePackId();
 			try (Reader reader = resource.getValue().openAsReader()) {
-				Resource.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+				SoundBindingFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
 					.ifSuccess(data -> found.add(new Entry(id, pack, data)))
 					.ifError(error -> FrozenLibConstants.LOGGER.error("Could not read sound binding {} from {}: {}", id, pack, error.message()));
 			} catch (Exception exception) {
@@ -118,14 +118,7 @@ public final class SoundBindingLoader {
 		};
 	}
 
-	public record Resource(List<TagEntry> entities, List<TagEntry> unboundSounds) {
-		public static final Codec<Resource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			TagEntry.CODEC.listOf().optionalFieldOf("entities", List.of()).forGetter(Resource::entities),
-			TagEntry.CODEC.listOf().optionalFieldOf("unbound_sounds", List.of()).forGetter(Resource::unboundSounds)
-		).apply(instance, Resource::new));
-	}
-
-	public record Entry(Identifier id, String pack, Resource resource) {}
+	public record Entry(Identifier id, String pack, SoundBindingFile resource) {}
 
 	public record Rules(Set<EntityType<?>> entities, Set<Identifier> unboundSounds) implements BindingRules {
 		public static final Rules NONE = new Rules(Set.of(), Set.of());

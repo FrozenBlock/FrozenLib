@@ -1,5 +1,23 @@
+/*
+ * Copyright (C) 2026 FrozenBlock
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package net.frozenblock.lib.block.api.shape.definition;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -9,6 +27,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -16,8 +35,25 @@ import org.jetbrains.annotations.Nullable;
 
 public record UnionShapeDefinition(List<ShapeDefinition> shapeDefinitions) implements ShapeDefinition {
 	public static final MapCodec<UnionShapeDefinition> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-		ShapeDefinition.CODEC.listOf().fieldOf("shape_definitions").forGetter(UnionShapeDefinition::shapeDefinitions)
+		FormatCodecs.nonEmptyList(Codec.lazyInitialized(() -> ShapeDefinition.CODEC).listOf()).fieldOf("union").forGetter(UnionShapeDefinition::shapeDefinitions)
 	).apply(instance, UnionShapeDefinition::new));
+	static final Codec<ShapeDefinition> SHORT = FormatCodecs.upcast(MAP_CODEC.codec(), UnionShapeDefinition.class);
+
+	public UnionShapeDefinition {
+		shapeDefinitions = List.copyOf(shapeDefinitions);
+	}
+
+	public static UnionShapeDefinition of(ShapeDefinition... shapeDefinitions) {
+		return new UnionShapeDefinition(List.of(shapeDefinitions));
+	}
+
+	@Override
+	public boolean refersTo(TypedShapeDefinition.Type type) {
+		for (ShapeDefinition shapeDefinition : this.shapeDefinitions) {
+			if (shapeDefinition.refersTo(type)) return true;
+		}
+		return false;
+	}
 
 	@Override
 	public MapCodec<? extends ShapeDefinition> codec() {

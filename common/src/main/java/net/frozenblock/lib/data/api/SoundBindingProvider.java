@@ -15,22 +15,24 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.sound.client.api.filter;
+package net.frozenblock.lib.data.api;
 
-import net.mehvahdjukaar.candlelight.api.ClientOnly;
+import java.util.concurrent.CompletableFuture;
+import net.frozenblock.lib.sound.api.binding.SoundBindingFile;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.PackOutput;
 
 /**
- * Controls the gain of certain frequencies in audio.
- *
- * @param gain The overall gain.
- * @param gainLf The gain at 5kHz.
- * @param gainHf the gain at 250Hz.
+ * Writes sound binding files to {@code assets/<namespace>/frozenlib/sound_binding/}.
  */
-@ClientOnly
-public record AudioFilter(float gain, float gainLf, float gainHf) {
-	public static final AudioFilter NEUTRAL = new AudioFilter(1F, 1F, 1F);
+public abstract class SoundBindingProvider extends FrozenLibCodecProvider<SoundBindingFile> {
 
-	public boolean neutral() {
-		return this.gain >= 1F && this.gainLf >= 1F && this.gainHf >= 1F;
+	protected SoundBindingProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries, PackOutput.Target.RESOURCE_PACK, "frozenlib/sound_binding", SoundBindingFile.CODEC);
+	}
+
+	@Override
+	public String getName() {
+		return "Sound binding";
 	}
 }

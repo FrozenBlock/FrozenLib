@@ -15,71 +15,62 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.data.api;
+package net.frozenblock.lib.block.api;
 
-import com.google.gson.JsonArray;
+import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.List;
+import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Blocks and block tags, written as a list of ids and {@code #tags}.
+ * Blocks and block tags, written as an id or {@code #tag}, or a list of them.
  */
-public final class BlockList {
+public record BlockList(List<ExtraCodecs.TagOrElementLocation> entries) {
 	public static final BlockList EMPTY = new BlockList(List.of());
-	private final List<String> entries;
+	public static final Codec<BlockList> CODEC = FormatCodecs.listOrSingle(ExtraCodecs.TAG_OR_ELEMENT_ID).xmap(BlockList::new, BlockList::entries);
 
-	private BlockList(List<String> entries) {
-		this.entries = List.copyOf(entries);
+	public BlockList {
+		entries = List.copyOf(entries);
 	}
 
 	public static BlockList of(Block... blocks) {
-		final List<String> entries = new ArrayList<>(blocks.length);
-		for (Block block : blocks) entries.add(id(block));
+		final List<ExtraCodecs.TagOrElementLocation> entries = new ArrayList<>(blocks.length);
+		for (Block block : blocks) {
+			final ResourceKey<Block> key = BuiltInRegistries.BLOCK.getResourceKey(block)
+				.orElseThrow(() -> new IllegalArgumentException(block + " is not registered"));
+			entries.add(new ExtraCodecs.TagOrElementLocation(key.identifier(), false));
+		}
 		return new BlockList(entries);
 	}
 
 	@SafeVarargs
 	public static BlockList of(ResourceKey<Block>... blocks) {
-		final List<String> entries = new ArrayList<>(blocks.length);
-		for (ResourceKey<Block> block : blocks) entries.add(block.identifier().toString());
+		final List<ExtraCodecs.TagOrElementLocation> entries = new ArrayList<>(blocks.length);
+		for (ResourceKey<Block> block : blocks) entries.add(new ExtraCodecs.TagOrElementLocation(block.identifier(), false));
 		return new BlockList(entries);
 	}
 
 	@SafeVarargs
 	public static BlockList of(TagKey<Block>... tags) {
-		final List<String> entries = new ArrayList<>(tags.length);
-		for (TagKey<Block> tag : tags) entries.add("#" + tag.location());
+		final List<ExtraCodecs.TagOrElementLocation> entries = new ArrayList<>(tags.length);
+		for (TagKey<Block> tag : tags) entries.add(new ExtraCodecs.TagOrElementLocation(tag.location(), true));
 		return new BlockList(entries);
 	}
 
 	public BlockList and(BlockList other) {
 		if (other.entries.isEmpty()) return this;
 		if (this.entries.isEmpty()) return other;
-		final List<String> entries = new ArrayList<>(this.entries);
+		final List<ExtraCodecs.TagOrElementLocation> entries = new ArrayList<>(this.entries);
 		entries.addAll(other.entries);
 		return new BlockList(entries);
 	}
 
 	public boolean isEmpty() {
 		return this.entries.isEmpty();
-	}
-
-	List<String> entries() {
-		return this.entries;
-	}
-
-	JsonArray toJson() {
-		return FrozenLibJsonProvidewr.strings(this.entries);
-	}
-
-	static String id(Block block) {
-		return BuiltInRegistries.BLOCK.getResourceKey(block)
-			.orElseThrow(() -> new IllegalArgumentException(block + " is not registered"))
-			.identifier()
-			.toString();
 	}
 }

@@ -33,6 +33,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.block.api.BlockList;
+import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.api.shape.definition.BoxShapeDefinition;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.block.api.shape.definition.TypedShapeDefinition;
@@ -45,8 +47,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -253,36 +255,39 @@ public final class BlockShapes {
 	public static synchronized List<String> rebuildData(List<BlockShapeData.RawFile> files) {
 		final List<String> problems = new ArrayList<>();
 		final Map<Object, ShapeGetter> compiled = new HashMap<>();
-		final List<BlockShapeData.File> read = new ArrayList<>();
+		final List<Loaded> read = new ArrayList<>();
 		for (BlockShapeData.RawFile raw : files) {
-			final BlockShapeData.File file = BlockShapeData.read(raw, false, problems);
-			if (file != null) read.add(file);
+			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.SHAPE_CODEC, problems);
+			if (file != null) read.add(new Loaded(raw.where(), file));
 		}
 
 		final int count = EmbedRulesImpl.stateCount();
 		Object[] selectionTable = null;
-		BlockShapeData.Spec[] selectionSpecs = null;
+		ShapeDefinition[] selectionSpecs = null;
 		boolean[] selectionOffsets = null;
-		BlockShapeData.Spec[] collisionSpecs = null;
+		ShapeDefinition[] collisionSpecs = null;
 		boolean[] collisionOffsets = null;
-		BlockShapeData.File[] collisionFiles = null;
+		String[] collisionFiles = null;
 		final Pending bodySpecs = new Pending(count);
 		final Pending surfaceSpecs = new Pending(count);
 		boolean lockAll = false;
 		boolean[] locked = null;
-		for (BlockShapeData.File file : read) {
-			final boolean locking = file.clientSelections() == Boolean.FALSE;
+		for (Loaded loaded : read) {
+			final BlockShapeOverride file = loaded.file();
+			final boolean locking = !file.clientSelections().orElse(true);
 			if (locking && file.blocks().isEmpty()) lockAll = true;
-			for (Block block : blocks(file, problems)) {
+			final List<StatePropertiesPredicate> predicates = new ArrayList<>();
+			for (BlockShapeOverride.Case entry : file.cases()) entry.when().ifPresent(predicates::add);
+			for (Block block : blocks(loaded.where(), file.blocks(), problems)) {
 				final Set<String> missing = new LinkedHashSet<>();
 				final Set<String> far = new LinkedHashSet<>();
 				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 					final int index = EmbedRulesImpl.stateIndex(state);
-					final BlockShapeData.Spec selection = file.selectionFor(state);
+					final ShapeDefinition selection = file.selectionFor(state).orElse(null);
 					if (selection != null) {
 						if (selectionTable == null) {
 							selectionTable = new Object[count];
-							selectionSpecs = new BlockShapeData.Spec[count];
+							selectionSpecs = new ShapeDefinition[count];
 							selectionOffsets = new boolean[count];
 						}
 						final boolean offset = file.randomOffsetFor(state);
@@ -290,27 +295,27 @@ public final class BlockShapes {
 						selectionSpecs[index] = selection;
 						selectionOffsets[index] = offset;
 					}
-					final BlockShapeData.Spec collision = file.collisionFor(state);
+					final ShapeDefinition collision = file.collisionFor(state).orElse(null);
 					if (collision != null) {
 						if (collisionSpecs == null) {
-							collisionSpecs = new BlockShapeData.Spec[count];
+							collisionSpecs = new ShapeDefinition[count];
 							collisionOffsets = new boolean[count];
-							collisionFiles = new BlockShapeData.File[count];
+							collisionFiles = new String[count];
 						}
 						collisionSpecs[index] = collision;
 						collisionOffsets[index] = file.randomOffsetFor(state);
-						collisionFiles[index] = file;
+						collisionFiles[index] = loaded.where();
 					}
-					bodySpecs.take(index, file.bodyFor(state), file, state);
-					surfaceSpecs.take(index, file.surfaceFor(state), file, state);
+					bodySpecs.take(index, file.bodyFor(state).orElse(null), loaded, state);
+					surfaceSpecs.take(index, file.surfaceFor(state).orElse(null), loaded, state);
 					if (locking) {
 						if (locked == null) locked = new boolean[count];
 						locked[index] = true;
 					}
 				}
-				whens(file, block, missing, problems);
-				missing(file, block, missing, problems);
-				far(file, block, far, "selection", problems);
+				whens(loaded.where(), block, predicates, missing, problems);
+				missing(loaded.where(), block, missing, problems);
+				far(loaded.where(), block, far, "selection", problems);
 			}
 		}
 
@@ -318,17 +323,17 @@ public final class BlockShapes {
 		if (collisionSpecs != null) {
 			collisionTable = new Object[count];
 			for (Block block : BuiltInRegistries.BLOCK) {
-				Map<BlockShapeData.File, Set<String>> missing = null;
-				Map<BlockShapeData.File, Set<String>> far = null;
+				Map<String, Set<String>> missing = null;
+				Map<String, Set<String>> far = null;
 				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 					final int index = EmbedRulesImpl.stateIndex(state);
-					final BlockShapeData.Spec spec = collisionSpecs[index];
+					final ShapeDefinition spec = collisionSpecs[index];
 					if (spec == null) continue;
 					if (missing == null) {
 						missing = new LinkedHashMap<>();
 						far = new LinkedHashMap<>();
 					}
-					final BlockShapeData.File file = collisionFiles[index];
+					final String file = collisionFiles[index];
 					final Compile compile = new Compile(
 						ShapeGetter.Role.COLLISION,
 						compiled,
@@ -340,8 +345,8 @@ public final class BlockShapes {
 					collisionTable[index] = shape(spec, state, compile, collisionOffsets[index]);
 				}
 				if (missing == null) continue;
-				for (Map.Entry<BlockShapeData.File, Set<String>> entry : missing.entrySet()) missing(entry.getKey(), block, entry.getValue(), problems);
-				for (Map.Entry<BlockShapeData.File, Set<String>> entry : far.entrySet()) far(entry.getKey(), block, entry.getValue(), "collision", problems);
+				for (Map.Entry<String, Set<String>> entry : missing.entrySet()) missing(entry.getKey(), block, entry.getValue(), problems);
+				for (Map.Entry<String, Set<String>> entry : far.entrySet()) far(entry.getKey(), block, entry.getValue(), "collision", problems);
 			}
 		}
 
@@ -370,28 +375,32 @@ public final class BlockShapes {
 		Direction[][] connects = null;
 		int read = 0;
 		for (BlockShapeData.RawFile raw : files) {
-			final BlockShapeData.File file = BlockShapeData.read(raw, true, problems);
+			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.OUTLINE_CODEC, problems);
 			if (file == null) continue;
 			read++;
-			for (Block block : blocks(file, problems)) {
+			final String where = raw.where();
+			final List<StatePropertiesPredicate> predicates = new ArrayList<>();
+			for (BlockShapeOverride.Case entry : file.cases()) entry.when().ifPresent(predicates::add);
+			for (BlockShapeOverride.Connection connection : file.connections()) connection.when().ifPresent(predicates::add);
+			for (Block block : blocks(where, file.blocks(), problems)) {
 				final Set<String> missing = new LinkedHashSet<>();
 				final Set<String> unshaped = new LinkedHashSet<>();
 				final Set<String> circular = new LinkedHashSet<>();
 				final Set<String> far = new LinkedHashSet<>();
 				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 					final int index = EmbedRulesImpl.stateIndex(state);
-					final BlockShapeData.Spec spec = file.shapeFor(state);
+					final ShapeDefinition spec = file.shapeFor(state).orElse(null);
 					final boolean offset = file.randomOffsetFor(state);
 					if (spec != null) {
 						if (shapes == null) shapes = new ShapeGetter[EmbedRulesImpl.stateCount()];
 						shapes[index] = shape(spec, state, new Compile(ShapeGetter.Role.OUTLINE, compiled, missing, far, null, false), offset);
 					}
-					final BlockShapeData.Spec selection = file.selectionFor(state);
+					final ShapeDefinition selection = file.selectionFor(state).orElse(null);
 					if (selection != null) {
-						final ShapeDefinition source = selection instanceof TypedShapeDefinition typed && typed.type() == BlockShapeData.Kind.SAME ? spec : selection;
+						final ShapeDefinition source = TypedShapeDefinition.SAME.equals(selection) ? spec : selection;
 						if (source == null) {
 							unshaped.add(state.toString());
-						} else if (BlockShapeData.refers(source, BlockShapeData.Kind.SELECTION)) {
+						} else if (source.refersTo(TypedShapeDefinition.Type.SELECTION)) {
 							circular.add(state.toString());
 						} else {
 							if (drawn == null) drawn = new ShapeGetter[EmbedRulesImpl.stateCount()];
@@ -403,15 +412,15 @@ public final class BlockShapes {
 						connects[index] = directions(file.connections(), state, missing);
 					}
 				}
-				whens(file, block, missing, problems);
-				missing(file, block, missing, problems);
-				far(file, block, far, "selection", problems);
+				whens(where, block, predicates, missing, problems);
+				missing(where, block, missing, problems);
+				far(where, block, far, "selection", problems);
 				if (!unshaped.isEmpty()) {
-					problems.add(file.id() + " (" + file.pack() + "): " + BuiltInRegistries.BLOCK.getKey(block) + " has \"selection\": \"same\" but no outline shape of its own in "
+					problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has \"selection\": \"same\" but no outline shape of its own in "
 						+ unshaped.size() + " state(s), such as " + unshaped.iterator().next());
 				}
 				if (!circular.isEmpty()) {
-					problems.add(file.id() + " (" + file.pack() + "): " + BuiltInRegistries.BLOCK.getKey(block) + " has \"selection\": \"same\" with an outline shape that draws the selection,"
+					problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has \"selection\": \"same\" with an outline shape that draws the selection,"
 						+ " so it would aim at itself, in " + circular.size() + " state(s), such as " + circular.iterator().next() + "; its selection is left as it was");
 				}
 			}
@@ -537,22 +546,21 @@ public final class BlockShapes {
 		return mask;
 	}
 
-	private static boolean covers(List<BlockShapeData.Connection> connections, BlockState state) {
-		for (BlockShapeData.Connection connection : connections) {
-			if (connection.when() == null || connection.when().matches(state)) return true;
+	private static boolean covers(List<BlockShapeOverride.Connection> connections, BlockState state) {
+		for (BlockShapeOverride.Connection connection : connections) {
+			if (connection.when().isEmpty() || connection.when().get().matches(state)) return true;
 		}
 		return false;
 	}
 
-	private static void whens(BlockShapeData.File file, Block block, Set<String> missing, List<String> problems) {
+	private static void whens(String where, Block block, List<StatePropertiesPredicate> whens, Set<String> missing, List<String> problems) {
 		final Set<String> values = new LinkedHashSet<>();
-		for (BlockShapeData.Case entry : file.cases()) when(entry.when(), block, missing, values);
-		for (BlockShapeData.Connection connection : file.connections()) when(connection.when(), block, missing, values);
-		for (String value : values) problems.add(file.id() + " (" + file.pack() + "): " + BuiltInRegistries.BLOCK.getKey(block) + " has no " + value);
+		for (StatePropertiesPredicate when : whens) when(when, block, missing, values);
+		for (String value : values) problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has no " + value);
 	}
 
-	private static void when(@Nullable StatePropertiesPredicate when, Block block, Set<String> missing, Set<String> values) {
-		if (when == null || !(StatePropertiesPredicate.CODEC.encodeStart(JsonOps.INSTANCE, when).result().orElse(null) instanceof JsonObject object)) return;
+	private static void when(StatePropertiesPredicate when, Block block, Set<String> missing, Set<String> values) {
+		if (!(StatePropertiesPredicate.CODEC.encodeStart(JsonOps.INSTANCE, when).result().orElse(null) instanceof JsonObject object)) return;
 		final StateDefinition<Block, BlockState> definition = block.getStateDefinition();
 		for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
 			final Property<?> property = definition.getProperty(entry.getKey());
@@ -572,21 +580,21 @@ public final class BlockShapes {
 		if (property.getValue(value).isEmpty()) values.add("value \"" + value + "\" for property \"" + name + "\"");
 	}
 
-	private static void missing(BlockShapeData.File file, Block block, Set<String> missing, List<String> problems) {
-		for (String property : missing) problems.add(file.id() + " (" + file.pack() + "): " + BuiltInRegistries.BLOCK.getKey(block) + " has no property \"" + property + "\"");
+	private static void missing(String where, Block block, Set<String> missing, List<String> problems) {
+		for (String property : missing) problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has no property \"" + property + "\"");
 	}
 
-	private static void far(BlockShapeData.File file, Block block, Set<String> far, String what, List<String> problems) {
+	private static void far(String where, Block block, Set<String> far, String what, List<String> problems) {
 		if (far.isEmpty()) return;
-		problems.add(file.id() + " (" + file.pack() + "): " + BuiltInRegistries.BLOCK.getKey(block) + " has a " + what + " reaching more than a block past its own block in "
+		problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has a " + what + " reaching more than a block past its own block in "
 			+ far.size() + " state(s), such as " + far.iterator().next() + "; it is cut there");
 	}
 
-	private static Direction[] directions(List<BlockShapeData.Connection> connections, BlockState state, Set<String> missing) {
+	private static Direction[] directions(List<BlockShapeOverride.Connection> connections, BlockState state, Set<String> missing) {
 		final Set<Direction> directions = new LinkedHashSet<>();
-		for (BlockShapeData.Connection connection : connections) {
-			if (connection.property() != null && state.getBlock().getStateDefinition().getProperty(connection.property()) == null) {
-				missing.add(connection.property());
+		for (BlockShapeOverride.Connection connection : connections) {
+			if (connection.property().isPresent() && state.getBlock().getStateDefinition().getProperty(connection.property().get()) == null) {
+				missing.add(connection.property().get());
 				continue;
 			}
 			final Direction direction = connection.resolve(state);
@@ -595,21 +603,20 @@ public final class BlockShapes {
 		return directions.isEmpty() ? NO_DIRECTIONS : directions.toArray(Direction[]::new);
 	}
 
-	private static Set<Block> blocks(BlockShapeData.File file, List<String> problems) {
+	private static Set<Block> blocks(String where, BlockList list, List<String> problems) {
 		final Set<Block> blocks = new LinkedHashSet<>();
-		for (String name : file.blocks()) {
-			if (name.startsWith("#")) {
-				final TagKey<Block> tag = TagKey.create(Registries.BLOCK, Identifier.parse(name.substring(1)));
-				final Optional<HolderSet.Named<Block>> members = BuiltInRegistries.BLOCK.get(tag);
+		for (ExtraCodecs.TagOrElementLocation entry : list.entries()) {
+			if (entry.tag()) {
+				final Optional<HolderSet.Named<Block>> members = BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id()));
 				if (members.isEmpty()) {
-					problems.add(file.id() + " (" + file.pack() + "): unknown block tag " + name);
+					problems.add(where + ": unknown block tag " + entry);
 					continue;
 				}
 				for (Holder<Block> member : members.get()) blocks.add(member.value());
 			} else {
-				final Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name));
+				final Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(entry.id());
 				if (block.isEmpty()) {
-					problems.add(file.id() + " (" + file.pack() + "): unknown block " + name);
+					problems.add(where + ": unknown block " + entry);
 					continue;
 				}
 				blocks.add(block.get());
@@ -664,9 +671,10 @@ public final class BlockShapes {
 			.rotateY(Math.toRadians(-yAngle))
 			.rotateX(Math.toRadians(-xAngle))
 			.rotateZ(Math.toRadians(-zAngle));
-		final double pivotX = boxDefinition.pivot().x;
-		final double pivotY = boxDefinition.pivot().y;
-		final double pivotZ = boxDefinition.pivot().z;
+		final Vec3 pivot = boxDefinition.pivotPoint();
+		final double pivotX = pivot.x;
+		final double pivotY = pivot.y;
+		final double pivotZ = pivot.z;
 
 		if (snap(rotation)) {
 			VoxelShape shape = Shapes.empty();
@@ -795,7 +803,7 @@ public final class BlockShapes {
 		@Nullable
 		private boolean[] offsets;
 		@Nullable
-		private BlockShapeData.File[] files;
+		private String[] files;
 		@Nullable
 		private BlockState[] states;
 
@@ -803,19 +811,19 @@ public final class BlockShapes {
 			this.count = count;
 		}
 
-		private void take(int index, @Nullable ShapeDefinition shapeDefinition, BlockShapeData.File file, BlockState state) {
+		private void take(int index, @Nullable ShapeDefinition shapeDefinition, Loaded file, BlockState state) {
 			if (shapeDefinition == null) return;
 
 			if (this.shapeDefinition == null) {
 				this.shapeDefinition = new ShapeDefinition[this.count];
 				this.offsets = new boolean[this.count];
-				this.files = new BlockShapeData.File[this.count];
+				this.files = new String[this.count];
 				this.states = new BlockState[this.count];
 			}
 
 			this.shapeDefinition[index] = shapeDefinition;
-			this.offsets[index] = file.randomOffsetFor(state);
-			this.files[index] = file;
+			this.offsets[index] = file.file().randomOffsetFor(state);
+			this.files[index] = file.where();
 			this.states[index] = state;
 		}
 
@@ -825,14 +833,14 @@ public final class BlockShapes {
 			if (this.shapeDefinition == null) return null;
 
 			final Object[] table = new Object[this.count];
-			final Map<BlockShapeData.File, Map<Block, Set<String>>> missing = new LinkedHashMap<>();
-			final Map<BlockShapeData.File, Map<Block, Set<String>>> far = new LinkedHashMap<>();
+			final Map<String, Map<Block, Set<String>>> missing = new LinkedHashMap<>();
+			final Map<String, Map<Block, Set<String>>> far = new LinkedHashMap<>();
 			for (int index = 0; index < this.count; index++) {
 				final ShapeDefinition shapeDefinition = this.shapeDefinition[index];
 				if (shapeDefinition == null) continue;
 
 				final BlockState state = this.states[index];
-				final BlockShapeData.File file = this.files[index];
+				final String file = this.files[index];
 				final Compile compile = new Compile(
 					ShapeGetter.Role.COLLISION,
 					compiled,
@@ -859,6 +867,8 @@ public final class BlockShapes {
 		boolean selectionOffset
 	) {}
 
+	private record Loaded(String where, BlockShapeOverride file) {}
+
 	private record OffsetKey(ShapeGetter getter, double horizontal, double down) {
 		@Override
 		public boolean equals(Object object) {
@@ -868,18 +878,6 @@ public final class BlockShapes {
 		@Override
 		public int hashCode() {
 			return System.identityHashCode(this.getter) * 31 + Double.hashCode(this.horizontal) * 17 + Double.hashCode(this.down);
-		}
-	}
-
-	private record BoxesKey(BlockShapeData.Boxes spec, double x, double y, double z, ShapeGetter.Role role) {
-		@Override
-		public boolean equals(Object object) {
-			return object instanceof BoxesKey other && other.spec == this.spec && other.x == this.x && other.y == this.y && other.z == this.z && other.role == this.role;
-		}
-
-		@Override
-		public int hashCode() {
-			return System.identityHashCode(this.spec) * 31 + Double.hashCode(this.x) * 17 + Double.hashCode(this.y) * 13 + Double.hashCode(this.z) * 7 + this.role.ordinal();
 		}
 	}
 }

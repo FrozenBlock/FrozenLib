@@ -20,7 +20,8 @@ package net.frozenblock.lib.sound.client.impl.filter;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import net.frozenblock.lib.sound.client.api.filter.AudioFilter;
+import net.frozenblock.lib.sound.api.filter.AudioFilter;
+import net.frozenblock.lib.sound.api.filter.AudioFilterFile;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -87,8 +88,8 @@ public final class ListenerFilters {
 			int count = 0;
 			if (sample) {
 				for (int file = this.files.start(slot); file < this.files.end(slot); file++) {
-					final AudioFilterResource data = this.files.file(file);
-					if (data.testedAt().atListener() && data.condition().test(this.point)) this.matched[slot][count++] = file;
+					final AudioFilterFile data = this.files.file(file);
+					if (data.testedAt().atListener() && this.point.matches(data.condition())) this.matched[slot][count++] = file;
 				}
 			}
 			if (count > 0) {
@@ -158,7 +159,7 @@ public final class ListenerFilters {
 		}
 		this.current = gain >= 1F && gainLf >= 1F && gainHf >= 1F
 			? AudioFilter.NEUTRAL
-			: new AudioFilter(Math.max(gain, GainFade.MIN_GAIN), Math.max(gainLf, GainFade.MIN_GAIN), Math.max(gainHf, GainFade.MIN_GAIN));
+			: new AudioFilter(Math.max(gain, AudioFilter.MIN_GAIN), Math.max(gainLf, AudioFilter.MIN_GAIN), Math.max(gainHf, AudioFilter.MIN_GAIN));
 	}
 
 	private void publishIds() {

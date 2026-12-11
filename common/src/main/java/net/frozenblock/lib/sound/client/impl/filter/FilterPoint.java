@@ -21,6 +21,7 @@ import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
 import net.frozenblock.lib.block.impl.waterlike.WaterLikeType;
 import net.frozenblock.lib.embedding.impl.DividedFluids;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
+import net.frozenblock.lib.sound.api.filter.FilterCondition;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -178,5 +179,45 @@ public final class FilterPoint {
 			this.skyLight = this.level.getBrightness(LightLayer.SKY, this.pos);
 		}
 		return this.skyLight;
+	}
+
+	public boolean matches(FilterCondition condition) {
+		return switch (condition) {
+			case FilterCondition.FluidIs fluidIs -> {
+				final FluidState state = this.fluid();
+				yield !state.isEmpty() && fluidIs.fluid().map(tag -> state.is(tag), fluid -> state.is(fluid));
+			}
+			case FilterCondition.WaterLikeIs waterLikeIs -> waterLikeIs.type().equals(this.waterLike());
+			case FilterCondition.BlockIs blockIs -> {
+				final BlockState state = this.blockState();
+				yield blockIs.block().map(tag -> state.is(tag), block -> state.is(block));
+			}
+			case FilterCondition.BiomeIs biomeIs -> {
+				final Holder<Biome> biome = this.biome();
+				yield biomeIs.biome().map(tag -> biome.is(tag), key -> biome.is(key));
+			}
+			case FilterCondition.DimensionIs dimensionIs -> dimensionIs.dimension().equals(this.level.dimension());
+			case FilterCondition.Weather weather -> {
+				if (weather.precipitation().isPresent() && this.precipitation() != weather.precipitation().get()) yield false;
+				yield weather.thundering().isEmpty() || this.level.isThundering() == weather.thundering().get();
+			}
+			case FilterCondition.SkyLight light -> {
+				final int skyLight = this.skyLight();
+				yield skyLight >= light.min() && skyLight <= light.max();
+			}
+			case FilterCondition.AllOf all -> {
+				for (FilterCondition term : all.terms()) {
+					if (!this.matches(term)) yield false;
+				}
+				yield true;
+			}
+			case FilterCondition.AnyOf any -> {
+				for (FilterCondition term : any.terms()) {
+					if (this.matches(term)) yield true;
+				}
+				yield false;
+			}
+			case FilterCondition.Not not -> !this.matches(not.term());
+		};
 	}
 }

@@ -17,36 +17,27 @@
 
 package net.frozenblock.lib.data.frozenlib;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.data.api.SoundBindingProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibSoundEventTagsProvider;
-import net.minecraft.data.CachedOutput;
-import net.minecraft.data.DataProvider;
-import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.SoundEvent;
+import net.frozenblock.lib.sound.api.binding.SoundBindingFile;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagEntry;
 
-public final class FrozenLibSoundBindingProvider implements DataProvider {
-	private final PackOutput.PathProvider paths;
+public final class FrozenLibSoundBindingProvider extends SoundBindingProvider {
 
-	public FrozenLibSoundBindingProvider(FabricPackOutput output) {
-		this.paths = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "frozenlib/sound_binding");
+	public FrozenLibSoundBindingProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries);
 	}
 
 	@Override
-	public CompletableFuture<?> run(CachedOutput output) {
-		final JsonArray sounds = new JsonArray();
-		for (ResourceKey<SoundEvent> sound : FrozenLibSoundEventTagsProvider.stepSounds()) sounds.add(sound.identifier().toString());
-		final JsonObject file = new JsonObject();
-		file.add("unbound_sounds", sounds);
-		return DataProvider.saveStable(output, file, this.paths.json(FrozenLibConstants.id("step_sounds")));
-	}
-
-	@Override
-	public String getName() {
-		return "Sound binding";
+	protected void generate(HolderLookup.Provider registries, BiConsumer<Identifier, SoundBindingFile> files) {
+		final List<TagEntry> sounds = FrozenLibSoundEventTagsProvider.stepSounds().stream().map(sound -> TagEntry.element(sound.identifier())).toList();
+		files.accept(FrozenLibConstants.id("step_sounds"), new SoundBindingFile(List.of(), sounds));
 	}
 }

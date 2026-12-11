@@ -233,7 +233,8 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
   - Added the `/frozenlib embed explain` and `/frozenlib embed problems` Commands.
   - Works with Sodium, Iris, Lithium, ScalableLux, Moonrise, C2ME, Bobby, Distant Horizons and Voxy.
 - Added block shape files: data packs can change a block's selection, collision and interaction shapes (`data/<namespace>/frozenlib/block_shape`), and resource packs can change its outline (`assets/<namespace>/frozenlib/block_outline`).
-- Added datagen providers for embed families, block shapes, outlines, overlays, culling and SubPacks folders.
+- Added datagen providers for embed families, block shapes, outlines, overlays, culling, audio filters, sound bindings and SubPacks folders.
+- Added public records with codecs for block shape, outline, overlay, culling, embed family, audio filter and sound binding files (`BlockShapeFile`, `BlockOutlineFile`, `BlockOverlayFile`, `BlockCullingFile`, `EmbedFamilyFile`, `AudioFilterFile` and `SoundBindingFile`), used by both the loaders and the datagen providers.
 - Every FrozenLib config entry is now a SubPacks setting named `<mod id>:<group>.<key>`, so a mod's own pack can switch folders on and off with its config.
 - FrozenLib now picks up config files edited by hand on `/reload` and when resource packs reload.
 - Added sounds that follow their source: a sound made by an entity in the `#frozenlib:emits_bound_sounds` Entity Type Tag moves with it and plays to its end even if the entity dies. Sounds in the `#frozenlib:unbound_sounds` Sound Event Tag, which lists every vanilla step sound, stay where they were played. On servers without FrozenLib, resource packs can bind sounds with `assets/<namespace>/frozenlib/sound_binding` files.

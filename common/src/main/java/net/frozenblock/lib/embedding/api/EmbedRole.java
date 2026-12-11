@@ -17,7 +17,6 @@
 
 package net.frozenblock.lib.embedding.api;
 
-import java.util.Optional;
 import net.minecraft.util.StringRepresentable;
 
 /**
@@ -54,12 +53,5 @@ public enum EmbedRole implements StringRepresentable {
 	@Override
 	public String getSerializedName() {
 		return this.name;
-	}
-
-	public static Optional<EmbedRole> byName(String name) {
-		for (EmbedRole role : values()) {
-			if (role.name.equals(name)) return Optional.of(role);
-		}
-		return Optional.empty();
 	}
 }

@@ -19,11 +19,14 @@ package net.frozenblock.lib.data.frozenlib;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.frozenblock.lib.data.api.EmbedFamilyProvider;
 import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
+import net.frozenblock.lib.embedding.api.family.EmbedEntry;
+import net.frozenblock.lib.embedding.api.family.EmbedFamilyFile;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -36,59 +39,59 @@ public final class FrozenLibEmbedFamilyProvider extends EmbedFamilyProvider {
 	}
 
 	@Override
-	protected void addFamilies(HolderLookup.Provider registries) {
-		final Entry slabs = Entry.tag(BlockTags.SLABS);
-		final Entry fences = Entry.tag(BlockTags.FENCES);
-		final Entry walls = Entry.tag(BlockTags.WALLS);
+	protected void generate(HolderLookup.Provider registries, BiConsumer<Identifier, EmbedFamilyFile> files) {
+		final EmbedEntry slabs = EmbedEntry.tag(BlockTags.SLABS);
+		final EmbedEntry fences = EmbedEntry.tag(BlockTags.FENCES);
+		final EmbedEntry walls = EmbedEntry.tag(BlockTags.WALLS);
 
-		this.fluidFamily(BlockEmbedFamilies.WATER)
-			.in(Entry.tag(FrozenLibEmbedBlockTags.EMBEDS_WATER), Entry.tag(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS))
-			.flowsThrough(Entry.tag(FrozenLibEmbedBlockTags.WATER_FLOWS_THROUGH));
+		files.accept(BlockEmbedFamilies.WATER, EmbedFamilyFile.fluid()
+			.in(EmbedEntry.tag(FrozenLibEmbedBlockTags.EMBEDS_WATER), EmbedEntry.tag(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS))
+			.flowsThrough(EmbedEntry.tag(FrozenLibEmbedBlockTags.WATER_FLOWS_THROUGH)));
 
-		this.fluidFamily(BlockEmbedFamilies.LAVA)
-			.in(Entry.tag(FrozenLibEmbedBlockTags.EMBEDS_LAVA))
-			.flowsThrough(Entry.tag(FrozenLibEmbedBlockTags.LAVA_FLOWS_THROUGH));
+		files.accept(BlockEmbedFamilies.LAVA, EmbedFamilyFile.fluid()
+			.in(EmbedEntry.tag(FrozenLibEmbedBlockTags.EMBEDS_LAVA))
+			.flowsThrough(EmbedEntry.tag(FrozenLibEmbedBlockTags.LAVA_FLOWS_THROUGH)));
 
-		this.blockFamily(BlockEmbedFamilies.SNOW_LAYER)
-			.embeds(EmbedRole.LAYER, Entry.tag(FrozenLibEmbedBlockTags.SNOWLOGGABLE))
-			.embeds(EmbedRole.ON_TOP, slabs, Entry.tag(BlockTags.STAIRS), fences, Entry.tag(BlockTags.FENCE_GATES), walls)
-			.openTopLayers(1);
+		files.accept(BlockEmbedFamilies.SNOW_LAYER, EmbedFamilyFile.block()
+			.embeds(EmbedRole.LAYER, EmbedEntry.tag(FrozenLibEmbedBlockTags.SNOWLOGGABLE))
+			.embeds(EmbedRole.ON_TOP, slabs, EmbedEntry.tag(BlockTags.STAIRS), fences, EmbedEntry.tag(BlockTags.FENCE_GATES), walls)
+			.openTopLayers(1));
 
-		this.blockFamily(BlockEmbedFamilies.SLAB)
-			.embeds(EmbedRole.INSIDE, Entry.family(BlockEmbedFamilies.SLAB));
+		files.accept(BlockEmbedFamilies.SLAB, EmbedFamilyFile.block()
+			.embeds(EmbedRole.INSIDE, EmbedEntry.family(BlockEmbedFamilies.SLAB)));
 
 		for (Identifier torch : List.of(BlockEmbedFamilies.TORCH, BlockEmbedFamilies.REDSTONE_TORCH)) {
-			this.blockFamily(torch)
-				.embeds(EmbedRole.INSIDE, Entry.family(BlockEmbedFamilies.TORCH), Entry.family(BlockEmbedFamilies.REDSTONE_TORCH))
+			files.accept(torch, EmbedFamilyFile.block()
+				.embeds(EmbedRole.INSIDE, EmbedEntry.family(BlockEmbedFamilies.TORCH), EmbedEntry.family(BlockEmbedFamilies.REDSTONE_TORCH))
 				.embeds(EmbedRole.ON_TOP, slabs)
-				.embeds(EmbedRole.ON_SIDE, fences, walls);
+				.embeds(EmbedRole.ON_SIDE, fences, walls));
 		}
 
 		for (Identifier attached : List.of(BlockEmbedFamilies.BUTTON, BlockEmbedFamilies.LEVER)) {
-			this.blockFamily(attached)
+			files.accept(attached, EmbedFamilyFile.block()
 				.embeds(EmbedRole.ON_TOP, slabs)
-				.embeds(EmbedRole.ON_SIDE, fences, walls);
+				.embeds(EmbedRole.ON_SIDE, fences, walls));
 		}
 
-		this.blockFamily(BlockEmbedFamilies.CARPET)
+		files.accept(BlockEmbedFamilies.CARPET, EmbedFamilyFile.block()
 			.embeds(EmbedRole.LAYER, fences, walls)
-			.embeds(EmbedRole.ON_TOP, slabs);
+			.embeds(EmbedRole.ON_TOP, slabs));
 
-		this.blockFamily(BlockEmbedFamilies.LANTERN)
+		files.accept(BlockEmbedFamilies.LANTERN, EmbedFamilyFile.block()
 			.embeds(EmbedRole.ON_TOP, slabs)
-			.embeds(EmbedRole.UNDER, slabs);
+			.embeds(EmbedRole.UNDER, slabs));
 
-		this.blockFamily(BlockEmbedFamilies.CANDLE)
-			.embeds(EmbedRole.ON_TOP, slabs, Entry.family(BlockEmbedFamilies.SKULL))
-			.whenUnsupported(WhenUnsupported.KEEP)
-			.mixes(BlockStateProperties.CANDLES);
+		files.accept(BlockEmbedFamilies.CANDLE, EmbedFamilyFile.block()
+			.embeds(EmbedRole.ON_TOP, slabs, EmbedEntry.family(BlockEmbedFamilies.SKULL))
+			.whenUnsupported(EmbedFamilyFile.WhenUnsupported.KEEP)
+			.mixes(BlockStateProperties.CANDLES));
 
 		for (Identifier restsOn : List.of(BlockEmbedFamilies.PRESSURE_PLATE, BlockEmbedFamilies.REDSTONE_WIRE, BlockEmbedFamilies.RAIL)) {
-			this.blockFamily(restsOn)
-				.embeds(EmbedRole.ON_TOP, slabs);
+			files.accept(restsOn, EmbedFamilyFile.block()
+				.embeds(EmbedRole.ON_TOP, slabs));
 		}
 
-		this.blockFamily(BlockEmbedFamilies.SKULL)
-			.embeds(EmbedRole.ON_TOP, slabs, Entry.family(BlockEmbedFamilies.SKULL));
+		files.accept(BlockEmbedFamilies.SKULL, EmbedFamilyFile.block()
+			.embeds(EmbedRole.ON_TOP, slabs, EmbedEntry.family(BlockEmbedFamilies.SKULL)));
 	}
 }

@@ -15,23 +15,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.sound.client.impl.filter;
+package net.frozenblock.lib.sound.api.filter;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
-import net.frozenblock.lib.sound.client.api.filter.AudioFilter;
-import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
-import org.jetbrains.annotations.ApiStatus;
 
-@ClientOnly
-@ApiStatus.Internal
-public record AudioFilterResource(
+/**
+ * A file in {@code assets/<namespace>/frozenlib/audio_filter/}: gains put on sounds while its condition holds, tested at the
+ * listener, at the sound or at either. Only the top pack's file for an id is read.
+ */
+public record AudioFilterFile(
 	String slot,
 	int priority,
 	FilterCondition condition,
@@ -44,24 +43,24 @@ public record AudioFilterResource(
 ) {
 	public static final String DEFAULT_SLOT = "default";
 	public static final int ALL_CATEGORIES = (1 << SoundSource.values().length) - 1;
-	private static final Codec<Float> GAIN = Codec.floatRange(0F, 1F).xmap(gain -> Math.max(gain, GainFade.MIN_GAIN), gain -> gain);
+	private static final Codec<Float> GAIN = Codec.floatRange(0F, 1F).xmap(gain -> Math.max(gain, AudioFilter.MIN_GAIN), gain -> gain);
 	private static final Codec<Integer> TICKS = Codec.intRange(0, 1200);
-	private static final Codec<SoundSource> CATEGORY = Codec.STRING.comapFlatMap(AudioFilterResource::category, SoundSource::getName);
-	private static final Codec<Integer> CATEGORIES = CATEGORY.listOf().xmap(AudioFilterResource::mask, AudioFilterResource::categoryList);
-	public static final Codec<AudioFilterResource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-		ExtraCodecs.NON_EMPTY_STRING.optionalFieldOf("slot", DEFAULT_SLOT).forGetter(AudioFilterResource::slot),
-		Codec.INT.optionalFieldOf("priority", 0).forGetter(AudioFilterResource::priority),
-		FilterCondition.CODEC.fieldOf("condition").forGetter(AudioFilterResource::condition),
-		TestedAt.CODEC.optionalFieldOf("tested_at", TestedAt.EITHER).forGetter(AudioFilterResource::testedAt),
-		CATEGORIES.optionalFieldOf("categories", ALL_CATEGORIES).forGetter(AudioFilterResource::categories),
-		ExtraCodecs.TAG_OR_ELEMENT_ID.listOf().optionalFieldOf("except", List.of()).forGetter(AudioFilterResource::except),
+	private static final Codec<SoundSource> CATEGORY = Codec.STRING.comapFlatMap(AudioFilterFile::category, SoundSource::getName);
+	private static final Codec<Integer> CATEGORIES = CATEGORY.listOf().xmap(AudioFilterFile::mask, AudioFilterFile::categoryList);
+	public static final Codec<AudioFilterFile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		ExtraCodecs.NON_EMPTY_STRING.optionalFieldOf("slot", DEFAULT_SLOT).forGetter(AudioFilterFile::slot),
+		Codec.INT.optionalFieldOf("priority", 0).forGetter(AudioFilterFile::priority),
+		FilterCondition.CODEC.fieldOf("condition").forGetter(AudioFilterFile::condition),
+		TestedAt.CODEC.optionalFieldOf("tested_at", TestedAt.EITHER).forGetter(AudioFilterFile::testedAt),
+		CATEGORIES.optionalFieldOf("categories", ALL_CATEGORIES).forGetter(AudioFilterFile::categories),
+		ExtraCodecs.TAG_OR_ELEMENT_ID.listOf().optionalFieldOf("except", List.of()).forGetter(AudioFilterFile::except),
 		GAIN.optionalFieldOf("gain", 1F).forGetter(file -> file.gains().gain()),
 		GAIN.optionalFieldOf("gain_lf", 1F).forGetter(file -> file.gains().gainLf()),
 		GAIN.optionalFieldOf("gain_hf", 1F).forGetter(file -> file.gains().gainHf()),
-		TICKS.optionalFieldOf("fade_in", 5).forGetter(AudioFilterResource::fadeIn),
-		TICKS.optionalFieldOf("fade_out", 8).forGetter(AudioFilterResource::fadeOut)
+		TICKS.optionalFieldOf("fade_in", 5).forGetter(AudioFilterFile::fadeIn),
+		TICKS.optionalFieldOf("fade_out", 8).forGetter(AudioFilterFile::fadeOut)
 	).apply(instance, (slot, priority, condition, testedAt, categories, except, gain, gainLf, gainHf, fadeIn, fadeOut) ->
-		new AudioFilterResource(slot, priority, condition, testedAt, categories, except, new AudioFilter(gain, gainLf, gainHf), fadeIn, fadeOut)
+		new AudioFilterFile(slot, priority, condition, testedAt, categories, except, new AudioFilter(gain, gainLf, gainHf), fadeIn, fadeOut)
 	));
 
 	public boolean affects(SoundSource category) {

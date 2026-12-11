@@ -20,18 +20,11 @@ package net.frozenblock.lib.embedding.impl.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.Transparency;
-import com.mojang.datafixers.util.Either;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.JsonOps;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.Reader;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -39,7 +32,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.block.api.BlockList;
 import net.frozenblock.lib.embedding.api.client.CellRendering;
+import net.frozenblock.lib.embedding.api.overlay.BlockOverlayFile;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.frozenblock.lib.event.api.events.client.ClientLevelEvents;
 import net.frozenblock.lib.platform.ModLoader;
@@ -90,78 +85,7 @@ public final class BlockOverlays {
 	private static final int ALL_SIDES = 0b111111;
 	private static final int[][] RIGHT = {{1, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
 	private static final int[][] UP = {{0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}, {0, 1, 0}};
-	private static final Map<String, int[]> NEIGHBORS = neighbors();
 	private static final FileToIdConverter OVERLAYS_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/overlays");
-	private static final Codec<List<ExtraCodecs.TagOrElementLocation>> BLOCKS = ExtraCodecs.TAG_OR_ELEMENT_ID.listOf();
-	private static final Codec<BlockSet> BLOCK_SET = BLOCKS.xmap(BlockSet::new, BlockSet::entries);
-	private static final Codec<Integer> DIRECTIONS = Codec.STRING.listOf().comapFlatMap(BlockOverlays::directions, mask -> List.of());
-	private static final Codec<Integer> FACES = Codec.STRING.listOf().comapFlatMap(BlockOverlays::faces, mask -> List.of());
-	private static final Codec<Integer> SIDES = Codec.STRING.listOf().comapFlatMap(BlockOverlays::sides, mask -> List.of());
-	private static final Codec<Integer> EDGES = Codec.STRING.listOf().comapFlatMap(BlockOverlays::edges, mask -> List.of());
-	private static final Codec<Across> ACROSS = Codec.STRING.comapFlatMap(Across::parse, across -> across.name().toLowerCase(Locale.ROOT));
-	private static final Codec<Tint> TINT = Codec.STRING.comapFlatMap(Tint::parse, Tint::name);
-	private static final Codec<Range> RANGE = RecordCodecBuilder.create(instance -> instance.group(
-		Codec.INT.optionalFieldOf("min", Integer.MIN_VALUE).forGetter(Range::min),
-		Codec.INT.optionalFieldOf("max", Integer.MAX_VALUE).forGetter(Range::max)
-	).apply(instance, Range::new));
-	private static final Codec<When> WHEN = RecordCodecBuilder.create(instance -> instance.group(
-		StatePropertiesPredicate.CODEC.optionalFieldOf("state").forGetter(When::state),
-		BLOCK_SET.optionalFieldOf("rests_on", BlockSet.EMPTY).forGetter(When::restsOn),
-		BLOCK_SET.optionalFieldOf("onto", BlockSet.EMPTY).forGetter(When::onto),
-		BLOCK_SET.optionalFieldOf("not_onto", BlockSet.EMPTY).forGetter(When::notOnto),
-		Identifier.CODEC.listOf().optionalFieldOf("onto_models", List.of()).forGetter(When::ontoModels),
-		Identifier.CODEC.listOf().optionalFieldOf("not_onto_models", List.of()).forGetter(When::notOntoModels),
-		ACROSS.optionalFieldOf("across", Across.OPEN).forGetter(When::across),
-		EDGES.optionalFieldOf("edges", TILE | INNER).forGetter(When::edges),
-		RANGE.optionalFieldOf("width", Range.ANY).forGetter(When::width),
-		RANGE.optionalFieldOf("drop", Range.ANY).forGetter(When::drop)
-	).apply(instance, When::new));
-	private static final Codec<CastData> CAST = RecordCodecBuilder.<CastData>create(instance -> instance.group(
-		DIRECTIONS.fieldOf("toward").forGetter(CastData::toward),
-		FACES.optionalFieldOf("faces", TOP | BOTTOM | SIDE).forGetter(CastData::faces),
-		WHEN.optionalFieldOf("when", When.ALWAYS).forGetter(CastData::when),
-		Codec.BOOL.optionalFieldOf("cast", true).forGetter(CastData::cast),
-		Identifier.CODEC.optionalFieldOf("texture").forGetter(CastData::texture),
-		Codec.intRange(1, 16).optionalFieldOf("depth").forGetter(CastData::depth),
-		TINT.optionalFieldOf("tint").forGetter(CastData::tint)
-	).apply(instance, CastData::new))
-		.validate(cast -> !cast.cast() || cast.texture().isPresent() && cast.depth().isPresent()
-			? DataResult.success(cast)
-			: DataResult.error(() -> "A cast needs a texture and a depth unless it has \"cast\": false")
-	);
-	private static final Codec<Tiles> TILES = RecordCodecBuilder.create(instance -> instance.group(
-		Identifier.CODEC.fieldOf("alone").forGetter(Tiles::alone),
-		Identifier.CODEC.fieldOf("joined").forGetter(Tiles::joined),
-		Identifier.CODEC.fieldOf("horizontal").forGetter(Tiles::horizontal),
-		Identifier.CODEC.fieldOf("vertical").forGetter(Tiles::vertical),
-		Identifier.CODEC.fieldOf("corners").forGetter(Tiles::corners)
-	).apply(instance, Tiles::new));
-	private static final Codec<float[]> TOP_EDGE = Codec.either(Codec.FLOAT, Codec.FLOAT.listOf())
-		.comapFlatMap(BlockOverlays::topEdge, edge -> Either.right(List.of(edge[0] * 16F, edge[1] * 16F)));
-	private static final Codec<TextureWhen> TEXTURE_WHEN = Codec.unboundedMap(Codec.STRING, Codec.PASSTHROUGH).comapFlatMap(TextureWhen::parse, when -> Map.of());
-	private static final Codec<TextureData> TEXTURE = RecordCodecBuilder.<TextureData>create(instance -> instance.group(
-		SIDES.optionalFieldOf("faces", ALL_SIDES).forGetter(TextureData::faces),
-		Identifier.CODEC.listOf().optionalFieldOf("replace", List.of()).forGetter(TextureData::replace),
-		TEXTURE_WHEN.optionalFieldOf("when", TextureWhen.ALWAYS).forGetter(TextureData::when),
-		TOP_EDGE.optionalFieldOf("top_edge").forGetter(TextureData::topEdge),
-		Identifier.CODEC.optionalFieldOf("texture").forGetter(TextureData::texture),
-		TILES.optionalFieldOf("tiles").forGetter(TextureData::tiles)
-	).apply(instance, TextureData::new))
-		.validate(texture -> texture.texture().isPresent() != texture.tiles().isPresent()
-			? DataResult.success(texture)
-			: DataResult.error(() -> "A texture entry needs exactly one of \"texture\" and \"tiles\"")
-		);
-	private static final Codec<Definition> DEFINITION = RecordCodecBuilder.<Definition>create(instance -> instance.group(
-		BLOCK_SET.fieldOf("blocks").forGetter(Definition::blocks),
-		BLOCK_SET.optionalFieldOf("connects_to", BlockSet.EMPTY).forGetter(Definition::connectsTo),
-		CAST.listOf().optionalFieldOf("casts", List.of()).forGetter(Definition::casts),
-		TEXTURE.listOf().optionalFieldOf("textures", List.of()).forGetter(Definition::textures)
-	).apply(instance, Definition::new))
-		.validate(
-			definition -> definition.casts().isEmpty() && definition.textures().isEmpty()
-				? DataResult.error(() -> "An overlay needs \"casts\" or \"textures\"")
-				: DataResult.success(definition)
-		);
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 	private static final Map<BlockState, Set<Identifier>> STATE_MODELS = new ConcurrentHashMap<>();
 	private static final BlockTintSource[] TINTS = {null, BlockTintSources.grass(), BlockTintSources.foliage(), BlockTintSources.dryFoliage(), BlockTintSources.water()};
@@ -184,10 +108,6 @@ public final class BlockOverlays {
 
 	public static boolean retexturing() {
 		return textured;
-	}
-
-	public static Codec<BlockSet> blockSets() {
-		return BLOCK_SET;
 	}
 
 	public static int generation() {
@@ -295,123 +215,145 @@ public final class BlockOverlays {
 		return sprite != null ? sprite : all.get(MissingTextureAtlasSprite.getLocation());
 	}
 
-	private static Map<String, int[]> neighbors() {
-		final Map<String, int[]> names = new HashMap<>();
-		for (int x = -1; x <= 1; x++) {
-			for (int y = -1; y <= 1; y++) {
-				for (int z = -1; z <= 1; z++) {
-					if (x != 0 || y != 0 || z != 0) names.put(name(x, y, z), new int[]{x, y, z, 0});
-				}
-			}
-		}
-
-		names.put("front", new int[]{0, 0, 1, 1});
-		for (int up = -1; up <= 1; up++) {
-			for (int right = -1; right <= 1; right++) {
-				if (up == 0 && right == 0) continue;
-
-				final List<String> parts = new ArrayList<>(3);
-				parts.add("face");
-				if (up != 0) parts.add(up > 0 ? "up" : "down");
-				if (right != 0) parts.add(right > 0 ? "right" : "left");
-				names.put(String.join("_", parts), new int[]{right, up, 0, 1});
-			}
-		}
-
-		return Map.copyOf(names);
-	}
-
-	private static DataResult<Integer> sides(List<String> names) {
+	private static int sides(List<BlockOverlayFile.TextureFace> faces) {
 		int mask = 0;
-		for (String name : names) {
-			switch (name) {
-				case "top" -> mask |= 1 << Direction.UP.ordinal();
-				case "bottom" -> mask |= 1 << Direction.DOWN.ordinal();
-				case "side" -> {
-					for (Direction direction : Direction.Plane.HORIZONTAL) mask |= 1 << direction.ordinal();
-				}
-				default -> {
-					final Direction direction = Direction.byName(name);
-					if (direction == null) return DataResult.error(() -> "Unknown face \"" + name + "\", expected top, bottom, side or a direction");
-
-					mask |= 1 << direction.ordinal();
-				}
-			}
+		for (BlockOverlayFile.TextureFace face : faces) {
+			mask |= switch (face) {
+				case TOP, UP -> 1 << Direction.UP.ordinal();
+				case BOTTOM, DOWN -> 1 << Direction.DOWN.ordinal();
+				case SIDE -> 1 << Direction.NORTH.ordinal() | 1 << Direction.SOUTH.ordinal() | 1 << Direction.WEST.ordinal() | 1 << Direction.EAST.ordinal();
+				case NORTH -> 1 << Direction.NORTH.ordinal();
+				case SOUTH -> 1 << Direction.SOUTH.ordinal();
+				case WEST -> 1 << Direction.WEST.ordinal();
+				case EAST -> 1 << Direction.EAST.ordinal();
+			};
 		}
 
-		return mask == 0 ? DataResult.error(() -> "A texture entry needs at least one face") : DataResult.success(mask);
+		return mask;
 	}
 
 	private static int order(ChunkSectionLayer layer) {
 		return layer == ChunkSectionLayer.TRANSLUCENT ? 2 : layer == ChunkSectionLayer.CUTOUT ? 1 : 0;
 	}
 
-	private static DataResult<Integer> directions(List<String> names) {
+	private static int directions(List<BlockOverlayFile.Toward> toward) {
 		int mask = 0;
-		for (String name : names) {
-			final int found = direction(name);
-			if (found == 0) return DataResult.error(() -> "Unknown direction or group \"" + name + "\"");
-
-			mask |= found;
-		}
-
-		return mask == 0 ? DataResult.error(() -> "A cast needs at least one direction") : DataResult.success(mask);
+		for (BlockOverlayFile.Toward direction : toward) mask |= direction(direction);
+		return mask;
 	}
 
-	private static int direction(String name) {
+	private static int direction(BlockOverlayFile.Toward toward) {
+		return switch (toward) {
+			case DOWN -> bit(0, -1, 0);
+			case UP -> bit(0, 1, 0);
+			case NORTH -> bit(0, 0, -1);
+			case SOUTH -> bit(0, 0, 1);
+			case WEST -> bit(-1, 0, 0);
+			case EAST -> bit(1, 0, 0);
+			case NORTH_WEST -> bit(-1, 0, -1);
+			case NORTH_EAST -> bit(1, 0, -1);
+			case SOUTH_WEST -> bit(-1, 0, 1);
+			case SOUTH_EAST -> bit(1, 0, 1);
+			case DOWN_NORTH -> bit(0, -1, -1);
+			case DOWN_SOUTH -> bit(0, -1, 1);
+			case DOWN_WEST -> bit(-1, -1, 0);
+			case DOWN_EAST -> bit(1, -1, 0);
+			case DOWN_NORTH_WEST -> bit(-1, -1, -1);
+			case DOWN_NORTH_EAST -> bit(1, -1, -1);
+			case DOWN_SOUTH_WEST -> bit(-1, -1, 1);
+			case DOWN_SOUTH_EAST -> bit(1, -1, 1);
+			case UP_NORTH -> bit(0, 1, -1);
+			case UP_SOUTH -> bit(0, 1, 1);
+			case UP_WEST -> bit(-1, 1, 0);
+			case UP_EAST -> bit(1, 1, 0);
+			case UP_NORTH_WEST -> bit(-1, 1, -1);
+			case UP_NORTH_EAST -> bit(1, 1, -1);
+			case UP_SOUTH_WEST -> bit(-1, 1, 1);
+			case UP_SOUTH_EAST -> bit(1, 1, 1);
+			case SIDES -> ring(0, 1);
+			case CORNERS -> ring(0, 2);
+			case DOWN_SIDES -> ring(-1, 1);
+			case DOWN_CORNERS -> ring(-1, 2);
+			case UP_SIDES -> ring(1, 1);
+			case UP_CORNERS -> ring(1, 2);
+			case ALL -> ring(-1, 0) | ring(-1, 1) | ring(-1, 2) | ring(0, 1) | ring(0, 2) | ring(1, 0) | ring(1, 1) | ring(1, 2);
+		};
+	}
+
+	private static int bit(int x, int y, int z) {
+		return 1 << index(x, y, z);
+	}
+
+	private static int ring(int y, int horizontal) {
 		int mask = 0;
 		for (int x = -1; x <= 1; x++) {
-			for (int y = -1; y <= 1; y++) {
-				for (int z = -1; z <= 1; z++) {
-					if (x == 0 && y == 0 && z == 0) continue;
-
-					final int horizontal = Math.abs(x) + Math.abs(z);
-					final String vertical = y < 0 ? "down" : y > 0 ? "up" : "";
-					final String kind = horizontal == 0 ? "" : horizontal == 1 ? "sides" : "corners";
-					final String group = vertical.isEmpty() ? kind : kind.isEmpty() ? vertical : vertical + "_" + kind;
-					if (name.equals("all") || name.equals(group) || name.equals(name(x, y, z))) mask |= 1 << index(x, y, z);
-				}
+			for (int z = -1; z <= 1; z++) {
+				if (Math.abs(x) + Math.abs(z) == horizontal) mask |= bit(x, y, z);
 			}
 		}
 
 		return mask;
 	}
 
-	private static String name(int x, int y, int z) {
-		final List<String> parts = new ArrayList<>(3);
-		if (y != 0) parts.add(y < 0 ? "down" : "up");
-		if (z != 0) parts.add(z < 0 ? "north" : "south");
-		if (x != 0) parts.add(x < 0 ? "west" : "east");
-		return String.join("_", parts);
+	private static int[] offset(BlockOverlayFile.Neighbor neighbor) {
+		return switch (neighbor) {
+			case DOWN -> new int[]{0, -1, 0, 0};
+			case UP -> new int[]{0, 1, 0, 0};
+			case NORTH -> new int[]{0, 0, -1, 0};
+			case SOUTH -> new int[]{0, 0, 1, 0};
+			case WEST -> new int[]{-1, 0, 0, 0};
+			case EAST -> new int[]{1, 0, 0, 0};
+			case NORTH_WEST -> new int[]{-1, 0, -1, 0};
+			case NORTH_EAST -> new int[]{1, 0, -1, 0};
+			case SOUTH_WEST -> new int[]{-1, 0, 1, 0};
+			case SOUTH_EAST -> new int[]{1, 0, 1, 0};
+			case DOWN_NORTH -> new int[]{0, -1, -1, 0};
+			case DOWN_SOUTH -> new int[]{0, -1, 1, 0};
+			case DOWN_WEST -> new int[]{-1, -1, 0, 0};
+			case DOWN_EAST -> new int[]{1, -1, 0, 0};
+			case DOWN_NORTH_WEST -> new int[]{-1, -1, -1, 0};
+			case DOWN_NORTH_EAST -> new int[]{1, -1, -1, 0};
+			case DOWN_SOUTH_WEST -> new int[]{-1, -1, 1, 0};
+			case DOWN_SOUTH_EAST -> new int[]{1, -1, 1, 0};
+			case UP_NORTH -> new int[]{0, 1, -1, 0};
+			case UP_SOUTH -> new int[]{0, 1, 1, 0};
+			case UP_WEST -> new int[]{-1, 1, 0, 0};
+			case UP_EAST -> new int[]{1, 1, 0, 0};
+			case UP_NORTH_WEST -> new int[]{-1, 1, -1, 0};
+			case UP_NORTH_EAST -> new int[]{1, 1, -1, 0};
+			case UP_SOUTH_WEST -> new int[]{-1, 1, 1, 0};
+			case UP_SOUTH_EAST -> new int[]{1, 1, 1, 0};
+			case FRONT -> new int[]{0, 0, 1, 1};
+			case FACE_UP -> new int[]{0, 1, 0, 1};
+			case FACE_DOWN -> new int[]{0, -1, 0, 1};
+			case FACE_LEFT -> new int[]{-1, 0, 0, 1};
+			case FACE_RIGHT -> new int[]{1, 0, 0, 1};
+			case FACE_UP_LEFT -> new int[]{-1, 1, 0, 1};
+			case FACE_UP_RIGHT -> new int[]{1, 1, 0, 1};
+			case FACE_DOWN_LEFT -> new int[]{-1, -1, 0, 1};
+			case FACE_DOWN_RIGHT -> new int[]{1, -1, 0, 1};
+		};
 	}
 
-	private static DataResult<Integer> faces(List<String> names) {
+	private static int faces(List<BlockOverlayFile.Face> faces) {
 		int mask = 0;
-		for (String name : names) {
-			switch (name) {
-				case "top" -> mask |= TOP;
-				case "bottom" -> mask |= BOTTOM;
-				case "side" -> mask |= SIDE;
-				default -> {
-					return DataResult.error(() -> "Unknown face \"" + name + "\", expected top, bottom or side");
-				}
-			}
-		}
-		return DataResult.success(mask);
+		for (BlockOverlayFile.Face face : faces) mask |= face == BlockOverlayFile.Face.TOP ? TOP : face == BlockOverlayFile.Face.BOTTOM ? BOTTOM : SIDE;
+		return mask;
 	}
 
-	private static DataResult<Integer> edges(List<String> names) {
-		int mask = 0;
-		for (String name : names) {
-			switch (name) {
-				case "tile" -> mask |= TILE;
-				case "inner" -> mask |= INNER;
-				default -> {
-					return DataResult.error(() -> "Unknown edge kind \"" + name + "\", expected tile or inner");
-				}
-			}
-		}
-		return DataResult.success(mask);
+	private static int tintIndex(BlockOverlayFile.Tint tint) {
+		if (tint.source() == BlockOverlayFile.Tint.Source.FIXED) return TINT_MARK | TINT_FIXED | tint.rgb();
+		return TINT_MARK | tintKind(tint.source()) << 24;
+	}
+
+	private static int tintKind(BlockOverlayFile.Tint.Source source) {
+		return switch (source) {
+			case FIXED -> 0;
+			case GRASS -> 1;
+			case FOLIAGE -> 2;
+			case DRY_FOLIAGE -> 3;
+			case WATER -> 4;
+		};
 	}
 
 	private static int reachOf(List<Overlay> overlays) {
@@ -438,78 +380,10 @@ public final class BlockOverlays {
 		return mask;
 	}
 
-	private static DataResult<float[]> topEdge(Either<Float, List<Float>> value) {
-		final float[] edge = value.map(at -> new float[]{at, at}, range -> range.size() == 2 ? new float[]{range.getFirst(), range.get(1)} : null);
-		if (edge == null) return DataResult.error(() -> "top_edge needs a height in pixels or [min, max]");
-		if (edge[0] < 0F || edge[1] > 16F || edge[0] > edge[1]) return DataResult.error(() -> "top_edge must lie within 0 to 16 pixels, lowest first");
-		return DataResult.success(new float[]{edge[0] / 16F, edge[1] / 16F});
-	}
-
 	public interface ModelSourced {
 		@Nullable Set<Identifier> frozenLib$models();
 
 		void frozenLib$addModels(Set<Identifier> models);
-	}
-
-	public enum Across {
-		OPEN,
-		SOLID,
-		CONNECTED,
-		ANY;
-
-		private static DataResult<Across> parse(String name) {
-			for (Across across : values()) {
-				if (across.name().toLowerCase(Locale.ROOT).equals(name)) return DataResult.success(across);
-			}
-			return DataResult.error(() -> "Unknown across \"" + name + "\", expected open, solid, connected or any");
-		}
-
-		public boolean accepts(Across found) {
-			return this == ANY || found == ANY || this == found;
-		}
-	}
-
-	public record Range(int min, int max) {
-		public static final Range ANY = new Range(Integer.MIN_VALUE, Integer.MAX_VALUE);
-
-		public boolean contains(int value) {
-			return value >= this.min && value <= this.max;
-		}
-
-		public boolean any() {
-			return this.min == Integer.MIN_VALUE && this.max == Integer.MAX_VALUE;
-		}
-	}
-
-	/**
-	 * @param kind 0 for a fixed color, then grass, foliage, dry foliage and water
-	 */
-	public record Tint(int kind, int rgb) {
-		private static final String[] NAMES = {"", "grass", "foliage", "dry_foliage", "water"};
-
-		private static DataResult<Tint> parse(String name) {
-			for (int kind = 1; kind < NAMES.length; kind++) {
-				if (NAMES[kind].equals(name)) return DataResult.success(new Tint(kind, 0));
-			}
-			if (name.length() == 7 && name.charAt(0) == '#') {
-				try {
-					return DataResult.success(new Tint(0, Integer.parseInt(name.substring(1), 16)));
-				} catch (NumberFormatException ignored) {}
-			}
-			return DataResult.error(() -> "Unknown tint \"" + name + "\", expected grass, foliage, dry_foliage, water or #rrggbb");
-		}
-
-		private String name() {
-			return this.kind == 0 ? String.format(Locale.ROOT, "#%06x", this.rgb) : NAMES[this.kind];
-		}
-
-		public int index() {
-			return this.kind == 0 ? TINT_MARK | TINT_FIXED | this.rgb : TINT_MARK | this.kind << 24;
-		}
-
-		public int color(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-			return 0xFF000000 | (this.kind == 0 ? this.rgb : TINTS[this.kind].colorInWorld(state, level, pos));
-		}
 	}
 
 	public record When(
@@ -519,33 +393,37 @@ public final class BlockOverlays {
 		BlockSet notOnto,
 		List<Identifier> ontoModels,
 		List<Identifier> notOntoModels,
-		Across across,
+		BlockOverlayFile.Across across,
 		int edges,
-		Range width,
-		Range drop
+		BlockOverlayFile.Range width,
+		BlockOverlayFile.Range drop
 	) {
-		public static final When ALWAYS = new When(
-			Optional.empty(),
-			BlockSet.EMPTY,
-			BlockSet.EMPTY,
-			BlockSet.EMPTY,
-			List.of(),
-			List.of(),
-			Across.OPEN,
-			TILE | INNER,
-			Range.ANY,
-			Range.ANY
-		);
+		private static When of(BlockOverlayFile.Cast.When when) {
+			int edges = 0;
+			for (BlockOverlayFile.EdgeKind edge : when.edges()) edges |= edge == BlockOverlayFile.EdgeKind.TILE ? TILE : INNER;
+			return new When(
+				when.state(),
+				BlockSet.of(when.restsOn()),
+				BlockSet.of(when.onto()),
+				BlockSet.of(when.notOnto()),
+				when.ontoModels(),
+				when.notOntoModels(),
+				when.across(),
+				edges,
+				when.width(),
+				when.drop()
+			);
+		}
 
 		/**
 		 * @param edge 0 for a cast straight up or down, which passes the edge, width and drop tests
 		 */
-		public boolean source(BlockState source, BlockState restsOn, Across across, int edge, int width, int drop) {
+		public boolean source(BlockState source, BlockState restsOn, BlockOverlayFile.Across across, int edge, int width, int drop) {
 			if (this.state.isPresent() && !this.state.get().matches(source)) return false;
 			if (!this.restsOn.isEmpty() && !this.restsOn.contains(restsOn.getBlock())) return false;
-			if (!this.across.accepts(across)) return false;
+			if (this.across != BlockOverlayFile.Across.ANY && across != BlockOverlayFile.Across.ANY && this.across != across) return false;
 			if (edge == 0) return true;
-			return (this.edges & edge) != 0 && this.width.contains(width) && this.drop.contains(drop);
+			return (this.edges & edge) != 0 && contains(this.width, width) && contains(this.drop, drop);
 		}
 
 		public boolean target(BlockState painted, Set<Identifier> models) {
@@ -562,6 +440,10 @@ public final class BlockOverlays {
 			return false;
 		}
 
+		private static boolean contains(BlockOverlayFile.Range range, int value) {
+			return value >= range.min() && value <= range.max();
+		}
+
 		public boolean usesModels() {
 			return !this.ontoModels.isEmpty() || !this.notOntoModels.isEmpty();
 		}
@@ -574,14 +456,14 @@ public final class BlockOverlays {
 		private final boolean cast;
 		@Nullable private final Identifier texture;
 		private final int depth;
-		@Nullable private final Tint tint;
+		@Nullable private final BlockOverlayFile.Tint tint;
 		@Nullable private volatile Materials materials;
 
-		private Cast(CastData data) {
-			this.toward = data.toward();
-			this.faces = data.faces();
-			this.when = data.when();
-			this.cast = data.cast();
+		private Cast(BlockOverlayFile.Cast data) {
+			this.toward = directions(data.toward());
+			this.faces = faces(data.faces());
+			this.when = When.of(data.when());
+			this.cast = data.draws();
 			this.texture = data.texture().orElse(null);
 			this.depth = data.depth().orElse(0);
 			this.tint = data.tint().orElse(null);
@@ -607,8 +489,10 @@ public final class BlockOverlays {
 			return this.depth / 16F;
 		}
 
-		public @Nullable Tint tint() {
-			return this.tint;
+		public int tintColor(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+			if (this.tint == null) return -1;
+			if (this.tint.source() == BlockOverlayFile.Tint.Source.FIXED) return 0xFF000000 | this.tint.rgb();
+			return 0xFF000000 | TINTS[tintKind(this.tint.source())].colorInWorld(state, level, pos);
 		}
 
 		/**
@@ -645,7 +529,7 @@ public final class BlockOverlays {
 			final Transparency[] layers = {Transparency.NONE, Transparency.TRANSPARENT, Transparency.TRANSLUCENT};
 			final BakedQuad.MaterialInfo[] plain = new BakedQuad.MaterialInfo[3];
 			final BakedQuad.MaterialInfo[] tinted = new BakedQuad.MaterialInfo[3];
-			final int tintIndex = this.tint == null || ModLoader.isModLoaded("sodium") ? -1 : this.tint.index();
+			final int tintIndex = this.tint == null || ModLoader.isModLoaded("sodium") ? -1 : tintIndex(this.tint);
 			for (int i = 0; i < 3; i++) {
 				plain[i] = CellRendering.material(BakedQuad.MaterialInfo.of(material, layers[i], -1, null, 0));
 				tinted[i] = CellRendering.material(BakedQuad.MaterialInfo.of(material, layers[i], tintIndex, null, 0));
@@ -695,14 +579,16 @@ public final class BlockOverlays {
 		private final Retextures.Choice[] plain;
 		@Nullable private volatile Resolved resolved;
 
-		private Retexture(TextureData data) {
-			this.faces = data.faces();
+		private Retexture(BlockOverlayFile.Texture data) {
+			this.faces = sides(data.faces());
 			this.replace = Set.copyOf(data.replace());
 			this.state = data.when().state().orElse(null);
-			this.tests = data.when().tests().toArray(Test[]::new);
+			this.tests = tests(data.when().neighbors());
 			this.tiled = data.tiles().isPresent();
-			this.topEdge = data.topEdge().orElse(null);
-			this.targets = data.tiles().map(Tiles::all).orElseGet(() -> List.of(data.texture().orElseThrow()));
+			this.topEdge = data.topEdge().map(edge -> new float[]{edge.min() / 16F, edge.max() / 16F}).orElse(null);
+			this.targets = data.tiles()
+				.map(tiles -> List.of(tiles.alone(), tiles.joined(), tiles.horizontal(), tiles.vertical(), tiles.corners()))
+				.orElseGet(() -> List.of(data.texture().orElseThrow()));
 			this.plain = new Retextures.Choice[]{new Retextures.Choice(this, null)};
 			this.offsets = new int[Direction.values().length][];
 			for (Direction face : Direction.values()) {
@@ -806,6 +692,23 @@ public final class BlockOverlays {
 			this.resolved = null;
 		}
 
+		private static Test[] tests(Map<BlockOverlayFile.Neighbor, BlockOverlayFile.NeighborTest> neighbors) {
+			final List<Test> tests = new ArrayList<>(neighbors.size());
+			for (BlockOverlayFile.Neighbor neighbor : BlockOverlayFile.Neighbor.values()) {
+				final BlockOverlayFile.NeighborTest test = neighbors.get(neighbor);
+				if (test == null) continue;
+
+				final int[] at = offset(neighbor);
+				final int expect = switch (test.expect()) {
+					case CONNECTED -> CONNECTED;
+					case OPEN -> OPEN;
+					case BLOCKS -> BLOCKS;
+				};
+				tests.add(new Test(at[3] == 1, at[0], at[1], at[2], expect, BlockSet.of(test.blocks())));
+			}
+			return tests.toArray(Test[]::new);
+		}
+
 		/**
 		 * @param faceRelative whether a, b and c are steps to the right of, up and out of the face rather than world x, y and z
 		 * @param expect {@link #CONNECTED}, {@link #OPEN} or {@link #BLOCKS}
@@ -824,8 +727,8 @@ public final class BlockOverlays {
 			this.entries = List.copyOf(entries);
 		}
 
-		private List<ExtraCodecs.TagOrElementLocation> entries() {
-			return this.entries;
+		public static BlockSet of(BlockList blocks) {
+			return blocks.isEmpty() ? EMPTY : new BlockSet(blocks.entries());
 		}
 
 		public boolean isEmpty() {
@@ -869,22 +772,22 @@ public final class BlockOverlays {
 		private final boolean drops;
 		private final Map<BlockState, Retexture[][]> candidates = new ConcurrentHashMap<>();
 
-		private Overlay(Definition definition) {
-			this.blocks = definition.blocks();
-			this.connectsTo = definition.connectsTo();
-			final List<Cast> casts = new ArrayList<>(definition.casts().size());
+		private Overlay(BlockOverlayFile file) {
+			this.blocks = BlockSet.of(file.blocks());
+			this.connectsTo = BlockSet.of(file.connectsTo());
+			final List<Cast> casts = new ArrayList<>(file.casts().size());
 			int directions = 0;
 			boolean drops = false;
-			for (CastData data : definition.casts()) {
+			for (BlockOverlayFile.Cast data : file.casts()) {
 				final Cast cast = new Cast(data);
 				casts.add(cast);
 				directions |= cast.toward;
-				drops |= !cast.when.drop().any();
+				drops |= !cast.when.drop().equals(BlockOverlayFile.Range.ANY);
 			}
 			this.casts = List.copyOf(casts);
-			final List<Retexture> textures = new ArrayList<>(definition.textures().size());
+			final List<Retexture> textures = new ArrayList<>(file.textures().size());
 			int textureFaces = 0;
-			for (TextureData data : definition.textures()) {
+			for (BlockOverlayFile.Texture data : file.textures()) {
 				final Retexture texture = new Retexture(data);
 				textures.add(texture);
 				textureFaces |= texture.faces();
@@ -970,59 +873,6 @@ public final class BlockOverlays {
 		BakedQuad.MaterialInfo @Nullable [] overlayTinted
 	) {}
 
-	private record CastData(int toward, int faces, When when, boolean cast, Optional<Identifier> texture, Optional<Integer> depth, Optional<Tint> tint) {}
-
-	private record Tiles(Identifier alone, Identifier joined, Identifier horizontal, Identifier vertical, Identifier corners) {
-		private List<Identifier> all() {
-			return List.of(this.alone, this.joined, this.horizontal, this.vertical, this.corners);
-		}
-	}
-
-	private record TextureWhen(Optional<StatePropertiesPredicate> state, List<Retexture.Test> tests) {
-		private static final TextureWhen ALWAYS = new TextureWhen(Optional.empty(), List.of());
-
-		private static DataResult<TextureWhen> parse(Map<String, Dynamic<?>> entries) {
-			Optional<StatePropertiesPredicate> state = Optional.empty();
-			final List<Retexture.Test> tests = new ArrayList<>(entries.size());
-			for (Map.Entry<String, Dynamic<?>> entry : entries.entrySet()) {
-				final String key = entry.getKey();
-				if (key.equals("state")) {
-					final DataResult<StatePropertiesPredicate> parsed = StatePropertiesPredicate.CODEC.parse(entry.getValue());
-					if (parsed.isError()) return DataResult.error(() -> "Bad \"state\": " + parsed.error().orElseThrow().message());
-					state = parsed.result();
-					continue;
-				}
-
-				final int[] at = NEIGHBORS.get(key);
-				if (at == null) {
-					return DataResult.error(() -> "Unknown neighbor \"" + key + "\", expected state, front, a direction or a face direction");
-				}
-
-				final DataResult<Retexture.Test> test = expectation(entry.getValue(), at);
-				if (test.isError()) return DataResult.error(() -> "Bad \"" + key + "\": " + test.error().orElseThrow().message());
-
-				tests.add(test.getOrThrow());
-			}
-			return DataResult.success(new TextureWhen(state, List.copyOf(tests)));
-		}
-
-		private static DataResult<Retexture.Test> expectation(Dynamic<?> value, int[] at) {
-			final boolean faceRelative = at[3] == 1;
-			final Optional<String> word = Codec.STRING.parse(value).result();
-			if (word.isPresent()) {
-				if (word.get().equals("connected")) return DataResult.success(new Retexture.Test(faceRelative, at[0], at[1], at[2], Retexture.CONNECTED, BlockSet.EMPTY));
-				if (word.get().equals("open")) return DataResult.success(new Retexture.Test(faceRelative, at[0], at[1], at[2], Retexture.OPEN, BlockSet.EMPTY));
-				return ExtraCodecs.TAG_OR_ELEMENT_ID.parse(value)
-					.map(entry -> new Retexture.Test(faceRelative, at[0], at[1], at[2], Retexture.BLOCKS, new BlockSet(List.of(entry))));
-			}
-			return BLOCKS.parse(value).map(entries -> new Retexture.Test(faceRelative, at[0], at[1], at[2], Retexture.BLOCKS, new BlockSet(entries)));
-		}
-	}
-
-	private record TextureData(int faces, List<Identifier> replace, TextureWhen when, Optional<float[]> topEdge, Optional<Identifier> texture, Optional<Tiles> tiles) {}
-
-	private record Definition(BlockSet blocks, BlockSet connectsTo, List<CastData> casts, List<TextureData> textures) {}
-
 	private static final class Listener extends SimplePreparableReloadListener<List<Overlay>> {
 		@Override
 		protected List<Overlay> prepare(ResourceManager manager, ProfilerFiller profiler) {
@@ -1031,7 +881,7 @@ public final class BlockOverlays {
 				final Identifier id = OVERLAYS_LISTER.fileToId(file.getKey());
 				try (Reader reader = file.getValue().openAsReader()) {
 					final JsonElement json = JsonParser.parseReader(reader);
-					DEFINITION.parse(JsonOps.INSTANCE, json)
+					BlockOverlayFile.CODEC.parse(JsonOps.INSTANCE, json)
 						.ifSuccess(definition -> found.add(new Overlay(definition)))
 						.ifError(error -> FrozenLibConstants.LOGGER.error("Could not read block overlay {} from {}: {}", id, file.getValue().sourcePackId(), error.message()));
 				} catch (Exception exception) {

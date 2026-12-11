@@ -30,6 +30,8 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;
+import net.frozenblock.lib.sound.api.filter.AudioFilterFile;
+import net.frozenblock.lib.sound.api.filter.FilterCondition;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -68,7 +70,7 @@ public final class AudioFilterLoader {
 		for (Map.Entry<Identifier, Resource> resource : AUDIO_FILTER_LISTER.listMatchingResources(manager).entrySet()) {
 			final Identifier id = AUDIO_FILTER_LISTER.fileToId(resource.getKey());
 			try (Reader reader = resource.getValue().openAsReader()) {
-				AudioFilterResource.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+				AudioFilterFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
 					.ifSuccess(data -> found.add(new Entry(id, data)))
 					.ifError(error -> FrozenLibConstants.LOGGER.error(
 						"Could not read audio filter {} from {}: {}",
@@ -83,7 +85,22 @@ public final class AudioFilterLoader {
 		return found;
 	}
 
-	public record Entry(Identifier id, AudioFilterResource file) {}
+	private static int kinds(FilterCondition condition) {
+		return switch (condition) {
+			case FilterCondition.AllOf all -> kinds(all.terms());
+			case FilterCondition.AnyOf any -> kinds(any.terms());
+			case FilterCondition.Not not -> kinds(not.term());
+			default -> 1 << condition.kind().ordinal();
+		};
+	}
+
+	private static int kinds(List<FilterCondition> terms) {
+		int kinds = 0;
+		for (FilterCondition term : terms) kinds |= kinds(term);
+		return kinds;
+	}
+
+	public record Entry(Identifier id, AudioFilterFile file) {}
 
 	public static final class Loaded {
 		private static final Comparator<Entry> ORDER = Comparator.<Entry, String>comparing(entry -> entry.file().slot())
@@ -107,13 +124,13 @@ public final class AudioFilterLoader {
 			int categories = 0;
 			int soundKinds = 0;
 			for (int i = 0; i < entries.size(); i++) {
-				final AudioFilterResource file = entries.get(i).file();
+				final AudioFilterFile file = entries.get(i).file();
 				if (slots.isEmpty() || !slots.getLast().equals(file.slot())) {
 					slots.add(file.slot());
 					starts.add(i);
 				}
 				categories |= file.categories();
-				if (file.testedAt().atSound()) soundKinds |= file.condition().kinds();
+				if (file.testedAt().atSound()) soundKinds |= kinds(file.condition());
 			}
 			starts.add(entries.size());
 			this.slots = slots.toArray(String[]::new);
@@ -163,7 +180,7 @@ public final class AudioFilterLoader {
 			return this.entries.get(file).id();
 		}
 
-		public AudioFilterResource file(int file) {
+		public AudioFilterFile file(int file) {
 			return this.entries.get(file).file();
 		}
 
@@ -172,7 +189,7 @@ public final class AudioFilterLoader {
 		}
 
 		public boolean testsMovingSounds() {
-			return (this.soundKinds & ~FilterCondition.Kind.DIMENSION.bit()) != 0;
+			return (this.soundKinds & ~(1 << FilterCondition.Kind.DIMENSION.ordinal())) != 0;
 		}
 
 		public boolean affects(int file, SoundSource category, Identifier sound) {
