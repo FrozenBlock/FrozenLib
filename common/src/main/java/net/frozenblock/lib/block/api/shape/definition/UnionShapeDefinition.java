@@ -27,7 +27,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
-import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -35,9 +34,8 @@ import org.jetbrains.annotations.Nullable;
 
 public record UnionShapeDefinition(List<ShapeDefinition> shapeDefinitions) implements ShapeDefinition {
 	public static final MapCodec<UnionShapeDefinition> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-		FormatCodecs.nonEmptyList(Codec.lazyInitialized(() -> ShapeDefinition.CODEC).listOf()).fieldOf("union").forGetter(UnionShapeDefinition::shapeDefinitions)
+		Codec.lazyInitialized(() -> ShapeDefinition.CODEC).listOf(1, Integer.MAX_VALUE).fieldOf("union").forGetter(UnionShapeDefinition::shapeDefinitions)
 	).apply(instance, UnionShapeDefinition::new));
-	static final Codec<ShapeDefinition> SHORT = FormatCodecs.upcast(MAP_CODEC.codec(), UnionShapeDefinition.class);
 
 	public UnionShapeDefinition {
 		shapeDefinitions = List.copyOf(shapeDefinitions);
@@ -49,9 +47,7 @@ public record UnionShapeDefinition(List<ShapeDefinition> shapeDefinitions) imple
 
 	@Override
 	public boolean refersTo(TypedShapeDefinition.Type type) {
-		for (ShapeDefinition shapeDefinition : this.shapeDefinitions) {
-			if (shapeDefinition.refersTo(type)) return true;
-		}
+		for (ShapeDefinition shapeDefinition : this.shapeDefinitions) if (shapeDefinition.refersTo(type)) return true;
 		return false;
 	}
 

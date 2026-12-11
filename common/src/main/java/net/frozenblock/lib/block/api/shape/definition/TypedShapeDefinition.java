@@ -17,7 +17,6 @@
 
 package net.frozenblock.lib.block.api.shape.definition;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.function.BiFunction;
@@ -25,7 +24,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
-import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -49,10 +47,6 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 	public static final MapCodec<TypedShapeDefinition> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 		Type.CODEC.fieldOf("shape").forGetter(TypedShapeDefinition::shape)
 	).apply(instance, TypedShapeDefinition::new));
-	static final Codec<ShapeDefinition> NAME = FormatCodecs.upcast(
-		Type.CODEC.xmap(TypedShapeDefinition::new, TypedShapeDefinition::shape),
-		TypedShapeDefinition.class
-	);
 
 	@Override
 	public MapCodec<? extends ShapeDefinition> codec() {
@@ -81,7 +75,7 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 		}
 
 		if (this.shape == Type.SELECTION) {
-			if (role == ShapeGetter.Role.COLLISION) throw new IllegalStateException("Typed shape definition (selection, collision,) is not being handled as a special case");
+			if (role == ShapeGetter.Role.COLLISION) throw new IllegalStateException("Typed shape definition (shape[selection], role[COLLISION]) is not being handled as a special case");
 
 			return getFromCacheOrCreate.apply(
 				new Key(Type.SELECTION, role),
@@ -112,7 +106,10 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 	@Override
 	public ShapeGetter compileSpecialCase(BlockState state, BlockShapes.Compile compile) {
 		if (this.shape != Type.SELECTION || compile.role() != ShapeGetter.Role.COLLISION) {
-			throw new IllegalStateException("Trying to compile typed shape definition as special case, but isn't a special case");
+			throw new IllegalStateException(
+				"Trying to compile typed shape definition as special case, but isn't a special case: "
+				+ "shape[" + this.shape.getSerializedName() + "], role[" + compile.role().name() + "]"
+			);
 		}
 
 		return getShapeGetterForSelectionTypeCollision(state, compile);

@@ -18,6 +18,7 @@
 package net.frozenblock.lib.block.api.shape.definition;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -28,18 +29,30 @@ import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.frozenblock.lib.registry.FrozenLibBuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * A shape as block shape and outline files write it. A name is a {@link TypedShapeDefinition}, a list of boxes or a map with
- * {@code boxes} a {@link BoxShapeDefinition} and a map with {@code union} a {@link UnionShapeDefinition}; a map with a
- * {@code type} is read by that type's codec. Shapes are written in the short form when they have one.
- */
 public interface ShapeDefinition {
 	Codec<ShapeDefinition> CODEC = FrozenLibBuiltInRegistries.SHAPE_DEFINITION_TYPE.byNameCodec().dispatch(ShapeDefinition::codec, Function.identity());
+	Codec<ShapeDefinition> SHAPE_CODEC = CODEC.validate(ShapeDefinition::validateShape);
+	Codec<ShapeDefinition> SELECTION_CODEC = CODEC.validate(ShapeDefinition::validateSelection);
+	Codec<ShapeDefinition> OUTLINE_SELECTION_CODEC = CODEC.validate(
+		definition -> definition.equals(TypedShapeDefinition.SAME)
+			? DataResult.success(definition)
+			: validateSelection(definition)
+		);
+
+	private static DataResult<ShapeDefinition> validateShape(ShapeDefinition definition) {
+		if (definition.refersTo(TypedShapeDefinition.Type.SAME)) return DataResult.error(() -> "\"same\" can only be used for an outline shape override's selection shape");
+		return DataResult.success(definition);
+	}
+
+	private static DataResult<ShapeDefinition> validateSelection(ShapeDefinition definition) {
+		if (definition.refersTo(TypedShapeDefinition.Type.SELECTION)) return DataResult.error(() -> "A selection can't be made of the selection itself");
+		return validateShape(definition);
+	}
 
 	MapCodec<? extends ShapeDefinition> codec();
 
 	/**
-	 * @return whether this is or contains a typed shape of that type
+	 * @return Whether this is, or contains, a typed shape of that {@link TypedShapeDefinition.Type}.
 	 */
 	default boolean refersTo(TypedShapeDefinition.Type type) {
 		return false;
@@ -57,6 +70,6 @@ public interface ShapeDefinition {
 	}
 
 	default ShapeGetter compileSpecialCase(BlockState state, BlockShapes.Compile compile) {
-		throw new IllegalStateException("Trying to compile special case for... a non-special case.");
+		throw new IllegalStateException("Attempted to compile special case for: [" + state + ", " + this + ", role[" + compile.role().name() + "]");
 	}
 }

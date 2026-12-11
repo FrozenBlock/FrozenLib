@@ -20,7 +20,6 @@ package net.frozenblock.lib.block.api;
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.List;
-import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -28,11 +27,16 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Blocks and block tags, written as an id or {@code #tag}, or a list of them.
+ * Defines a list of {@link Block}s.
+ * <p>
+ * Can be written as either an {@link net.minecraft.resources.Identifier Identifier}, a {@link TagKey}, or a {@link List} of both.
  */
 public record BlockList(List<ExtraCodecs.TagOrElementLocation> entries) {
 	public static final BlockList EMPTY = new BlockList(List.of());
-	public static final Codec<BlockList> CODEC = FormatCodecs.listOrSingle(ExtraCodecs.TAG_OR_ELEMENT_ID).xmap(BlockList::new, BlockList::entries);
+	public static final Codec<BlockList> CODEC = ExtraCodecs.compactListCodec(
+		ExtraCodecs.TAG_OR_ELEMENT_ID,
+		ExtraCodecs.TAG_OR_ELEMENT_ID.listOf(1, Integer.MAX_VALUE)
+	).xmap(BlockList::new, BlockList::entries);
 
 	public BlockList {
 		entries = List.copyOf(entries);
@@ -45,6 +49,7 @@ public record BlockList(List<ExtraCodecs.TagOrElementLocation> entries) {
 				.orElseThrow(() -> new IllegalArgumentException(block + " is not registered"));
 			entries.add(new ExtraCodecs.TagOrElementLocation(key.identifier(), false));
 		}
+
 		return new BlockList(entries);
 	}
 
@@ -65,6 +70,7 @@ public record BlockList(List<ExtraCodecs.TagOrElementLocation> entries) {
 	public BlockList and(BlockList other) {
 		if (other.entries.isEmpty()) return this;
 		if (this.entries.isEmpty()) return other;
+
 		final List<ExtraCodecs.TagOrElementLocation> entries = new ArrayList<>(this.entries);
 		entries.addAll(other.entries);
 		return new BlockList(entries);
