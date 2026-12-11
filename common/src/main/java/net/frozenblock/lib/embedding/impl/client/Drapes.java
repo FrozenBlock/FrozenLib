@@ -864,6 +864,16 @@ public final class Drapes {
 			return hit.cast().tintColor(Drapes.this.level, Drapes.this.pos, this.state);
 		}
 
+		private boolean hiddenBySame(Direction face) {
+			if (this.part != null || this.state.canOcclude()) return false;
+
+			final BlockPos next = Drapes.this.pos.relative(face);
+			final BlockState neighbor = Drapes.this.level.getBlockState(next);
+			return neighbor.is(this.state.getBlock())
+				&& neighbor.isCollisionShapeFullBlock(Drapes.this.level, next)
+				&& this.state.isCollisionShapeFullBlock(Drapes.this.level, Drapes.this.pos);
+		}
+
 		/**
 		 * @param bounds the face, as {minX, minY, minZ, maxX, maxY, maxZ}
 		 * @param from the model part the face comes from, when known
@@ -871,7 +881,7 @@ public final class Drapes {
 		 */
 		public @Nullable List<Piece> pieces(Direction face, float[] bounds, @Nullable BlockStateModelPart from) {
 			final int normal = face.getAxis().ordinal();
-			if (bounds[3 + normal] - bounds[normal] > FLAT) return null;
+			if (bounds[3 + normal] - bounds[normal] > FLAT || this.hiddenBySame(face)) return null;
 
 			final int[] axes = CasingClip.planeAxes(face);
 			final float plane = bounds[normal];

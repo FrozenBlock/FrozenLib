@@ -44,6 +44,6 @@ public abstract class SnowyBlockMixin {
 		@Local(argsOnly = true) LevelReader level,
 		@Local(argsOnly = true, ordinal = 1) BlockPos abovePos
 	) {
-		return original.call(aboveState) || LayerSnowfall.hasEmbeddedSnow(level, abovePos);
+		return original.call(aboveState) || LayerSnowfall.hasSnowOnFloor(level, abovePos);
 	}
 }

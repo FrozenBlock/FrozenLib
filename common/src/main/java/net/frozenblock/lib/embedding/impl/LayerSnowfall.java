@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.jetbrains.annotations.ApiStatus;
@@ -70,7 +72,7 @@ public final class LayerSnowfall {
 	}
 
 	public static boolean fall(Level level, BlockPos pos, BlockState snow, int accumulation) {
-		final BlockPos target = level.getBlockState(pos).isAir() ? pos.below() : pos;
+		final BlockPos target = lowerHalf(level, level.getBlockState(pos).isAir() ? pos.below() : pos);
 		if (!target.equals(pos) && StepSurfaces.stepped(level.getBlockState(target))) {
 			final int layers = Math.min(accumulation, MAX_LAYERS);
 			final boolean around = EmbeddedBlocksImpl.landAround(level, target, snow, layers);
@@ -87,14 +89,23 @@ public final class LayerSnowfall {
 		return true;
 	}
 
+	public static BlockPos lowerHalf(BlockGetter level, BlockPos pos) {
+		final BlockState state = level.getBlockState(pos);
+		if (!state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.UPPER) return pos;
+
+		final BlockPos below = pos.below();
+		return level.getBlockState(below).is(state.getBlock()) ? below : pos;
+	}
+
 	public static boolean fallInWorldgen(WorldGenLevel level, BlockPos pos, BlockState snow) {
-		final BlockPos target = level.getBlockState(pos).isAir() ? pos.below() : pos;
+		final BlockPos aimed = level.getBlockState(pos).isAir() ? pos.below() : pos;
+		final BlockPos target = lowerHalf(level, aimed);
 		final BlockState host = level.getBlockState(target);
 		final List<Embed> parts = EmbeddedBlocksImpl.get(level, target);
 		if (!target.equals(pos) && StepSurfaces.stepped(host)) return stepsInWorldgen(level, target, host, parts, snow);
 
 		final Embed layer;
-		if (target.equals(pos) || canLayerAround(level, target, host, parts, snow)) {
+		if (target.equals(pos) || !target.equals(aimed) || canLayerAround(level, target, host, parts, snow)) {
 			if (!CellPartRules.canLayerInto(host, snow) || hasLayer(parts)) return false;
 			layer = new Embed(snow);
 		} else {
@@ -144,9 +155,9 @@ public final class LayerSnowfall {
 		return CellPartRules.canLayerInto(host, snow) && !hasLayer(parts) && level.getFluidState(pos).isEmpty() && snow.canSurvive(level, pos);
 	}
 
-	public static boolean hasEmbeddedSnow(BlockGetter level, BlockPos pos) {
+	public static boolean hasSnowOnFloor(BlockGetter level, BlockPos pos) {
 		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
-			if (part.state().is(BlockTags.SNOW) && !CellPartRules.isAttached(part)) return true;
+			if (part.state().is(BlockTags.SNOW) && CellPartRules.isLayer(part)) return true;
 		}
 		return false;
 	}

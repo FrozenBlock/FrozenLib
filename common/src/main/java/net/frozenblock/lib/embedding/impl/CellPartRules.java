@@ -168,7 +168,7 @@ public final class CellPartRules {
 	}
 
 	public static boolean layerFits(BlockState primary, BlockState layer) {
-		if (!EmbedRulesImpl.holdsContent(primary) || isFull(layer) || Block.isFaceFull(shape(primary), Direction.DOWN)) return false;
+		if (!EmbedRulesImpl.holdsContent(primary) || isFull(layer) || coversFloor(primary, shape(primary))) return false;
 		return standsInLayer(primary, Vec3.ZERO) || !Shapes.joinIsNotEmpty(shape(layer), shape(primary), BooleanOp.AND);
 	}
 
@@ -183,7 +183,11 @@ public final class CellPartRules {
 	public static boolean standsInLayer(BlockState state, Vec3 offset) {
 		if (!offset.equals(Vec3.ZERO)) return false;
 		final VoxelShape shape = shape(state);
-		return !shape.isEmpty() && shape.min(Direction.Axis.Y) <= SURFACE && !Block.isFaceFull(shape, Direction.DOWN);
+		return !shape.isEmpty() && shape.min(Direction.Axis.Y) <= SURFACE && !coversFloor(state, shape);
+	}
+
+	private static boolean coversFloor(BlockState state, VoxelShape shape) {
+		return Block.isFaceFull(shape, Direction.DOWN) && Block.isFaceFull(state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), Direction.DOWN);
 	}
 
 	public static boolean canRestOn(BlockState host, BlockState block) {

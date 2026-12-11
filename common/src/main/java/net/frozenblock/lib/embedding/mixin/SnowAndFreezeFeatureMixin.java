@@ -94,7 +94,7 @@ public abstract class SnowAndFreezeFeatureMixin {
 	)
 	private boolean frozenLib$snowyOnlyUnderSnow(WorldGenLevel level, BlockPos pos, BlockState snowy, int flags, Operation<Boolean> original) {
 		final BlockPos above = pos.above();
-		if (!level.getBlockState(above).is(BlockTags.SNOW) && !LayerSnowfall.hasEmbeddedSnow(level, above)) return false;
+		if (!level.getBlockState(above).is(BlockTags.SNOW) && !LayerSnowfall.hasSnowOnFloor(level, above)) return false;
 		return original.call(level, pos, snowy, flags);
 	}
 }

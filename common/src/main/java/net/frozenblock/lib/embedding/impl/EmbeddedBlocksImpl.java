@@ -1559,6 +1559,16 @@ public final class EmbeddedBlocksImpl {
 			return null;
 		}
 
+		if (!stackable && inside && target < 0 && CellPartRules.isStackable(hitState)) {
+			final int buried = partOf(hitParts, placing.getBlock());
+			if (buried >= 0) {
+				final InteractionResult mixed = mixPart(context, item, hitPos, hitState, hitParts, buried);
+				if (mixed != null) return mixed;
+				final InteractionResult grown = growPart(context, item, hitPos, hitParts, buried);
+				if (grown != null) return grown;
+			}
+		}
+
 		if (face == Direction.UP && target < 0 && StepSurfaces.stepped(hitState)) {
 			final InteractionResult result = restOnStep(context, item, hitPos, hitState, hitParts);
 			if (result != null) return result;
@@ -1575,11 +1585,21 @@ public final class EmbeddedBlocksImpl {
 		}
 
 		if (stackable) {
-			if (context.replacingClickedOnBlock() && CellPartRules.canLayerInto(level.getBlockState(context.getClickedPos()), placing)) {
-				final InteractionResult result = layerInto(context, item, context.getClickedPos());
-				if (result != null) return result;
+			if (!context.replacingClickedOnBlock()) {
+				final BlockPos clicked = LayerSnowfall.lowerHalf(level, hitPos);
+				if (CellPartRules.canLayerInto(level.getBlockState(clicked), placing)) {
+					final InteractionResult result = layerInto(context, item, clicked);
+					if (result != null) return result;
+				}
 			}
-			return context.canPlace() ? null : layerInto(context, item, context.getClickedPos());
+
+			final BlockPos placed = LayerSnowfall.lowerHalf(level, context.getClickedPos());
+			if (CellPartRules.canLayerInto(level.getBlockState(placed), placing)) {
+				final InteractionResult result = layerInto(context, item, placed);
+				if (result != null) return result;
+				if (get(level, placed).stream().anyMatch(part -> CellPartRules.isLayer(part) && part.state().is(placing.getBlock()))) return InteractionResult.FAIL;
+			}
+			return null;
 		}
 
 		if (target < 0 && inside && face.getAxis().isHorizontal() && CellPartRules.canAttachTo(hitState)) {
@@ -1593,6 +1613,13 @@ public final class EmbeddedBlocksImpl {
 		}
 
 		return context.canPlace() ? null : share(context, item, context.getClickedPos());
+	}
+
+	private static int partOf(List<Embed> parts, Block block) {
+		for (int i = 0; i < parts.size(); i++) {
+			if (!CellPartRules.isMixMarker(parts.get(i)) && parts.get(i).state().is(block)) return i;
+		}
+		return -1;
 	}
 
 	private static int standingOnClicked(BlockPlaceContext context, BlockPos pos, BlockState primary, List<Embed> parts, int target) {
@@ -1675,7 +1702,7 @@ public final class EmbeddedBlocksImpl {
 	private static @Nullable InteractionResult growPart(BlockPlaceContext context, BlockItem item, BlockPos pos, List<Embed> parts, int index) {
 		final Level level = context.getLevel();
 		final Embed part = parts.get(index);
-		final BlockPlaceContext placing = new CellPlaceContext(context, pos);
+		final BlockPlaceContext placing = new CellPlaceContext(context, pos, CellPartRules.isStackable(part.state()) ? Direction.UP : context.getClickedFace());
 		final BlockState grown = withItemState(
 			context,
 			CellPartContext.call(level, pos, part, () -> part.state().canBeReplaced(placing) ? item.getBlock().getStateForPlacement(placing) : null)
@@ -2882,12 +2909,16 @@ public final class EmbeddedBlocksImpl {
 
 	private static final class CellPlaceContext extends BlockPlaceContext {
 		private CellPlaceContext(BlockPlaceContext context, BlockPos pos) {
+			this(context, pos, context.getClickedFace());
+		}
+
+		private CellPlaceContext(BlockPlaceContext context, BlockPos pos, Direction face) {
 			super(
 				context.getLevel(),
 				context.getPlayer(),
 				context.getHand(),
 				context.getItemInHand(),
-				new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, false)
+				new BlockHitResult(context.getClickLocation(), face, pos, false)
 			);
 			this.replaceClicked = true;
 		}

@@ -82,10 +82,10 @@ public final class FilterPoint {
 			for (Direction side : OPEN_SIDES) {
 				final BlockState next = level.getBlockState(this.above.setWithOffset(this.pos, side));
 				if (closed(next)) continue;
+				if (side.getStepX() != 0) this.x = this.pos.getX() + Math.max(side.getStepX(), 0);
+				if (side.getStepY() != 0) this.y = this.pos.getY() + Math.max(side.getStepY(), 0);
+				if (side.getStepZ() != 0) this.z = this.pos.getZ() + Math.max(side.getStepZ(), 0);
 				this.pos.set(this.above);
-				this.x += side.getStepX();
-				this.y += side.getStepY();
-				this.z += side.getStepZ();
 				state = next;
 				break;
 			}
