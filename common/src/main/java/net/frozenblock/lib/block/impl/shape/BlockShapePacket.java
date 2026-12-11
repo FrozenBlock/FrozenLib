@@ -26,10 +26,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
-public record BlockShapePacket(List<BlockShapeData.RawFile> files) implements CustomPacketPayload {
+public record BlockShapePacket(List<BlockShapeData.Raw> files) implements CustomPacketPayload {
 	public static final Type<BlockShapePacket> PACKET_TYPE = new Type<>(FrozenLibConstants.id("block_shape"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, BlockShapePacket> STREAM_CODEC = StreamCodec.composite(
-		BlockShapeData.RawFile.STREAM_CODEC.apply(ByteBufCodecs.list()).cast(), BlockShapePacket::files,
+		BlockShapeData.Raw.STREAM_CODEC.apply(ByteBufCodecs.list()).cast(), BlockShapePacket::files,
 		BlockShapePacket::new
 	);
 

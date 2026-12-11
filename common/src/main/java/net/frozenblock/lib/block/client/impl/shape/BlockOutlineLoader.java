@@ -39,7 +39,7 @@ import org.jetbrains.annotations.ApiStatus;
 @UtilityClass
 public final class BlockOutlineLoader {
 	public static final FileToIdConverter BLOCK_OUTLINE_LISTER = FileToIdConverter.json(FrozenLibConstants.MOD_ID + "/block_outline");
-	private static volatile List<BlockShapeData.RawFile> files = List.of();
+	private static volatile List<BlockShapeData.Raw> files = List.of();
 
 	public static void init() {
 		FrozenLibResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(FrozenLibConstants.id("block_outline"), new Listener());
@@ -51,14 +51,14 @@ public final class BlockOutlineLoader {
 		BlockShapes.log("Block outline", BlockShapes.outlineFiles(), problems);
 	}
 
-	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.RawFile>> {
+	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.Raw>> {
 		@Override
-		protected List<BlockShapeData.RawFile> prepare(ResourceManager manager, ProfilerFiller profiler) {
+		protected List<BlockShapeData.Raw> prepare(ResourceManager manager, ProfilerFiller profiler) {
 			return BlockShapeLoader.read(manager, BLOCK_OUTLINE_LISTER);
 		}
 
 		@Override
-		protected void apply(List<BlockShapeData.RawFile> read, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(List<BlockShapeData.Raw> read, ResourceManager manager, ProfilerFiller profiler) {
 			files = read;
 			if (Minecraft.getInstance().level != null) rebuild();
 		}

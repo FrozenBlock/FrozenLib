@@ -36,8 +36,7 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 public final class BlockShapeData {
 
-	@Nullable
-	public static <T> T read(RawFile raw, Codec<T> codec, List<String> problems) {
+	public static <T> @Nullable T read(Raw raw, Codec<T> codec, List<String> problems) {
 		final JsonElement json;
 		try {
 			json = JsonParser.parseString(raw.text());
@@ -51,12 +50,12 @@ public final class BlockShapeData {
 		return file.result().orElse(null);
 	}
 
-	public record RawFile(Identifier id, String pack, String text) {
-		public static final StreamCodec<ByteBuf, RawFile> STREAM_CODEC = StreamCodec.composite(
-			Identifier.STREAM_CODEC, RawFile::id,
-			ByteBufCodecs.STRING_UTF8, RawFile::pack,
-			ByteBufCodecs.stringUtf8(1 << 20), RawFile::text,
-			RawFile::new
+	public record Raw(Identifier id, String pack, String text) {
+		public static final StreamCodec<ByteBuf, Raw> STREAM_CODEC = StreamCodec.composite(
+			Identifier.STREAM_CODEC, Raw::id,
+			ByteBufCodecs.STRING_UTF8, Raw::pack,
+			ByteBufCodecs.stringUtf8(1 << 20), Raw::text,
+			Raw::new
 		);
 
 		public String where() {

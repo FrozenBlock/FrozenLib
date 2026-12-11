@@ -48,9 +48,9 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 public final class BlockShapeLoader {
 	public static final FileToIdConverter BLOCK_SHAPE_LISTER = FileToIdConverter.json("frozenlib/block_shape");
-	private static volatile List<BlockShapeData.RawFile> server = List.of();
-	private static volatile List<BlockShapeData.RawFile> built = List.of();
-	@Nullable private static volatile List<BlockShapeData.RawFile> synced;
+	private static volatile List<BlockShapeData.Raw> server = List.of();
+	private static volatile List<BlockShapeData.Raw> built = List.of();
+	@Nullable private static volatile List<BlockShapeData.Raw> synced;
 	@Nullable private static volatile MinecraftServer running;
 
 	public static void init() {
@@ -69,7 +69,7 @@ public final class BlockShapeLoader {
 		});
 	}
 
-	public static void receive(List<BlockShapeData.RawFile> files) {
+	public static void receive(List<BlockShapeData.Raw> files) {
 		if (running != null) return;
 		synced = List.copyOf(files);
 		rebuild(files);
@@ -81,12 +81,12 @@ public final class BlockShapeLoader {
 		rebuild(List.of());
 	}
 
-	private static List<BlockShapeData.RawFile> synced() {
-		final List<BlockShapeData.RawFile> received = synced;
+	private static List<BlockShapeData.Raw> synced() {
+		final List<BlockShapeData.Raw> received = synced;
 		return received == null ? List.of() : received;
 	}
 
-	private static void rebuild(List<BlockShapeData.RawFile> files) {
+	private static void rebuild(List<BlockShapeData.Raw> files) {
 		final List<String> problems = BlockShapes.rebuildData(files);
 		BlockShapes.log("Block shape", BlockShapes.dataFiles(), problems);
 	}
@@ -104,12 +104,12 @@ public final class BlockShapeLoader {
 	/**
 	 * @return the top pack's file for each id, ordered by pack and then id
 	 */
-	public static List<BlockShapeData.RawFile> read(ResourceManager manager, FileToIdConverter files) {
+	public static List<BlockShapeData.Raw> read(ResourceManager manager, FileToIdConverter files) {
 		final Map<String, Integer> packOrder = new HashMap<>();
 		final List<PackResources> packs = manager.listPacks().toList();
 		for (int i = 0; i < packs.size(); i++) packOrder.put(packs.get(i).packId(), i);
 
-		final List<BlockShapeData.RawFile> found = new ArrayList<>();
+		final List<BlockShapeData.Raw> found = new ArrayList<>();
 		for (Map.Entry<Identifier, Resource> file : files.listMatchingResources(manager).entrySet()) {
 			final Identifier id = files.fileToId(file.getKey());
 			final Resource resource = file.getValue();
@@ -117,24 +117,24 @@ public final class BlockShapeLoader {
 				final StringBuilder text = new StringBuilder();
 				final char[] buffer = new char[4096];
 				for (int read; (read = reader.read(buffer)) >= 0; ) text.append(buffer, 0, read);
-				found.add(new BlockShapeData.RawFile(id, resource.sourcePackId(), text.toString()));
+				found.add(new BlockShapeData.Raw(id, resource.sourcePackId(), text.toString()));
 			} catch (IOException exception) {
 				FrozenLibConstants.LOGGER.error("Could not read {} from {}", id, resource.sourcePackId(), exception);
 			}
 		}
 
-		found.sort(Comparator.<BlockShapeData.RawFile>comparingInt(file -> packOrder.getOrDefault(file.pack(), -1)).thenComparing(BlockShapeData.RawFile::id));
+		found.sort(Comparator.<BlockShapeData.Raw>comparingInt(file -> packOrder.getOrDefault(file.pack(), -1)).thenComparing(BlockShapeData.Raw::id));
 		return List.copyOf(found);
 	}
 
-	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.RawFile>> {
+	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.Raw>> {
 		@Override
-		protected List<BlockShapeData.RawFile> prepare(ResourceManager manager, ProfilerFiller profiler) {
+		protected List<BlockShapeData.Raw> prepare(ResourceManager manager, ProfilerFiller profiler) {
 			return read(manager, BLOCK_SHAPE_LISTER);
 		}
 
 		@Override
-		protected void apply(List<BlockShapeData.RawFile> files, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(List<BlockShapeData.Raw> files, ResourceManager manager, ProfilerFiller profiler) {
 			server = files;
 		}
 	}

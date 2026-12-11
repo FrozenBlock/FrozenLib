@@ -70,17 +70,17 @@ public record BlockShapeOverride(
 	List<Case> cases,
 	List<Connection> connections
 ) {
-	private static final String BLOCK_LIST_KEY = "blocks";
-	private static final String SHAPE_DEFINITION_KEY = "shape_shape";
-	private static final String SELECTION_DEFINITION_KEY = "selection_shape";
-	private static final String COLLISION_DEFINITION_KEY = "collision_shape";
-	private static final String BODY_DEFINITION_KEY = "body_shape";
-	private static final String SURFACE_DEFINITION_KEY = "surface_shape";
-	private static final String RANDOM_OFFSET_KEY = "random_offset";
+	public static final String BLOCK_LIST_KEY = "blocks";
+	public static final String SHAPE_DEFINITION_KEY = "shape_shape";
+	public static final String SELECTION_DEFINITION_KEY = "selection_shape";
+	public static final String COLLISION_DEFINITION_KEY = "collision_shape";
+	public static final String BODY_DEFINITION_KEY = "body_shape";
+	public static final String SURFACE_DEFINITION_KEY = "surface_shape";
+	public static final String RANDOM_OFFSET_KEY = "random_offset";
 	// FIXME: could this have a better name?
-	private static final String CLIENT_SELECTIONS_KEY = "client_selections";
-	private static final String CASES_KEY = "cases";
-	private static final String CONNECTIONS_KEY = "connections";
+	public static final String CLIENT_SELECTIONS_KEY = "client_selections";
+	public static final String CASES_KEY = "cases";
+	public static final String CONNECTIONS_KEY = "connections";
 	public static final Codec<BlockShapeOverride> SHAPE_CODEC = RecordCodecBuilder.<BlockShapeOverride>create(instance -> instance.group(
 		BlockList.CODEC.optionalFieldOf(BLOCK_LIST_KEY, BlockList.EMPTY).forGetter(BlockShapeOverride::blocks),
 		ShapeDefinition.SELECTION_CODEC.optionalFieldOf(SELECTION_DEFINITION_KEY).forGetter(BlockShapeOverride::selectionDefinition),
@@ -457,7 +457,13 @@ public record BlockShapeOverride(
 
 		public static Case when(StatePropertiesPredicate.Builder state) {
 			return new Case(
-				FormatCodecs.predicate(state), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()
+				FormatCodecs.predicate(state),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty(),
+				Optional.empty()
 			);
 		}
 

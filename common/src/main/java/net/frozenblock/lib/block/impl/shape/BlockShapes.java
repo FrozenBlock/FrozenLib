@@ -103,8 +103,7 @@ public final class BlockShapes {
 		return getter == null ? outline : getter.cell(state, level, pos, context, outline);
 	}
 
-	@Nullable
-	static ShapeGetter selectionGetter(BlockState state) {
+	static @Nullable ShapeGetter selectionGetter(BlockState state) {
 		final ShapeGetter getter = selections.get(state);
 		if (getter != null) return getter;
 
@@ -189,15 +188,13 @@ public final class BlockShapes {
 	}
 
 	/**
-	 * @return the surface from shape files, or null to use the block's own shapes
+	 * @return The surface from {@link BlockShapeOverride}s, or null to use the Block's own shapes.
 	 */
-	@Nullable
-	public static VoxelShape surface(BlockState state) {
+	public static @Nullable VoxelShape surface(BlockState state) {
 		return placed(surfaces.get(state), state);
 	}
 
-	@Nullable
-	private static VoxelShape placed(@Nullable ShapeGetter getter, BlockState state) {
+	private static @Nullable VoxelShape placed(@Nullable ShapeGetter getter, BlockState state) {
 		if (getter == null) return null;
 		final CollisionContext context = CollisionContext.empty();
 		return getter.get(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, context, vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, context));
@@ -215,8 +212,7 @@ public final class BlockShapes {
 		return diagonalCollisions;
 	}
 
-	@Nullable
-	public static Outline outline(BlockState state) {
+	public static @Nullable Outline outline(BlockState state) {
 		return outlines.get(state);
 	}
 
@@ -252,11 +248,11 @@ public final class BlockShapes {
 		return outlines.files();
 	}
 
-	public static synchronized List<String> rebuildData(List<BlockShapeData.RawFile> files) {
+	public static synchronized List<String> rebuildData(List<BlockShapeData.Raw> files) {
 		final List<String> problems = new ArrayList<>();
 		final Map<Object, ShapeGetter> compiled = new HashMap<>();
 		final List<Loaded> read = new ArrayList<>();
-		for (BlockShapeData.RawFile raw : files) {
+		for (BlockShapeData.Raw raw : files) {
 			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.SHAPE_CODEC, problems);
 			if (file != null) read.add(new Loaded(raw.where(), file));
 		}
@@ -315,7 +311,7 @@ public final class BlockShapes {
 				}
 				whens(loaded.where(), block, predicates, missing, problems);
 				missing(loaded.where(), block, missing, problems);
-				far(loaded.where(), block, far, "selection", problems);
+				far(loaded.where(), block, far, BlockShapeOverride.SELECTION_DEFINITION_KEY, problems);
 			}
 		}
 
@@ -346,12 +342,12 @@ public final class BlockShapes {
 				}
 				if (missing == null) continue;
 				for (Map.Entry<String, Set<String>> entry : missing.entrySet()) missing(entry.getKey(), block, entry.getValue(), problems);
-				for (Map.Entry<String, Set<String>> entry : far.entrySet()) far(entry.getKey(), block, entry.getValue(), "collision", problems);
+				for (Map.Entry<String, Set<String>> entry : far.entrySet()) far(entry.getKey(), block, entry.getValue(), BlockShapeOverride.COLLISION_DEFINITION_KEY, problems);
 			}
 		}
 
-		final Object[] bodyTable = bodySpecs.compile(compiled, selectionSpecs, selectionOffsets, "body", problems);
-		final Object[] surfaceTable = surfaceSpecs.compile(compiled, selectionSpecs, selectionOffsets, "surface", problems);
+		final Object[] bodyTable = bodySpecs.compile(compiled, selectionSpecs, selectionOffsets, BlockShapeOverride.BODY_DEFINITION_KEY, problems);
+		final Object[] surfaceTable = surfaceSpecs.compile(compiled, selectionSpecs, selectionOffsets, BlockShapeOverride.SURFACE_DEFINITION_KEY, problems);
 
 		final Table<ShapeGetter> before = collisions;
 		selections = new Table<>(selectionTable == null ? NO_STATES : selectionTable, read.size(), List.copyOf(problems));
@@ -367,16 +363,17 @@ public final class BlockShapes {
 		return problems;
 	}
 
-	public static synchronized List<String> rebuildOutlines(List<BlockShapeData.RawFile> files) {
+	public static synchronized List<String> rebuildOutlines(List<BlockShapeData.Raw> files) {
 		final List<String> problems = new ArrayList<>();
 		final Map<Object, ShapeGetter> compiled = new HashMap<>();
 		ShapeGetter[] shapes = null;
 		ShapeGetter[] drawn = null;
 		Direction[][] connects = null;
 		int read = 0;
-		for (BlockShapeData.RawFile raw : files) {
+		for (BlockShapeData.Raw raw : files) {
 			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.OUTLINE_CODEC, problems);
 			if (file == null) continue;
+
 			read++;
 			final String where = raw.where();
 			final List<StatePropertiesPredicate> predicates = new ArrayList<>();
@@ -395,6 +392,7 @@ public final class BlockShapes {
 						if (shapes == null) shapes = new ShapeGetter[EmbedRulesImpl.stateCount()];
 						shapes[index] = shape(spec, state, new Compile(ShapeGetter.Role.OUTLINE, compiled, missing, far, null, false), offset);
 					}
+
 					final ShapeDefinition selection = file.selectionFor(state).orElse(null);
 					if (selection != null) {
 						final ShapeDefinition source = TypedShapeDefinition.SAME.equals(selection) ? spec : selection;
@@ -407,21 +405,34 @@ public final class BlockShapes {
 							drawn[index] = shape(source, state, new Compile(ShapeGetter.Role.SELECTION, compiled, missing, far, null, false), offset);
 						}
 					}
+
 					if (covers(file.connections(), state)) {
 						if (connects == null) connects = new Direction[EmbedRulesImpl.stateCount()][];
 						connects[index] = directions(file.connections(), state, missing);
 					}
 				}
+
 				whens(where, block, predicates, missing, problems);
 				missing(where, block, missing, problems);
-				far(where, block, far, "selection", problems);
+				far(where, block, far, BlockShapeOverride.SELECTION_DEFINITION_KEY, problems);
+
 				if (!unshaped.isEmpty()) {
-					problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has \"selection\": \"same\" but no outline shape of its own in "
-						+ unshaped.size() + " state(s), such as " + unshaped.iterator().next());
+					problems.add(
+						where + ": " + BuiltInRegistries.BLOCK.getKey(block)
+						+ " has " + BlockShapeOverride.SELECTION_DEFINITION_KEY
+						+ ": \"same\" but no outline shape of its own in "
+						+ unshaped.size() + " state(s), such as " + unshaped.iterator().next()
+					);
 				}
+
 				if (!circular.isEmpty()) {
-					problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has \"selection\": \"same\" with an outline shape that draws the selection,"
-						+ " so it would aim at itself, in " + circular.size() + " state(s), such as " + circular.iterator().next() + "; its selection is left as it was");
+					problems.add(
+						where + ": " + BuiltInRegistries.BLOCK.getKey(block)
+							+ " has " + BlockShapeOverride.SELECTION_DEFINITION_KEY
+							+ ": \"same\" with an outline shape that draws the selection,"
+							+ " so it would aim at itself, in " + circular.size() + " state(s), such as "
+							+ circular.iterator().next() + "; its selection shape is left as it was"
+					);
 				}
 			}
 		}
@@ -435,6 +446,7 @@ public final class BlockShapes {
 				if (shape != null || connect != null) table[index] = new Outline(shape, connect == null ? NO_DIRECTIONS : connect);
 			}
 		}
+
 		outlines = new Table<>(table, read, List.copyOf(problems));
 		drawnSelections = new Table<>(drawn == null ? NO_STATES : drawn, read, List.of());
 		reach = reach(selections, drawnSelections, locks);
@@ -449,12 +461,14 @@ public final class BlockShapes {
 			Arrays.fill(reached, bit * 6, bit * 6 + 3, Double.POSITIVE_INFINITY);
 			Arrays.fill(reached, bit * 6 + 3, bit * 6 + 6, Double.NEGATIVE_INFINITY);
 		}
+
 		final int[] masks = new int[length];
 		int union = 0;
 		for (int index = 0; index < length; index++) {
 			final ShapeGetter getter = tableGetter(data, drawn, locks, index);
 			if (getter != null) union |= reaching(masks, reached, index, getter.reachBounds());
 		}
+
 		for (BlockState state : AnimatedSelections.states()) {
 			final int index = EmbedRulesImpl.stateIndex(state);
 			final ShapeGetter animated = AnimatedSelections.getter(state);
@@ -470,13 +484,14 @@ public final class BlockShapes {
 			System.arraycopy(reached, bit * 6, regions, next * 6, 6);
 			offsets[next++] = bit;
 		}
+
 		return new Reach(masks, offsets, regions);
 	}
 
-	@Nullable
-	private static ShapeGetter tableGetter(Table<ShapeGetter> data, Table<ShapeGetter> drawn, Locks locks, int index) {
+	private static @Nullable ShapeGetter tableGetter(Table<ShapeGetter> data, Table<ShapeGetter> drawn, Locks locks, int index) {
 		final ShapeGetter getter = index < data.byState().length ? (ShapeGetter) data.byState()[index] : null;
 		if (getter != null || index >= drawn.byState().length || locks.locked(index)) return getter;
+		
 		return (ShapeGetter) drawn.byState()[index];
 	}
 
@@ -640,6 +655,7 @@ public final class BlockShapes {
 
 	public static double horizontalOffset(BlockState state) {
 		if (!state.hasOffsetFunction()) return 0D;
+
 		final float max = ((BlockBehaviourAccessor) state.getBlock()).frozenLib$getMaxHorizontalOffset();
 		return max >= 0F ? Math.min(0.25D, max) : -max;
 	}
@@ -679,7 +695,6 @@ public final class BlockShapes {
 		if (snap(rotation)) {
 			VoxelShape shape = Shapes.empty();
 			for (BoxShapeDefinition.Box box : boxDefinition.boxes()) {
-				// TODO: convert to proper scale
 				shape = Shapes.or(shape, Shapes.create(new AABB(
 					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 0),
 					turn(rotation, box.minX(), box.minY(), box.minZ(), pivotX, pivotY, pivotZ, 1),
@@ -739,9 +754,10 @@ public final class BlockShapes {
 		return value == 0D || value == 1D || value == -1D;
 	}
 
-	public static void log(String kind, int files, List<String> problems) {
+	public static void log(String kind, int count, List<String> problems) {
 		if (problems.isEmpty()) return;
-		FrozenLibConstants.LOGGER.warn("{} files: {} problem(s) in {} file(s)", kind, problems.size(), files);
+
+		FrozenLibConstants.LOGGER.warn("{} overrides: {} problem(s) in {} file(s)", kind, problems.size(), count);
 		for (String problem : problems) FrozenLibConstants.LOGGER.warn("  {}", problem);
 	}
 
@@ -787,9 +803,8 @@ public final class BlockShapes {
 			return new Table<>(NO_STATES, 0, List.of());
 		}
 
-		@Nullable
 		@SuppressWarnings("unchecked")
-		private T get(BlockState state) {
+		private @Nullable T get(BlockState state) {
 			final Object[] byState = this.byState;
 			if (byState.length == 0) return null;
 			final int index = EmbedRulesImpl.stateIndex(state);
@@ -799,14 +814,10 @@ public final class BlockShapes {
 
 	private static final class Pending {
 		private final int count;
-		@Nullable
-		private ShapeDefinition[] shapeDefinition;
-		@Nullable
-		private boolean[] offsets;
-		@Nullable
-		private String[] files;
-		@Nullable
-		private BlockState[] states;
+		@Nullable private ShapeDefinition[] shapeDefinition;
+		@Nullable private boolean[] offsets;
+		@Nullable private String[] overrides;
+		@Nullable private BlockState[] states;
 
 		private Pending(int count) {
 			this.count = count;
@@ -818,18 +829,22 @@ public final class BlockShapes {
 			if (this.shapeDefinition == null) {
 				this.shapeDefinition = new ShapeDefinition[this.count];
 				this.offsets = new boolean[this.count];
-				this.files = new String[this.count];
+				this.overrides = new String[this.count];
 				this.states = new BlockState[this.count];
 			}
 
 			this.shapeDefinition[index] = shapeDefinition;
 			this.offsets[index] = file.file().randomOffsetFor(state);
-			this.files[index] = file.where();
+			this.overrides[index] = file.where();
 			this.states[index] = state;
 		}
 
 		private Object @Nullable [] compile(
-			Map<Object, ShapeGetter> compiled, ShapeDefinition @Nullable [] selections, boolean @Nullable [] selectionOffsets, String field, List<String> problems
+			Map<Object, ShapeGetter> compiled,
+			ShapeDefinition @Nullable [] selections,
+			boolean @Nullable [] selectionOffsets,
+			String field,
+			List<String> problems
 		) {
 			if (this.shapeDefinition == null) return null;
 
@@ -841,7 +856,7 @@ public final class BlockShapes {
 				if (shapeDefinition == null) continue;
 
 				final BlockState state = this.states[index];
-				final String file = this.files[index];
+				final String file = this.overrides[index];
 				final Compile compile = new Compile(
 					ShapeGetter.Role.COLLISION,
 					compiled,
