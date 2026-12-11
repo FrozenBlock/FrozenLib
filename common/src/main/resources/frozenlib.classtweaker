@@ -198,6 +198,10 @@ transitive-accessible method net/minecraft/client/renderer/block/BuiltInBlockMod
 transitive-accessible method net/minecraft/client/renderer/block/BuiltInBlockModels specialModelWithPropertyDispatch (Lnet/minecraft/world/level/block/state/properties/Property;Ljava/util/function/Function;)Lnet/minecraft/client/renderer/block/BuiltInBlockModels$SpecialModelFactory;
 transitive-accessible method net/minecraft/client/renderer/block/BuiltInBlockModels specialModelWithPropertyDispatch (Lnet/minecraft/world/level/block/state/properties/Property;Lnet/minecraft/world/level/block/state/properties/Property;Ljava/util/function/BiFunction;)Lnet/minecraft/client/renderer/block/BuiltInBlockModels$SpecialModelFactory;
 
+# Shape
+transitive-accessible field net/minecraft/world/level/block/BaseTorchBlock SHAPE Lnet/minecraft/world/phys/shapes/VoxelShape;
+transitive-accessible field net/minecraft/world/level/block/WallTorchBlock SHAPES Ljava/util/Map;
+
 # Rendering
 transitive-accessible field net/minecraft/client/color/block/BlockColors BLANK_LAYER Lnet/minecraft/client/color/block/BlockTintSource;
 

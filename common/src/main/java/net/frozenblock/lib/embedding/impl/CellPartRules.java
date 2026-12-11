@@ -222,8 +222,8 @@ public final class CellPartRules {
 
 	public static EmbedTypes.PistonAction pistonAction(BlockState state, boolean encased) {
 		return switch (state.getPistonPushReaction()) {
-			case IMMOVEABLE -> EmbedTypes.PistonAction.BLOCK;
-			case POPPED -> encased ? EmbedTypes.PistonAction.CARRY : EmbedTypes.PistonAction.DESTROY;
+			case IMMOVEABLE -> EmbedTypes.PistonAction.IMMOVEABLE;
+			case POPPED -> encased ? EmbedTypes.PistonAction.CARRY : EmbedTypes.PistonAction.POPPED;
 			default -> EmbedTypes.PistonAction.CARRY;
 		};
 	}
@@ -280,7 +280,7 @@ public final class CellPartRules {
 	}
 
 	public static boolean isCarried(EmbedTypes.PistonAction action) {
-		return action != EmbedTypes.PistonAction.DESTROY;
+		return action != EmbedTypes.PistonAction.POPPED;
 	}
 
 	public static boolean hasSurface(BlockState host) {

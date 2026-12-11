@@ -32,12 +32,12 @@ import net.minecraft.world.level.block.Block;
  * A block, {@code #tag}, {@code @family} or {@code $selector} named by an embed family file. A file is skipped when one of its
  * required entries doesn't exist.
  */
-public record EmbedEntry(Kind kind, String value, boolean required) {
+public record EmbedEntry(Type type, String value, boolean required) {
 	private static final Codec<EmbedEntry> TEXT = Codec.STRING.comapFlatMap(EmbedEntry::read, EmbedEntry::describe);
 	private static final Codec<EmbedEntry> OBJECT = RecordCodecBuilder.create(instance -> instance.group(
 		TEXT.fieldOf("id").forGetter(entry -> entry),
 		Codec.BOOL.optionalFieldOf("required", true).forGetter(EmbedEntry::required)
-	).apply(instance, (entry, required) -> new EmbedEntry(entry.kind, entry.value, required)));
+	).apply(instance, (entry, required) -> new EmbedEntry(entry.type, entry.value, required)));
 	public static final Codec<EmbedEntry> CODEC = FormatCodecs.byInput(
 		input -> input.asMapOpt().isSuccess() ? OBJECT : TEXT,
 		entry -> entry.required ? TEXT : OBJECT
@@ -49,29 +49,29 @@ public record EmbedEntry(Kind kind, String value, boolean required) {
 	}
 
 	public static EmbedEntry block(ResourceKey<Block> block) {
-		return new EmbedEntry(Kind.BLOCK, block.identifier().toString(), true);
+		return new EmbedEntry(Type.BLOCK, block.identifier().toString(), true);
 	}
 
 	public static EmbedEntry tag(TagKey<Block> tag) {
-		return new EmbedEntry(Kind.TAG, tag.location().toString(), true);
+		return new EmbedEntry(Type.TAG, tag.location().toString(), true);
 	}
 
 	public static EmbedEntry family(Identifier family) {
-		return new EmbedEntry(Kind.FAMILY, family.toString(), true);
+		return new EmbedEntry(Type.FAMILY, family.toString(), true);
 	}
 
 	/**
-	 * @param name a selector registered with {@link net.frozenblock.lib.embedding.api.EmbedSelectors}
+	 * @param name A selector registered with {@link net.frozenblock.lib.embedding.api.EmbedSelectors EmbedSelectors}.
 	 */
 	public static EmbedEntry selector(String name) {
-		return new EmbedEntry(Kind.SELECTOR, name, true);
+		return new EmbedEntry(Type.SELECTOR, name, true);
 	}
 
 	/**
 	 * @return this entry, skipped without a problem when what it names doesn't exist
 	 */
 	public EmbedEntry optional() {
-		return new EmbedEntry(this.kind, this.value, false);
+		return new EmbedEntry(this.type, this.value, false);
 	}
 
 	public Identifier id() {
@@ -79,32 +79,29 @@ public record EmbedEntry(Kind kind, String value, boolean required) {
 	}
 
 	public String describe() {
-		return this.kind.prefix + this.value;
+		return this.type.prefix + this.value;
 	}
 
 	private static DataResult<EmbedEntry> read(String text) {
-		final Kind kind = Kind.of(text);
-		final String value = text.substring(kind.prefix.length());
-		if (kind == Kind.SELECTOR) return DataResult.success(new EmbedEntry(kind, value, true));
-		return Identifier.read(value).map(id -> new EmbedEntry(kind, id.toString(), true));
+		final Type type = Type.of(text);
+		final String value = text.substring(type.prefix.length());
+		if (type == Type.SELECTOR) return DataResult.success(new EmbedEntry(type, value, true));
+		return Identifier.read(value).map(id -> new EmbedEntry(type, id.toString(), true));
 	}
 
-	public enum Kind {
+	public enum Type {
 		BLOCK(""),
 		TAG("#"),
 		FAMILY("@"),
 		SELECTOR("$");
-
 		private final String prefix;
 
-		Kind(String prefix) {
+		Type(String prefix) {
 			this.prefix = prefix;
 		}
 
-		private static Kind of(String text) {
-			for (Kind kind : values()) {
-				if (kind != BLOCK && text.startsWith(kind.prefix)) return kind;
-			}
+		private static Type of(String text) {
+			for (Type type : values()) if (type != BLOCK && text.startsWith(type.prefix)) return type;
 			return BLOCK;
 		}
 	}

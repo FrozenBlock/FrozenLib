@@ -49,7 +49,7 @@ public final class EmbedTypes {
 
 	public enum PistonAction {
 		CARRY,
-		DESTROY,
-		BLOCK
+		POPPED,
+		IMMOVEABLE
 	}
 }

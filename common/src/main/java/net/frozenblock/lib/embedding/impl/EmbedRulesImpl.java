@@ -38,7 +38,7 @@ import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.EmbedSelectors;
-import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
+import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.embedding.api.family.EmbedEntry;
 import net.frozenblock.lib.embedding.api.family.EmbedFamilyFile;
@@ -63,6 +63,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -76,10 +78,6 @@ import org.jetbrains.annotations.ApiStatus;
 @UtilityClass
 // TODO: most of this is unreadable
 public final class EmbedRulesImpl {
-	private static final VoxelShape STANDING_TORCH = Block.box(7D, 0D, 7D, 9D, 10D, 9D);
-	private static final VoxelShape STANDING_REDSTONE_TORCH = Block.box(6.5D, 0D, 6.5D, 9.5D, 10D, 9.5D);
-	private static final Map<Direction, VoxelShape> WALL_TORCH = Shapes.rotateHorizontal(Block.box(7D, 3D, 11D, 9D, 13D, 16D));
-	private static final Map<Direction, VoxelShape> WALL_REDSTONE_TORCH = Shapes.rotateHorizontal(Block.box(6.5D, 3D, 11D, 9.5D, 13D, 16D));
 	private static final CompiledBlockFamily[] NO_FAMILIES = new CompiledBlockFamily[0];
 	private static final int DIVIDES_FLUIDS = 1 << 30;
 	private static volatile Table table = Table.EMPTY;
@@ -193,7 +191,10 @@ public final class EmbedRulesImpl {
 	}
 
 	public static boolean rendersOver(BlockState state) {
-		return get(state).encasedRender().map(render -> render == EmbedTypes.EncasedRender.OVER).orElseGet(() -> solidAtFaces(state));
+		return get(state)
+			.encasedRender()
+			.map(render -> render == EmbedTypes.EncasedRender.OVER)
+			.orElseGet(() -> solidAtFaces(state));
 	}
 
 	public static List<Identifier> familiesOf(Block block) {
@@ -214,7 +215,8 @@ public final class EmbedRulesImpl {
 		final Table current = table;
 		final List<String> lines = new ArrayList<>();
 		final List<Identifier> families = familiesOf(state.getBlock());
-		if (state.is(FrozenLibEmbedBlockTags.NO_EMBEDDING)) lines.add("  in #frozenlib:no_embedding: takes no part");
+		if (state.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING)) lines.add("  in #" + FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING.location() + ": takes no part");
+
 		lines.add("  families: " + (families.isEmpty() ? "none" : families.toString()));
 		for (CompiledBlockFamily family : current.familiesOf(state.getBlock())) {
 			for (String file : family.files()) lines.add("    " + family.id() + " from " + file);
@@ -376,7 +378,7 @@ public final class EmbedRulesImpl {
 	}
 
 	private static boolean resolvable(EmbedEntry entry, Set<Identifier> blockFamilies) {
-		return switch (entry.kind()) {
+		return switch (entry.type()) {
 			case BLOCK -> BuiltInRegistries.BLOCK.containsKey(entry.id());
 			case TAG -> BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id())).isPresent();
 			case FAMILY -> blockFamilies.contains(entry.id());
@@ -387,13 +389,14 @@ public final class EmbedRulesImpl {
 	private static Set<Block> members(Identifier family) {
 		final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
 		BuiltInRegistries.BLOCK.get(BlockEmbedFamilies.blockMembers(family)).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
+
 		for (Block block : List.copyOf(blocks)) {
 			final Item item = block.asItem();
 			if (item instanceof StandingAndWallBlockItem wallItem && wallItem.getBlock() == block) {
 				blocks.add(((StandingAndWallBlockItemAccessor) wallItem).frozenLib$getWallBlock());
 			}
 		}
-		blocks.removeIf(block -> block.defaultBlockState().is(FrozenLibEmbedBlockTags.NO_EMBEDDING));
+		blocks.removeIf(block -> block.defaultBlockState().is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING));
 		return blocks;
 	}
 
@@ -425,7 +428,7 @@ public final class EmbedRulesImpl {
 		final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
 		final List<Predicate<BlockState>> selectors = new ArrayList<>();
 		for (EmbedEntry entry : entries) {
-			switch (entry.kind()) {
+			switch (entry.type()) {
 				case BLOCK -> BuiltInRegistries.BLOCK.getOptional(entry.id()).ifPresent(blocks::add);
 				case TAG -> BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id()))
 					.ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
@@ -490,7 +493,7 @@ public final class EmbedRulesImpl {
 		List<Fluid> fluids,
 		List<Identifier> visited
 	) {
-		if (state.isAir() || state.is(FrozenLibEmbedBlockTags.NO_EMBEDDING)) return ResolvedEmbedRules.DEFAULT;
+		if (state.isAir() || state.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING)) return ResolvedEmbedRules.DEFAULT;
 
 		final boolean blockEntity = state.hasBlockEntity();
 		final boolean dry = state.getFluidState().isEmpty();
@@ -660,11 +663,8 @@ public final class EmbedRulesImpl {
 
 	private static Optional<VoxelShape> body(BlockState state) {
 		if (!(state.getBlock() instanceof BaseTorchBlock)) return Optional.empty();
-
-		final boolean redstone = state.getBlock() instanceof RedstoneTorchBlock;
-		if (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return Optional.of(redstone ? STANDING_REDSTONE_TORCH : STANDING_TORCH);
-
-		return Optional.of((redstone ? WALL_REDSTONE_TORCH : WALL_TORCH).get(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+		if (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return Optional.of(TorchBlock.SHAPE);
+		return Optional.of(WallTorchBlock.SHAPES.get(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
 	}
 
 	private static boolean solidAtFaces(BlockState state) {

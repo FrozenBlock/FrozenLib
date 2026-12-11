@@ -118,6 +118,11 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
   - `min_threshold`: The minimum noise value able to succeed.
   - `max_threshold`: The maximum noise value able to succeed.
   - `is_3d`: Whether to incorporate the current y-level while sampling `noise`.
+- Added the `frozenlib:waterloggable` Block Predicate Type.
+- Added the `frozenlib:ignited_by_lava` Block Predicate Type.
+- Added the `frozenlib:full_block` Block Predicate Type.
+- Added the `frozenlib:low_top` Block Predicate Type.
+- Added the `frozenlib:post` Block Predicate Type.
 - Added the `frozenlib:conditional_trunk_placer` Trunk Placer Type, with the following format:
   - `condition`: A Config Predicate, or the ID of a Config Predicate.
   - `on_true`: A Trunk Placer to be used if the `condition` returns `true`.

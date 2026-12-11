@@ -104,6 +104,7 @@ public final class CellPartContext {
 
 	public static BlockState stateAt(Level level, BlockPos pos, BlockState original) {
 		if (!isOpen()) return original;
+
 		final Frame frame = FRAME.get();
 		if (frame == null || frame.suspended > 0 || frame.level != level) return original;
 		if (frame.pos.equals(pos)) return frame.own ? frame.state : original;
@@ -123,6 +124,7 @@ public final class CellPartContext {
 			}
 			return original;
 		}
+
 		if (frame.height <= 0D || Math.abs(pos.getY() - frame.pos.getY()) > 1) return original;
 
 		final Embed peer = peer(frame, level, pos, original);
@@ -148,6 +150,7 @@ public final class CellPartContext {
 		}
 
 		if (frame.height <= 0D || Math.abs(pos.getY() - frame.pos.getY()) > 1) return null;
+
 		final Embed peer = peer(frame, level, pos, primary);
 		return peer != null && CellPartRules.kin(state, peer.state()) ? peer : null;
 	}

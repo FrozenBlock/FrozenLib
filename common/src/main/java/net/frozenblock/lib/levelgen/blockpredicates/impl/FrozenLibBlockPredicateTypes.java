@@ -21,12 +21,16 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Supplier;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.levelgen.blockpredicates.FullBlockPredicate;
 import net.frozenblock.lib.levelgen.blockpredicates.HasMatchingAxisPredicate;
 import net.frozenblock.lib.levelgen.blockpredicates.ConfigBlockPredicate;
+import net.frozenblock.lib.levelgen.blockpredicates.IgnitedByLavaPredicate;
+import net.frozenblock.lib.levelgen.blockpredicates.LowTopPredicate;
 import net.frozenblock.lib.levelgen.blockpredicates.NoiseThresholdBlockPredicate;
 import net.frozenblock.lib.levelgen.blockpredicates.SearchInAreaBlockPredicate;
 import net.frozenblock.lib.levelgen.blockpredicates.SearchInDirectionBlockPredicate;
 import net.frozenblock.lib.levelgen.blockpredicates.TouchingBlockPredicate;
+import net.frozenblock.lib.levelgen.blockpredicates.WaterloggablePredicate;
 import net.frozenblock.lib.platform.api.registry.DeferredHolder;
 import net.frozenblock.lib.platform.api.registry.DeferredRegister;
 import net.minecraft.core.registries.Registries;
@@ -48,6 +52,11 @@ public final class FrozenLibBlockPredicateTypes {
 	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<ConfigBlockPredicate>> CONFIG_PREDICATE = register("config_predicate", () -> ConfigBlockPredicate.CODEC);
 	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<HasMatchingAxisPredicate>> HAS_MATCHING_AXIS = register("has_matching_axis", () -> HasMatchingAxisPredicate.CODEC);
 	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<NoiseThresholdBlockPredicate>> NOISE_THRESHOLD = register("noise_threshold", () -> NoiseThresholdBlockPredicate.CODEC);
+	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<WaterloggablePredicate>> WATERLOGGABLE = register("waterloggable", () -> WaterloggablePredicate.CODEC);
+	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<IgnitedByLavaPredicate>> IGNITED_BY_LAVA = register("ignited_by_lava", () -> IgnitedByLavaPredicate.CODEC);
+	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<FullBlockPredicate>> FULL_BLOCK = register("full_block", () -> FullBlockPredicate.CODEC);
+	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<LowTopPredicate>> LOW_TOP = register("low_top", () -> LowTopPredicate.CODEC);
+	public static final DeferredHolder<BlockPredicateType<?>, BlockPredicateType<LowTopPredicate>> POST = register("post", () -> LowTopPredicate.CODEC);
 
 	static {
 		REGISTER.register();

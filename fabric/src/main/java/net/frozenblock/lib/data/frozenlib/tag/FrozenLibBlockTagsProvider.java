@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
-import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
+import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
 import net.frozenblock.lib.tag.api.FrozenLibBlockTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.references.BlockIds;

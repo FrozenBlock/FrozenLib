@@ -717,11 +717,11 @@ public final class EmbeddedBlocksImpl {
 	public static boolean isImmovable(Level level, BlockPos pos) {
 		for (Embed part : get(level, pos)) {
 			final EmbedTypes.PistonAction action = CellPartRules.pistonAction(part.state(), false);
-			if (action == EmbedTypes.PistonAction.BLOCK || part.state().hasBlockEntity() && CellPartRules.isCarried(action)) return true;
+			if (action == EmbedTypes.PistonAction.IMMOVEABLE || part.state().hasBlockEntity() && CellPartRules.isCarried(action)) return true;
 		}
 
 		final BlockState encased = encased(level, pos);
-		return encased != null && CellPartRules.pistonAction(encased, true) == EmbedTypes.PistonAction.BLOCK;
+		return encased != null && CellPartRules.pistonAction(encased, true) == EmbedTypes.PistonAction.IMMOVEABLE;
 	}
 
 	public static Contents takeMoving(Level level, BlockPos pos) {
@@ -738,18 +738,18 @@ public final class EmbeddedBlocksImpl {
 		if (encased == null) return new Contents(List.copyOf(carried), null);
 
 		final EmbedTypes.PistonAction action = CellPartRules.pistonAction(encased.state(), true);
-		if (action == EmbedTypes.PistonAction.DESTROY) destroy(level, pos, encased);
+		if (action == EmbedTypes.PistonAction.POPPED) destroy(level, pos, encased);
 
 		return new Contents(List.copyOf(carried), CellPartRules.isCarried(action) ? encased : null);
 	}
 
 	private static boolean destroyedMarker(Embed part) {
-		return CellPartRules.isMixMarker(part) && CellPartRules.pistonAction(part.state(), false) == EmbedTypes.PistonAction.DESTROY;
+		return CellPartRules.isMixMarker(part) && CellPartRules.pistonAction(part.state(), false) == EmbedTypes.PistonAction.POPPED;
 	}
 
 	private static boolean move(Level level, BlockPos pos, Embed part) {
 		final EmbedTypes.PistonAction action = CellPartRules.pistonAction(part.state(), false);
-		if (action == EmbedTypes.PistonAction.DESTROY) destroy(level, pos, part);
+		if (action == EmbedTypes.PistonAction.POPPED) destroy(level, pos, part);
 		return CellPartRules.isCarried(action);
 	}
 

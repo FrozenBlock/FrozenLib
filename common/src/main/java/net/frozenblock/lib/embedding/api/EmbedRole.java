@@ -20,7 +20,7 @@ package net.frozenblock.lib.embedding.api;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * How an embedded block sits in a tile.
+ * How an embedded {@link net.minecraft.world.level.block.Block Block} sits in a tile.
  */
 public enum EmbedRole implements StringRepresentable {
 	/**
@@ -43,7 +43,6 @@ public enum EmbedRole implements StringRepresentable {
 	 * Hanging from the host's underside, lowered to it.
 	 */
 	UNDER("under");
-
 	private final String name;
 
 	EmbedRole(String name) {

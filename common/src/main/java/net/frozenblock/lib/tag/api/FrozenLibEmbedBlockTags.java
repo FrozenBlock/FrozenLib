@@ -15,13 +15,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.api;
+package net.frozenblock.lib.tag.api;
 
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.ApiStatus;
 
 @UtilityClass
 public final class FrozenLibEmbedBlockTags {
@@ -39,7 +41,7 @@ public final class FrozenLibEmbedBlockTags {
 	/**
 	 * Blocks that are never embedded, never host embeds and never hold an embedded fluid.
 	 */
-	public static final TagKey<Block> NO_EMBEDDING = bind("no_embedding");
+	public static final TagKey<Block> CANNOT_SUPPORT_EMBEDDING = bind("cannot_support_embedding");
 	/**
 	 * Blocks that see through a neighboring casing to the block inside it.
 	 */
@@ -49,7 +51,32 @@ public final class FrozenLibEmbedBlockTags {
 	 */
 	public static final TagKey<Block> DIVIDES_FLUIDS = bind("divides_fluids");
 
+	@ApiStatus.Internal
 	private static TagKey<Block> bind(String path) {
 		return TagKey.create(Registries.BLOCK, FrozenLibConstants.id("embed/" + path));
+	}
+
+	// FAMILY
+	public static final TagKey<Block> SNOW_LAYER_FAMILY = bindFamily("snow_layer");
+	public static final TagKey<Block> SLAB_FAMILY = bindFamily("slab");
+	public static final TagKey<Block> TORCH_FAMILY = bindFamily("torch");
+	public static final TagKey<Block> REDSTONE_TORCH_FAMILY = bindFamily("redstone_torch");
+	public static final TagKey<Block> LANTERN_FAMILY = bindFamily("lantern");
+	public static final TagKey<Block> CANDLE_FAMILY = bindFamily("candle");
+	public static final TagKey<Block> CARPET_FAMILY = bindFamily("carpet");
+	public static final TagKey<Block> BUTTON_FAMILY = bindFamily("button");
+	public static final TagKey<Block> LEVER_FAMILY = bindFamily("layer");
+	public static final TagKey<Block> PRESSURE_PLATE_FAMILY = bindFamily("pressure_plate");
+	public static final TagKey<Block> REDSTONE_WIRE_FAMILY = bindFamily("redstone_wire");
+	public static final TagKey<Block> RAIL_FAMILY = bindFamily("rail");
+	public static final TagKey<Block> SKULL_FAMILY = bindFamily("skull");
+
+	public static TagKey<Block> bindFamily(Identifier id) {
+		return TagKey.create(Registries.BLOCK, id.withPrefix("embed_family/"));
+	}
+
+	@ApiStatus.Internal
+	private static TagKey<Block> bindFamily(String name) {
+		return bindFamily(FrozenLibConstants.id(name));
 	}
 }

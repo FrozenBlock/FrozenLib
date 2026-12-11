@@ -512,7 +512,7 @@ public final class BlockShapes {
 			reached[at + 4] = Math.max(reached[at + 4], Math.min(bounds.maxY - y, 1D));
 			reached[at + 5] = Math.max(reached[at + 5], Math.min(bounds.maxZ - z, 1D));
 		}
-		
+
 		return mask;
 	}
 

@@ -24,7 +24,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.frozenblock.lib.data.api.EmbedFamilyProvider;
 import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
 import net.frozenblock.lib.embedding.api.EmbedRole;
-import net.frozenblock.lib.embedding.api.FrozenLibEmbedBlockTags;
+import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
 import net.frozenblock.lib.embedding.api.family.EmbedEntry;
 import net.frozenblock.lib.embedding.api.family.EmbedFamilyFile;
 import net.minecraft.core.HolderLookup;

@@ -20,6 +20,7 @@ package net.frozenblock.lib.embedding.api;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,7 +39,7 @@ public final class EmbedRules {
 	 * @return whether the families allow {@code embed} to join {@code host} as {@code role}, without checking that it fits
 	 */
 	public static boolean allows(BlockState embed, BlockState host, EmbedRole role) {
-		return !embed.is(FrozenLibEmbedBlockTags.NO_EMBEDDING) && !host.is(FrozenLibEmbedBlockTags.NO_EMBEDDING) && EmbedRulesImpl.allows(embed, host, role);
+		return !embed.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING) && !host.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING) && EmbedRulesImpl.allows(embed, host, role);
 	}
 
 	/**
