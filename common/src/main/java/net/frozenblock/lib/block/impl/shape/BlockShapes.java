@@ -491,7 +491,7 @@ public final class BlockShapes {
 	private static @Nullable ShapeGetter tableGetter(Table<ShapeGetter> data, Table<ShapeGetter> drawn, Locks locks, int index) {
 		final ShapeGetter getter = index < data.byState().length ? (ShapeGetter) data.byState()[index] : null;
 		if (getter != null || index >= drawn.byState().length || locks.locked(index)) return getter;
-		
+
 		return (ShapeGetter) drawn.byState()[index];
 	}
 
@@ -512,6 +512,7 @@ public final class BlockShapes {
 			reached[at + 4] = Math.max(reached[at + 4], Math.min(bounds.maxY - y, 1D));
 			reached[at + 5] = Math.max(reached[at + 5], Math.min(bounds.maxZ - z, 1D));
 		}
+		
 		return mask;
 	}
 
