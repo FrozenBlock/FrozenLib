@@ -24,8 +24,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.frozenblock.lib.FrozenLibEarlyConstants;
-import net.frozenblock.lib.block.impl.shape.BlockShapeLoader;
-import net.frozenblock.lib.block.impl.shape.BlockShapePacket;
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.cape.impl.networking.LoadCapeRepoPacket;
 import net.frozenblock.lib.config.frozenlib_config.FrozenLibConfig;
@@ -106,11 +104,6 @@ public final class FrozenLibClientNetworking {
 	private static void receiveEmbeddingPackets() {
 		ClientConnectionEvents.DISCONNECT.register((handler, client) -> {
 			EmbedFamilyLoader.forgetSynced();
-			BlockShapeLoader.forgetSynced();
-		});
-		ClientNetworkingHelper.registerGlobalClientReceiver(BlockShapePacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			BlockShapeLoader.receive(packet.files());
-			if (minecraft.level != null) minecraft.levelExtractor.allChanged();
 		});
 		ClientNetworkingHelper.registerGlobalClientReceiver(EmbedFamiliesPacket.PACKET_TYPE, (packet, minecraft, player) -> {
 			if (minecraft.getConnection() == null) return;

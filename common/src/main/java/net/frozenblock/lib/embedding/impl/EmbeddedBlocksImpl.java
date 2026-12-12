@@ -1242,7 +1242,7 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	public static FluidState fillerFluid(BlockGetter level, BlockPos pos) {
-		if (!BlockShapes.wetFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.getEmptyState();
+		if (!BlockShapes.hasFluidFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.getEmptyState();
 
 		for (Embed part : get(level, pos)) {
 			if (!CellPartRules.isFiller(part)) continue;

@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.block.impl.shape;
+package net.frozenblock.lib.block.impl.shape.mod_compat;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
-final class ShapeCompat {
+public final class ShapeCompat {
 	private static final @Nullable MethodHandle LITHIUM_PATH_TYPES = find(
 		"net.caffeinemc.mods.lithium.common.ai.pathing.BlockStatePathingCache",
 		"lithium$initializePathNodeTypeCache"

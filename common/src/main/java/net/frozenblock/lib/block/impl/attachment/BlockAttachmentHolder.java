@@ -45,8 +45,7 @@ public interface BlockAttachmentHolder {
 	 * @param <T> the type of the attachment.
 	 * @return the attachment, or {@code null} if it cannot be found.
 	 */
-	@Nullable
-	default <T> T frozenLib$getAttached(BlockAttachmentKey<T> key) {
+	default <T> @Nullable T frozenLib$getAttached(BlockAttachmentKey<T> key) {
 		throw new AssertionError();
 	}
 
@@ -57,8 +56,7 @@ public interface BlockAttachmentHolder {
 	 * @param <T> the type of the attachment.
 	 * @return the attachment, or the provided {@code default value} if it cannot be found.
 	 */
-	@Nullable
-	default <T> T frozenLib$getAttachedOrDefault(BlockAttachmentKey<T> key, @Nullable T defaultValue) {
+	default <T> @Nullable T frozenLib$getAttachedOrDefault(BlockAttachmentKey<T> key, @Nullable T defaultValue) {
 		throw new AssertionError();
 	}
 
@@ -68,7 +66,6 @@ public interface BlockAttachmentHolder {
 	 * @param value the data to attach to the {@link Block}.
 	 * @param <T> the type of the attachment.
 	 */
-	@Nullable
 	default <T> void frozenLib$setAttached(BlockAttachmentKey<T> key, @Nullable T value) {
 		throw new AssertionError();
 	}
@@ -79,8 +76,7 @@ public interface BlockAttachmentHolder {
 	 * @param <T> the type of the attachment.
 	 * @return the removed data, or {@code null} if it cannot be found.
 	 */
-	@Nullable
-	default <T> T frozenLib$removeAttached(BlockAttachmentKey<T> key) {
+	default <T> @Nullable T frozenLib$removeAttached(BlockAttachmentKey<T> key) {
 		throw new AssertionError();
 	}
 

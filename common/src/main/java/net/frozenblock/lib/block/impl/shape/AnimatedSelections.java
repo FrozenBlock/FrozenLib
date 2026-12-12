@@ -79,9 +79,9 @@ public final class AnimatedSelections {
 		AnimatedSelections.partialTick = partialTicks;
 	}
 
-	@Nullable
-	static ShapeGetter getter(BlockState state) {
+	static @Nullable ShapeGetter getter(BlockState state) {
 		if (!state.hasBlockEntity()) return null;
+
 		final Block block = state.getBlock();
 		if (block instanceof MovingPistonBlock) return MOVED[state.getValue(MovingPistonBlock.FACING).ordinal()];
 		if (block instanceof ShulkerBoxBlock) return LIDS[state.getValue(ShulkerBoxBlock.FACING).ordinal()];

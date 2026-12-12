@@ -42,12 +42,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin implements ReachingState {
-
 	@Shadow
-	@Nullable
-	private BlockBehaviour.BlockStateBase.Cache cache;
+	@Nullable private BlockBehaviour.BlockStateBase.Cache cache;
 	@Shadow
 	private VoxelShape occlusionShape;
+
 	@Unique
 	private boolean frozenLib$reachesOut;
 

@@ -24,81 +24,62 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
-import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
-import net.frozenblock.lib.event.api.events.LifecycleEvents;
-import net.frozenblock.lib.event.api.events.ServerPlayerEvents;
-import net.frozenblock.lib.network.api.NetworkingHelper;
-import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;
+import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
+import net.frozenblock.lib.block.api.attachment.BlockAttachmentKey;
+import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
+import net.frozenblock.lib.registry.FrozenLibRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackResources;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockShapeLoader {
-	public static final FileToIdConverter BLOCK_SHAPE_LISTER = FileToIdConverter.json("frozenlib/block_shape");
-	private static volatile List<BlockShapeData.Raw> server = List.of();
-	private static volatile List<BlockShapeData.Raw> built = List.of();
-	@Nullable private static volatile List<BlockShapeData.Raw> synced;
-	@Nullable private static volatile MinecraftServer running;
+	private static final BlockAttachmentKey<BlockShapeOverride> BLOCK_SHAPE_OVERRIDE_KEY = BlockAttachmentKey.create(() -> "FrozenLib Block Shape Override (Data)");
 
 	public static void init() {
-		FrozenLibResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FrozenLibConstants.id("block_shape"), new Listener());
-		LifecycleEvents.SERVER_STARTED.register(started -> running = started);
-		LifecycleEvents.SERVER_STOPPED.register(stopped -> {
-			running = null;
-			rebuild(synced());
-		});
-		ServerPlayerEvents.JOIN.register((joined, player) -> send(player));
-		CommonLifecycleEvents.TAGS_LOADED.register((access, client) -> {
-			if (client && running != null) return;
-			if (!client) built = server;
-			rebuild(client ? synced() : built);
-			if (!client) broadcast();
-		});
-	}
+		BlockAttachmentEvents.REGISTER.register((registries -> {
+			final Optional<Registry<BlockShapeOverride>> shapeOverrides = registries.lookup(FrozenLibRegistries.BLOCK_SHAPE_OVERRIDE);
+			if (shapeOverrides.isEmpty()) return;
 
-	public static void receive(List<BlockShapeData.Raw> files) {
-		if (running != null) return;
-		synced = List.copyOf(files);
-		rebuild(files);
-	}
+			final List<BlockShapeOverride> allOverrides = shapeOverrides.get().stream().toList();
+			for (Block block : BuiltInRegistries.BLOCK) {
+				final List<BlockShapeOverride> applicableOverrides = allOverrides.stream()
+					.filter(override -> override.blocks()
+						.entries()
+						.stream()
+						.anyMatch(entry -> {
+							final Identifier id = entry.id();
+							if (entry.tag()) {
+								return BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, id))
+									.map(holderSet -> holderSet.contains(block.builtInRegistryHolder()))
+									.orElse(false);
+							}
+							return block.builtInRegistryHolder().is(id);
+						}))
+					.toList();
 
-	public static void forgetSynced() {
-		if (running != null) return;
-		synced = null;
-		rebuild(List.of());
-	}
+				// TODO: i don't know what shapegetters are to be clear. BUT, would you mind implementing a way to merge all applicable overrides here?
+				// Might be similar to whatever you did in BlockShapes, but I won't pretend I can comprehend it.
+			}
+		}));
 
-	private static List<BlockShapeData.Raw> synced() {
-		final List<BlockShapeData.Raw> received = synced;
-		return received == null ? List.of() : received;
-	}
+		BlockAttachmentEvents.ON_REMOVE.register(((block, key, value) -> {
+			if (key == BLOCK_SHAPE_OVERRIDE_KEY) {
 
-	private static void rebuild(List<BlockShapeData.Raw> files) {
-		final List<String> problems = BlockShapes.rebuildData(files);
-		BlockShapes.log("Block shape", BlockShapes.dataFiles(), problems);
-	}
-
-	private static void broadcast() {
-		final MinecraftServer current = running;
-		if (current == null) return;
-		for (ServerPlayer player : current.getPlayerList().getPlayers()) send(player);
-	}
-
-	private static void send(ServerPlayer player) {
-		NetworkingHelper.sendToPlayer(player, new BlockShapePacket(built));
+			}
+		}));
 	}
 
 	/**
@@ -125,17 +106,5 @@ public final class BlockShapeLoader {
 
 		found.sort(Comparator.<BlockShapeData.Raw>comparingInt(file -> packOrder.getOrDefault(file.pack(), -1)).thenComparing(BlockShapeData.Raw::id));
 		return List.copyOf(found);
-	}
-
-	private static final class Listener extends SimplePreparableReloadListener<List<BlockShapeData.Raw>> {
-		@Override
-		protected List<BlockShapeData.Raw> prepare(ResourceManager manager, ProfilerFiller profiler) {
-			return read(manager, BLOCK_SHAPE_LISTER);
-		}
-
-		@Override
-		protected void apply(List<BlockShapeData.Raw> files, ResourceManager manager, ProfilerFiller profiler) {
-			server = files;
-		}
 	}
 }

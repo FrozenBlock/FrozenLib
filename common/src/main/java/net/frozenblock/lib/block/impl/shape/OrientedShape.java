@@ -22,6 +22,8 @@ import it.unimi.dsi.fastutil.doubles.DoubleList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import net.frozenblock.lib.block.impl.shape.mod_compat.ShapeCompat;
 import net.frozenblock.lib.block.mixin.shape.VoxelShapeAccessor;
 import net.minecraft.core.AxisCycle;
 import net.minecraft.core.BlockPos;

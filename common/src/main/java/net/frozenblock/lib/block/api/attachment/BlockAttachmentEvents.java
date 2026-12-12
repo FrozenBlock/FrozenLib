@@ -24,6 +24,8 @@ import net.frozenblock.lib.entrypoint.api.CommonEventEntrypoint;
 import net.frozenblock.lib.event.api.Event;
 import net.frozenblock.lib.event.api.EventRegistry;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
+import net.frozenblock.lib.event.api.events.client.ClientConnectionEvents;
+import net.frozenblock.lib.platform.ModLoader;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -66,6 +68,12 @@ public final class BlockAttachmentEvents {
 			BuiltInRegistries.BLOCK.forEach(BlockAttachmentHolder::frozenLib$clearAttachments);
 			REGISTER.invoker().register(registries);
 		}));
+
+		if (ModLoader.isClient()) {
+			ClientConnectionEvents.DISCONNECT.register((handler, client) -> {
+				BuiltInRegistries.BLOCK.forEach(BlockAttachmentHolder::frozenLib$clearAttachments);
+			});
+		}
 	}
 
 	/**

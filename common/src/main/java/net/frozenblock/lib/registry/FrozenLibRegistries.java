@@ -21,6 +21,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.block.impl.clipgroup.ClipGroup;
 import net.frozenblock.lib.block.impl.fire.FireType;
@@ -61,6 +62,7 @@ public final class FrozenLibRegistries {
 	// DYNAMIC REGISTRIES
 	public static final ResourceKey<Registry<ConfigPredicate>> CONFIG_PREDICATE = createRegistryKey("config_predicate");
 	public static final ResourceKey<Registry<BlockSoundSetOverride>> BLOCK_SOUND_SET_OVERRIDE = createRegistryKey("block_sound_set_override");
+	public static final ResourceKey<Registry<BlockShapeOverride>> BLOCK_SHAPE_OVERRIDE = createRegistryKey("block_shape_override");
 	public static final ResourceKey<Registry<PitchProvider>> MUSIC_PITCH_PROVIDER = createRegistryKey("music_pitch_provider");
 	public static final ResourceKey<Registry<StructureMusic>> STRUCTURE_MUSIC = createRegistryKey("structure_music");
 	public static final ResourceKey<Registry<BiomeSelector>> BIOME_SELECTOR = createRegistryKey("biome_selector");
@@ -83,6 +85,7 @@ public final class FrozenLibRegistries {
 	public static void setup() {
 		RegistryHelper.registerSyncedDynamicRegistry(CONFIG_PREDICATE, ConfigPredicate.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SOUND_SET_OVERRIDE, BlockSoundSetOverride.DIRECT_CODEC);
+		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SHAPE_OVERRIDE, BlockShapeOverride.SHAPE_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(MUSIC_PITCH_PROVIDER, PitchProvider.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(STRUCTURE_MUSIC, StructureMusic.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(BIOME_SELECTOR, BiomeSelector.DIRECT_CODEC);

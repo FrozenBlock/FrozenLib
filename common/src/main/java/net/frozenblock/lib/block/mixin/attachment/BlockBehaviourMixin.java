@@ -18,6 +18,7 @@
 package net.frozenblock.lib.block.mixin.attachment;
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import java.util.List;
 import java.util.Map;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
 import net.frozenblock.lib.block.impl.attachment.BlockAttachmentHolder;
@@ -31,14 +32,12 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(BlockBehaviour.class)
 public class BlockBehaviourMixin implements BlockAttachmentHolder {
 	@Unique
-	@Nullable
-	private Map<BlockAttachmentKey<?>, Object> frozenLib$attachments;
+	@Nullable private Map<BlockAttachmentKey<?>, Object> frozenLib$attachments;
 
 	@Unique
-	@Nullable
 	@Override
 	@SuppressWarnings("unchecked")
-	public <T> T frozenLib$getAttached(BlockAttachmentKey<T> key) {
+	public <T> @Nullable T frozenLib$getAttached(BlockAttachmentKey<T> key) {
 		if (this.frozenLib$attachments == null) return null;
 
 		final Object value = this.frozenLib$attachments.get(key);
@@ -48,10 +47,9 @@ public class BlockBehaviourMixin implements BlockAttachmentHolder {
 	}
 
 	@Unique
-	@Nullable
 	@Override
 	@SuppressWarnings("unchecked")
-	public <T> T frozenLib$getAttachedOrDefault(BlockAttachmentKey<T> key, @Nullable T defaultValue) {
+	public <T> @Nullable T frozenLib$getAttachedOrDefault(BlockAttachmentKey<T> key, @Nullable T defaultValue) {
 		if (this.frozenLib$attachments == null) return defaultValue;
 
 		final Object value = this.frozenLib$attachments.getOrDefault(key, defaultValue);
@@ -61,7 +59,6 @@ public class BlockBehaviourMixin implements BlockAttachmentHolder {
 	}
 
 	@Unique
-	@Nullable
 	@Override
 	public <T> void frozenLib$setAttached(BlockAttachmentKey<T> key, @Nullable T value) {
 		// I saw Fabric used Reference2ObjectOpenHashMap and looked into why that's the case.
@@ -74,9 +71,8 @@ public class BlockBehaviourMixin implements BlockAttachmentHolder {
 	}
 
 	@Unique
-	@Nullable
 	@Override
-	public <T> T frozenLib$removeAttached(BlockAttachmentKey<T> key) {
+	public <T> @Nullable T frozenLib$removeAttached(BlockAttachmentKey<T> key) {
 		if (this.frozenLib$attachments == null) return null;
 
 		final Object value = this.frozenLib$attachments.remove(key);
@@ -91,7 +87,10 @@ public class BlockBehaviourMixin implements BlockAttachmentHolder {
 	public void frozenLib$clearAttachments() {
 		if (this.frozenLib$attachments == null) return;
 
-		this.frozenLib$attachments.keySet().removeIf(key -> !key.persistent());
-		if (this.frozenLib$attachments.isEmpty())  this.frozenLib$attachments = null;
+		final List<BlockAttachmentKey<?>> attachedKeys = List.copyOf(this.frozenLib$attachments.keySet());
+		for (BlockAttachmentKey<?> key : attachedKeys) {
+			if (!key.persistent()) this.frozenLib$removeAttached(key);
+		}
+		if (this.frozenLib$attachments.isEmpty()) this.frozenLib$attachments = null;
 	}
 }

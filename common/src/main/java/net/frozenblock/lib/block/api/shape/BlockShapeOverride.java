@@ -66,6 +66,7 @@ public record BlockShapeOverride(
 	Optional<ShapeDefinition> bodyDefinition,
 	Optional<ShapeDefinition> surfaceDefinition,
 	Optional<Boolean> randomOffset,
+	// FIXME: could this have a better name?
 	Optional<Boolean> clientSelections,
 	List<Case> cases,
 	List<Connection> connections
@@ -219,7 +220,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride shape(ShapeDefinition shape) {
+	public BlockShapeOverride withShapeDefinition(ShapeDefinition shape) {
 		return new BlockShapeOverride(
 			this.blocks,
 			Optional.of(shape), this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
@@ -228,7 +229,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride selection(ShapeDefinition selection) {
+	public BlockShapeOverride withSelectionDefinition(ShapeDefinition selection) {
 		return new BlockShapeOverride(
 			this.blocks,
 			this.shapeDefinition, Optional.of(selection), this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
@@ -237,7 +238,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride collision(ShapeDefinition collision) {
+	public BlockShapeOverride withCollisionDefinition(ShapeDefinition collision) {
 		return new BlockShapeOverride(
 			this.blocks,
 			this.shapeDefinition, this.selectionDefinition, Optional.of(collision), this.bodyDefinition, this.surfaceDefinition,
@@ -246,7 +247,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride body(ShapeDefinition body) {
+	public BlockShapeOverride withBodyDefinition(ShapeDefinition body) {
 		return new BlockShapeOverride(
 			this.blocks,
 			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, Optional.of(body), this.surfaceDefinition,
@@ -255,7 +256,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride surface(ShapeDefinition surface) {
+	public BlockShapeOverride withSurfaceDefinition(ShapeDefinition surface) {
 		return new BlockShapeOverride(
 			this.blocks,
 			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, Optional.of(surface),
@@ -264,7 +265,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride randomOffset(boolean randomOffset) {
+	public BlockShapeOverride withRandomOffset(boolean randomOffset) {
 		return new BlockShapeOverride(
 			this.blocks,
 			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
@@ -273,7 +274,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride clientSelections(boolean clientSelections) {
+	public BlockShapeOverride withClientSelections(boolean clientSelections) {
 		return new BlockShapeOverride(
 			this.blocks,
 			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
@@ -282,7 +283,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride with(Case shapeCase) {
+	public BlockShapeOverride withCase(Case shapeCase) {
 		final List<Case> cases = new ArrayList<>(this.cases);
 		cases.add(shapeCase);
 		return new BlockShapeOverride(
@@ -291,7 +292,7 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride connect(Connection connection) {
+	public BlockShapeOverride withConnection(Connection connection) {
 		final List<Connection> connections = new ArrayList<>(this.connections);
 		connections.add(connection);
 		return new BlockShapeOverride(
@@ -324,12 +325,12 @@ public record BlockShapeOverride(
 		return this.pick(state, Case::randomOffset, this.randomOffset).orElse(false);
 	}
 
-	private <T> Optional<T> pick(BlockState state, Function<Case, Optional<T>> value, Optional<T> own) {
+	private <T> Optional<T> pick(BlockState state, Function<Case, Optional<T>> value, Optional<T> fallback) {
 		for (Case entry : this.cases) {
 			final Optional<T> picked = value.apply(entry);
 			if (picked.isPresent() && entry.matches(state)) return picked;
 		}
-		return own;
+		return fallback;
 	}
 
 	public enum Turn implements StringRepresentable {
