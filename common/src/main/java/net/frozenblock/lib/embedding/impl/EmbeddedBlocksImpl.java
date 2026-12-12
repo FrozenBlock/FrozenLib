@@ -37,7 +37,7 @@ import net.frozenblock.lib.embedding.impl.networking.CellPartEventPacket;
 import net.frozenblock.lib.embedding.impl.snow.LayerSnowfall;
 import net.frozenblock.lib.embedding.mixin.redstone.BlockBehaviourAccessor;
 import net.frozenblock.lib.embedding.mixin.BlockItemAccessor;
-import net.frozenblock.lib.embedding.mixin.FlowingFluidAccessor;
+import net.frozenblock.lib.embedding.mixin.fluid.FlowingFluidAccessor;
 import net.frozenblock.lib.embedding.mixin.chunk.ServerChunkCacheAccessor;
 import net.frozenblock.lib.embedding.mixin.StandingAndWallBlockItemAccessor;
 import net.minecraft.advancements.triggers.CriteriaTriggers;

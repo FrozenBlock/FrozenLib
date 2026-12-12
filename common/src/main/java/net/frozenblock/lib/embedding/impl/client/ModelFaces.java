@@ -19,8 +19,8 @@ package net.frozenblock.lib.embedding.impl.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.frozenblock.lib.embedding.mixin.client.MultiPartModelAccessor;
-import net.frozenblock.lib.embedding.mixin.client.WeightedVariantsAccessor;
+import net.frozenblock.lib.embedding.mixin.client.model.MultiPartModelAccessor;
+import net.frozenblock.lib.embedding.mixin.client.model.WeightedVariantsAccessor;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockStateModelSet;

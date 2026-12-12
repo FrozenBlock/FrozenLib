@@ -75,8 +75,9 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 	@Shadow
 	private int destroyDelay;
 
-	@Unique
-	private static final int FROZENLIB$PART_BREAK_DELAY = 5;
+	@Shadow
+	@Final
+	private static int DEFAULT_DESTROY_COOLDOWN_TICKS;
 	@Unique
 	@Nullable private Embed frozenLib$destroyPart;
 	@Unique
@@ -85,8 +86,7 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 	@Nullable private Embed frozenLib$sentPart;
 
 	@Unique
-	@Nullable
-	private Embed frozenLib$aimedPart(BlockPos pos) {
+	private @Nullable Embed frozenLib$aimedPart(BlockPos pos) {
 		final ClientLevel level = this.minecraft.level;
 		if (level == null || !(this.minecraft.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(pos)) return null;
 
@@ -294,6 +294,7 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 	) {
 		final Embed part = this.frozenLib$destroyedPart(level, pos);
 		if (part == null) return original.call(block, level, pos, state, player);
+
 		return CellPartsClient.asPart(level, pos, part, () -> original.call(block, level, pos, state, player));
 	}
 
@@ -304,9 +305,10 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 			final Embed part = this.frozenLib$destroyPart;
 			this.frozenLib$destroyPart = null;
 			this.frozenLib$sentPart = null;
-			this.destroyDelay = FROZENLIB$PART_BREAK_DELAY;
+			this.destroyDelay = DEFAULT_DESTROY_COOLDOWN_TICKS;
 			return EmbeddedBlocksImpl.remove(level, pos, part);
 		}
+
 		if (!replacement.isAir()) return set.apply(replacement);
 
 		final BlockState encased = LoggedFluidStorage.of(level.getChunkAt(pos), pos.getY()).frozenLib$getEncased(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
@@ -321,7 +323,7 @@ public abstract class MultiPlayerGameModeMixin implements ClientPartBreaking {
 			return set.apply(replacement);
 		}
 
-		this.destroyDelay = FROZENLIB$PART_BREAK_DELAY;
+		this.destroyDelay = DEFAULT_DESTROY_COOLDOWN_TICKS;
 		EmbeddedBlocksImpl.set(level, pos, promotion.kept());
 		return set.apply(promotion.primary());
 	}

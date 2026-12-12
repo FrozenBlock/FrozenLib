@@ -26,7 +26,6 @@ import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.DisplayedPart;
 import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
-import net.frozenblock.lib.renderer.FrozenLibRenderState;
 import net.frozenblock.lib.renderer.RenderStateDataKey;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;
@@ -51,12 +50,14 @@ public final class PartDisplays {
 	/**
 	 * @return the embed's {@link BlockEntity}, if its block draws one
 	 */
-	public static @Nullable BlockEntity get(BlockPos pos, Embed part) {
+	public static @Nullable BlockEntity tryGetBlockEntity(BlockPos pos, Embed part) {
 		final Minecraft minecraft = Minecraft.getInstance();
 		final ClientLevel level = minecraft.level;
 		if (level == null) return null;
+
 		final BlockEntity entity = EmbedBlockEntities.get(level, pos, part);
 		if (entity == null) return null;
+
 		final Block block = part.state().getBlock();
 		Boolean rendered = RENDERED.get(block);
 		if (rendered == null) {
@@ -70,7 +71,10 @@ public final class PartDisplays {
 		RENDERED.clear();
 	}
 
-	public static @Nullable ModelFeatureRenderer.CrumblingOverlay crack(BlockEntity entity, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+	public static @Nullable ModelFeatureRenderer.CrumblingOverlay tryCreateOffsetCrumblingOverlay(
+		BlockEntity entity,
+		ModelFeatureRenderer.CrumblingOverlay breakProgress
+	) {
 		if (!(entity.getLevel() instanceof ClientLevel level)) return breakProgress;
 
 		final Embed shown = ((DisplayedPart) entity).frozenLib$getDisplayedPart();
@@ -86,13 +90,13 @@ public final class PartDisplays {
 		return new ModelFeatureRenderer.CrumblingOverlay(breakProgress.progress(), pose.last());
 	}
 
-	public static void place(BlockEntity entity, BlockEntityRenderState state) {
+	public static void setOffsetFrom(BlockEntity entity, BlockEntityRenderState state) {
 		final Embed shown = ((DisplayedPart) entity).frozenLib$getDisplayedPart();
-		if (shown != null && !shown.offset().equals(Vec3.ZERO)) ((FrozenLibRenderState) state).frozenLib$setData(OFFSET, shown.offset());
+		if (shown != null && !shown.offset().equals(Vec3.ZERO)) state.frozenLib$setData(OFFSET, shown.offset());
 	}
 
-	public static void move(PoseStack poseStack, BlockEntityRenderState state) {
-		final Vec3 offset = ((FrozenLibRenderState) state).frozenLib$getData(OFFSET);
+	public static void offsetPoseStack(PoseStack poseStack, BlockEntityRenderState state) {
+		final Vec3 offset = state.frozenLib$getData(OFFSET);
 		if (offset != null) poseStack.translate(offset);
 	}
 }

@@ -69,7 +69,7 @@ public abstract class ClientLevelMixin {
 			shift = At.Shift.AFTER
 		)
 	)
-	private void frozenLib$animateParts(
+	private void frozenLib$animateTickParts(
 		int xt,
 		int yt,
 		int zt,
@@ -79,7 +79,7 @@ public abstract class ClientLevelMixin {
 		BlockPos.MutableBlockPos pos,
 		CallbackInfo info
 	) {
-		CellPartsClient.animateParts(ClientLevel.class.cast(this), pos, animateRandom);
+		CellPartsClient.animateTickParts(ClientLevel.class.cast(this), pos, animateRandom);
 	}
 
 	@ModifyExpressionValue(

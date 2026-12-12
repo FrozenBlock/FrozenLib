@@ -60,7 +60,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin implements CellBehaviourState {
-
 	@Unique
 	private int frozenLib$cellIndex;
 	@Unique

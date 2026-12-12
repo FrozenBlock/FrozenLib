@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntPredicate;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.embedding.mixin.FlowingFluidAccessor;
+import net.frozenblock.lib.embedding.mixin.fluid.FlowingFluidAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;

@@ -43,11 +43,12 @@ public abstract class LevelRendererMixin {
 			target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(Lnet/minecraft/world/phys/Vec3;)V"
 		)
 	)
-	private void frozenLib$offsetPartCrack(
+	private void frozenLib$getPartCrumblingOverlayOffset(
 		PoseStack poseStack, Vec3 offset, Operation<Void> original,
 		@Local(name = "state") BlockBreakingRenderState state
 	) {
-		original.call(poseStack, offset.add(CellPartsClient.crackOffset(state.blockPos())));
+		// TODO: why can't this be added to the renderstate itself?
+		original.call(poseStack, offset.add(CellPartsClient.getCrumblingOverlayOffsetAt(state.blockPos())));
 	}
 
 	@ModifyReceiver(
@@ -57,11 +58,11 @@ public abstract class LevelRendererMixin {
 			target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V"
 		)
 	)
-	private PoseStack frozenLib$movePartDisplay(
+	private PoseStack frozenLib$offsetPartDisplay(
 		PoseStack poseStack, double xo, double yo, double zo,
 		@Local(name = "renderState") BlockEntityRenderState renderState
 	) {
-		PartDisplays.move(poseStack, renderState);
+		PartDisplays.offsetPoseStack(poseStack, renderState);
 		return poseStack;
 	}
 }

@@ -30,7 +30,10 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class LevelFluidFacingMixin {
 
 	@ModifyReturnValue(method = "getFluidState", at = @At("RETURN"))
-	private FluidState frozenLib$fluidFacingInteraction(FluidState original, @Local(argsOnly = true) BlockPos pos) {
+	private FluidState frozenLib$fluidFacingInteraction(
+		FluidState original,
+		@Local(argsOnly = true) BlockPos pos
+	) {
 		return DividedFluids.facing(Level.class.cast(this), pos, original);
 	}
 }

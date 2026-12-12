@@ -69,12 +69,17 @@ public abstract class LevelExtractorMixin {
 		if (target < 0) return BlockOutlines.aimed(state, level, pos, context, original.call(state, level, pos, context));
 
 		final Embed part = parts.get(target);
-		return StepSurfaces.cut(level, pos, part, BlockShapes.partOutline(part.state(), level, pos, context, part.state().getShape(level, pos, context)).move(part.offset()));
+		return StepSurfaces.cut(
+			level,
+			pos,
+			part,
+			BlockShapes.partOutline(part.state(), level, pos, context, part.state().getShape(level, pos, context)).move(part.offset())
+		);
 	}
 
 	@Inject(method = "extractBlockDestroyAnimation", at = @At("HEAD"))
-	private void frozenLib$clearPartCracks(Camera camera, LevelRenderState levelRenderState, CallbackInfo info) {
-		CellPartsClient.clearCracks();
+	private void frozenLib$clearCrumblingOverlayOffsets(Camera camera, LevelRenderState levelRenderState, CallbackInfo info) {
+		CellPartsClient.clearCrumblingOverlayOffsets();
 	}
 
 	@WrapOperation(
@@ -84,7 +89,7 @@ public abstract class LevelExtractorMixin {
 			target = "Lnet/minecraft/client/multiplayer/ClientLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
 		)
 	)
-	private BlockState frozenLib$crackPart(
+	private BlockState frozenLib$addCrumblingOverlayOffsetForPart(
 		ClientLevel level,
 		BlockPos pos,
 		Operation<BlockState> original,
@@ -93,7 +98,7 @@ public abstract class LevelExtractorMixin {
 		final Embed part = CellPartsClient.breakingPart(level, progresses.last().getId(), pos);
 		if (part == null) return original.call(level, pos);
 
-		CellPartsClient.crack(pos, part.offset());
+		CellPartsClient.addCrumblingOverlayOffsetAt(pos, part.offset());
 		return part.state();
 	}
 }

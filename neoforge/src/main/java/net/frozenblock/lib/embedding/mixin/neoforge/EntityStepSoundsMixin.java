@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(Entity.class)
 public abstract class EntityStepSoundsMixin implements EntityStepSounds {
@@ -30,6 +31,7 @@ public abstract class EntityStepSoundsMixin implements EntityStepSounds {
 	@Shadow
 	protected abstract void playCombinationStepSounds(BlockState primaryStepSound, BlockState secondaryStepSound, BlockPos primaryPos, BlockPos secondaryPos);
 
+	@Unique
 	@Override
 	public void frozenLib$playCombination(BlockState covering, BlockPos coveringPos, BlockState under, BlockPos underPos) {
 		this.playCombinationStepSounds(covering, under, coveringPos, underPos);

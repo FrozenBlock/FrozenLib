@@ -11,12 +11,12 @@
     "defaultRequire": 0
   },
   "client": [
-    "AbstractBlockRenderContextMixin",
+    "model.AbstractBlockRenderContextMixin",
     "ArrayLightDataCacheMixin",
-    "BlockRendererMixin",
-    "ChunkBuilderMeshingTaskMixin",
-    "ClonedChunkSectionMixin",
-    "DefaultFluidRendererMixin",
-    "LevelSliceMixin"
+    "model.BlockRendererMixin",
+    "chunk.ChunkBuilderMeshingTaskMixin",
+    "chunk.ClonedChunkSectionMixin",
+    "fluid.DefaultFluidRendererMixin",
+    "chunk.LevelSliceMixin"
   ]
 }

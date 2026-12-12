@@ -61,7 +61,7 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 public final class CellPartsClient {
 	private static final Int2ObjectMap<Breaking> BREAKING = new Int2ObjectOpenHashMap<>();
-	private static final Long2ObjectMap<Vec3> CRACK_OFFSETS = new Long2ObjectOpenHashMap<>();
+	private static final Long2ObjectMap<Vec3> CRUMBLING_OVERLAY_OFFSETS = new Long2ObjectOpenHashMap<>();
 	private static Vec3 particleOffset = Vec3.ZERO;
 	@Nullable private static Embed particlePart;
 	@Nullable private static BlockPos particlePos;
@@ -172,16 +172,16 @@ public final class CellPartsClient {
 		return null;
 	}
 
-	public static void clearCracks() {
-		CRACK_OFFSETS.clear();
+	public static void clearCrumblingOverlayOffsets() {
+		CRUMBLING_OVERLAY_OFFSETS.clear();
 	}
 
-	public static void crack(BlockPos pos, Vec3 offset) {
-		CRACK_OFFSETS.put(pos.asLong(), offset);
+	public static void addCrumblingOverlayOffsetAt(BlockPos pos, Vec3 offset) {
+		CRUMBLING_OVERLAY_OFFSETS.put(pos.asLong(), offset);
 	}
 
-	public static Vec3 crackOffset(BlockPos pos) {
-		return CRACK_OFFSETS.getOrDefault(pos.asLong(), Vec3.ZERO);
+	public static Vec3 getCrumblingOverlayOffsetAt(BlockPos pos) {
+		return CRUMBLING_OVERLAY_OFFSETS.getOrDefault(pos.asLong(), Vec3.ZERO);
 	}
 
 	public static @Nullable Embed partOf(ClientLevel level, BlockPos pos, BlockState state) {
@@ -214,7 +214,7 @@ public final class CellPartsClient {
 		});
 	}
 
-	public static void animateParts(ClientLevel level, BlockPos pos, RandomSource random) {
+	public static void animateTickParts(ClientLevel level, BlockPos pos, RandomSource random) {
 		for (Embed part : EmbeddedBlocksImpl.get(level, pos)) {
 			if (part.state().getBlock() instanceof FallingBlock && CellPartRules.isResting(part)) continue;
 

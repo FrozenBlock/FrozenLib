@@ -76,7 +76,8 @@ public final class CellTesselator {
 		for (int i = 0; i < liveParts.size(); i++) {
 			final Embed part = liveParts.get(i);
 			if (!part.state().hasBlockEntity()) continue;
-			final BlockEntity display = PartDisplays.get(pos, part);
+
+			final BlockEntity display = PartDisplays.tryGetBlockEntity(pos, part);
 			if (display != null) blockEntities.accept(display);
 		}
 

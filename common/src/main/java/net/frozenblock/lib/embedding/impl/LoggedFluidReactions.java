@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
-import net.frozenblock.lib.embedding.mixin.LiquidBlockAccessor;
+import net.frozenblock.lib.embedding.mixin.fluid.LiquidBlockAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
