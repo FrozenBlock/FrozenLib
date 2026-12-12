@@ -351,7 +351,7 @@ public final class CellTesselator {
 	}
 
 	/**
-	 * @return the areas a layer on a step is drawn in, as {minX, minZ, maxX, maxZ, drop}, the drop being how far below the step
+	 * @return the areas a layer on a step is drawn in, as {minX, minZ, maxX, maxZ, drop}, the drop being how onReachesTooFar below the step
 	 * a lower step joined to it rests
 	 */
 	private static @Nullable List<float[]> footprints(BlockState host, Embed part) {

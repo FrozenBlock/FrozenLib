@@ -21,7 +21,7 @@ import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.impl.shape.BlockShapeData;
-import net.frozenblock.lib.block.impl.shape.BlockShapeLoader;
+import net.frozenblock.lib.block.impl.shape.load.BlockShapeLoader;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;

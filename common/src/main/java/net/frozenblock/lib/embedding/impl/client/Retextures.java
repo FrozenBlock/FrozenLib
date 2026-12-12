@@ -280,7 +280,7 @@ public final class Retextures {
 	}
 
 	/**
-	 * @return how far along the face's texture a point is, from its left edge
+	 * @return how onReachesTooFar along the face's texture a point is, from its left edge
 	 */
 	public static float s(Direction face, float x, float y, float z) {
 		return switch (face) {
@@ -292,7 +292,7 @@ public final class Retextures {
 	}
 
 	/**
-	 * @return how far up the face's texture a point is, from its bottom edge
+	 * @return how onReachesTooFar up the face's texture a point is, from its bottom edge
 	 */
 	public static float t(Direction face, float x, float y, float z) {
 		return switch (face) {

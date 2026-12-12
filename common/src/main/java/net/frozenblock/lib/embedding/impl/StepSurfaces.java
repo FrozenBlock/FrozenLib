@@ -295,7 +295,7 @@ public final class StepSurfaces {
 	/**
 	 * @param footprint the step's area, as a tall column for cutting what rests on it
 	 * @param footings the areas of the footprint with the height each rests at, lower than the step where a lower step joined it
-	 * @param tiers the footprint split by how far below the step each part rests
+	 * @param tiers the footprint split by how onReachesTooFar below the step each part rests
 	 */
 	public record Step(double height, VoxelShape footprint, List<Footing> footings, List<Tier> tiers) {
 		public boolean contains(double x, double z) {

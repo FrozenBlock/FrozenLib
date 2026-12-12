@@ -25,85 +25,57 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
-import net.frozenblock.lib.block.api.BlockList;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
-import net.frozenblock.lib.block.api.shape.definition.TypedShapeDefinition;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * What a block shape override in {@code data/<namespace>/frozenlib/block_shape/} or a block outline override in
- * {@code assets/<namespace>/frozenlib/block_outline/} sets for its blocks, read with {@link #SHAPE_CODEC} or
- * {@link #OUTLINE_CODEC}.
- * <p>
- * A shape override gives the selection, collision, body and surface of its blocks. The body is the space the blocks take up when
- * embedded beside others, in place of their outline, and the surface is what things resting on them sit on. Client selections
- * set whether resource packs' outline overrides may change what the blocks are aimed at by; a override with no blocks that only sets
- * them applies to every block.
- * <p>
- * An outline override gives the outline drawn for its blocks, which is their selection without one, and the selection the client
- * aims at unless a data pack gives the block one. It may also connect the outline to the neighbors'.
- * <p>
- * Each value comes from the first matching case that gives one, then from the override itself.
- *
- * @param blocks the blocks the override is for; may only be empty in a shape override that sets client selections
- * @param shapeDefinition outline overrides only: the drawn outline
- * @param selectionDefinition the shape the block is aimed at by; {@link TypedShapeDefinition#SAME} in outline overrides for the outline itself
- * @param clientSelections shape overrides only
- * @param connections outline overrides only
- */
+// FIXME: we need new javadoc for the new streamlined impl
 public record BlockShapeOverride(
-	BlockList blocks,
-	Optional<ShapeDefinition> shapeDefinition,
+	HolderSet<Block> blocks,
 	Optional<ShapeDefinition> selectionDefinition,
 	Optional<ShapeDefinition> collisionDefinition,
 	Optional<ShapeDefinition> bodyDefinition,
 	Optional<ShapeDefinition> surfaceDefinition,
 	Optional<Boolean> randomOffset,
-	// FIXME: could this have a better name?
-	Optional<Boolean> clientSelections,
 	List<Case> cases,
 	List<Connection> connections
 ) {
-	public static final String BLOCK_LIST_KEY = "blocks";
-	public static final String SHAPE_DEFINITION_KEY = "shape_shape";
+	public static final String BLOCK_SET_KEY = "blocks";
 	public static final String SELECTION_DEFINITION_KEY = "selection_shape";
 	public static final String COLLISION_DEFINITION_KEY = "collision_shape";
 	public static final String BODY_DEFINITION_KEY = "body_shape";
 	public static final String SURFACE_DEFINITION_KEY = "surface_shape";
 	public static final String RANDOM_OFFSET_KEY = "random_offset";
-	// FIXME: could this have a better name?
-	public static final String CLIENT_SELECTIONS_KEY = "client_selections";
 	public static final String CASES_KEY = "cases";
 	public static final String CONNECTIONS_KEY = "connections";
-	public static final Codec<BlockShapeOverride> SHAPE_CODEC = RecordCodecBuilder.<BlockShapeOverride>create(instance -> instance.group(
-		BlockList.CODEC.optionalFieldOf(BLOCK_LIST_KEY, BlockList.EMPTY).forGetter(BlockShapeOverride::blocks),
+	public static final Codec<BlockShapeOverride> CODEC = RecordCodecBuilder.<BlockShapeOverride>create(instance -> instance.group(
+		RegistryCodecs.holderSet(Registries.BLOCK).fieldOf(BLOCK_SET_KEY).forGetter(BlockShapeOverride::blocks),
 		ShapeDefinition.SELECTION_CODEC.optionalFieldOf(SELECTION_DEFINITION_KEY).forGetter(BlockShapeOverride::selectionDefinition),
 		ShapeDefinition.SHAPE_CODEC.optionalFieldOf(COLLISION_DEFINITION_KEY).forGetter(BlockShapeOverride::collisionDefinition),
 		ShapeDefinition.SHAPE_CODEC.optionalFieldOf(BODY_DEFINITION_KEY).forGetter(BlockShapeOverride::bodyDefinition),
 		ShapeDefinition.SHAPE_CODEC.optionalFieldOf(SURFACE_DEFINITION_KEY).forGetter(BlockShapeOverride::surfaceDefinition),
 		Codec.BOOL.optionalFieldOf(RANDOM_OFFSET_KEY).forGetter(BlockShapeOverride::randomOffset),
-		Codec.BOOL.optionalFieldOf(CLIENT_SELECTIONS_KEY).forGetter(BlockShapeOverride::clientSelections),
-		Case.SHAPE_CODEC.listOf().optionalFieldOf(CASES_KEY, List.of()).forGetter(BlockShapeOverride::cases)
-	).apply(instance, BlockShapeOverride::forShape))
+		Case.SHAPE_CODEC.listOf().optionalFieldOf(CASES_KEY, List.of()).forGetter(BlockShapeOverride::cases),
+		Connection.CODEC.listOf().optionalFieldOf(CONNECTIONS_KEY, List.of()).forGetter(BlockShapeOverride::connections)
+	).apply(instance, BlockShapeOverride::new))
 		.validate(input -> {
-			if (input.shapeDefinition.isPresent()) return DataResult.error(() -> "Shape shape overrides cannot have a " + SHAPE_DEFINITION_KEY + " field");
-			if (!input.connections.isEmpty()) return DataResult.error(() -> "Shape shape overrides cannot have a " + CONNECTIONS_KEY + " field");
-
-			final boolean shaped = input.selectionDefinition.isPresent()
+			if (!input.selectionDefinition.isPresent()
 				|| input.collisionDefinition.isPresent()
 				|| input.bodyDefinition.isPresent()
 				|| input.surfaceDefinition.isPresent()
-				|| !input.cases.isEmpty();
-
-			if (!shaped && input.clientSelections.isEmpty()) {
-				return DataResult.error(() -> "Shape shape overrides require any of the"
+				|| !input.cases.isEmpty()
+			) {
+				return DataResult.error(() -> "Block shape overrides require any of the"
 					+ " " + SELECTION_DEFINITION_KEY
 					+ ", " + COLLISION_DEFINITION_KEY
 					+ ", " + BODY_DEFINITION_KEY
@@ -113,45 +85,7 @@ public record BlockShapeOverride(
 				);
 			}
 
-			if (shaped && input.blocks.isEmpty()) {
-				return DataResult.error(
-					() -> "Shape shape overrides require the "
-					+ BLOCK_LIST_KEY + " field to be present, if the "
-					+ CLIENT_SELECTIONS_KEY + " field is empty"
-				);
-			}
-
 			return DataResult.success(input);
-		});
-	public static final Codec<BlockShapeOverride> OUTLINE_CODEC = RecordCodecBuilder.<BlockShapeOverride>create(instance -> instance.group(
-		BlockList.CODEC.fieldOf(BLOCK_LIST_KEY).forGetter(BlockShapeOverride::blocks),
-		ShapeDefinition.SHAPE_CODEC.optionalFieldOf(SHAPE_DEFINITION_KEY).forGetter(BlockShapeOverride::shapeDefinition),
-		ShapeDefinition.OUTLINE_SELECTION_CODEC.optionalFieldOf(SELECTION_DEFINITION_KEY).forGetter(BlockShapeOverride::selectionDefinition),
-		Codec.BOOL.optionalFieldOf(RANDOM_OFFSET_KEY).forGetter(BlockShapeOverride::randomOffset),
-		Case.OUTLINE_CODEC.listOf().optionalFieldOf(CASES_KEY, List.of()).forGetter(BlockShapeOverride::cases),
-		Connection.CODEC.listOf().optionalFieldOf(CONNECTIONS_KEY, List.of()).forGetter(BlockShapeOverride::connections)
-	).apply(instance, BlockShapeOverride::forOutline))
-		.validate(input -> {
-			if (input.collisionDefinition.isPresent()) return DataResult.error(() -> "Outline shape overrides cannot have a " + COLLISION_DEFINITION_KEY + " field");
-			if (input.bodyDefinition.isPresent()) return DataResult.error(() -> "Outline shape overrides cannot have a " + BODY_DEFINITION_KEY + " field");
-			if (input.surfaceDefinition.isPresent()) return DataResult.error(() -> "Outline shape overrides cannot have a " + SURFACE_DEFINITION_KEY + " field");
-			if (input.clientSelections.isPresent()) return DataResult.error(() -> "Outline shape overrides cannot have a " + CLIENT_SELECTIONS_KEY + " field");
-
-			if (input.shapeDefinition.isPresent()
-				|| input.selectionDefinition.isPresent()
-				|| !input.cases.isEmpty()
-				|| !input.connections.isEmpty()
-			) {
-				return DataResult.success(input);
-			}
-
-			return DataResult.error(() -> "Outline shape overrides require any of the"
-				+ " " + SHAPE_DEFINITION_KEY
-				+ ", " + SELECTION_DEFINITION_KEY
-				+ ", " + CASES_KEY
-				+ ", or " + CONNECTIONS_KEY
-				+ " fields to be present, but all are empty"
-			);
 		});
 
 	public BlockShapeOverride {
@@ -159,57 +93,9 @@ public record BlockShapeOverride(
 		connections = List.copyOf(connections);
 	}
 
-	public static BlockShapeOverride forShape(
-		BlockList blocks,
-		Optional<ShapeDefinition> selectionDefinition,
-		Optional<ShapeDefinition> collisionDefinition,
-		Optional<ShapeDefinition> bodyDefinition,
-		Optional<ShapeDefinition> surfaceDefinition,
-		Optional<Boolean> randomOffset,
-		Optional<Boolean> clientSelections,
-		List<Case> cases
-	) {
+	public static BlockShapeOverride of(HolderSet<Block> blocks) {
 		return new BlockShapeOverride(
 			blocks,
-			Optional.empty(),
-			selectionDefinition,
-			collisionDefinition,
-			bodyDefinition,
-			surfaceDefinition,
-			randomOffset,
-			clientSelections,
-			cases,
-			List.of()
-		);
-	}
-
-	public static BlockShapeOverride forOutline(
-		BlockList blocks,
-		Optional<ShapeDefinition> shapeDefinition,
-		Optional<ShapeDefinition> selectionDefinition,
-		Optional<Boolean> randomOffset,
-		List<Case> cases,
-		List<Connection> connections
-	) {
-		return new BlockShapeOverride(
-			blocks,
-			shapeDefinition,
-			selectionDefinition,
-			Optional.empty(),
-			Optional.empty(),
-			Optional.empty(),
-			randomOffset,
-			Optional.empty(),
-			cases,
-			connections
-		);
-	}
-
-	public static BlockShapeOverride of(BlockList blocks) {
-		return new BlockShapeOverride(
-			blocks,
-			Optional.empty(),
-			Optional.empty(),
 			Optional.empty(),
 			Optional.empty(),
 			Optional.empty(),
@@ -220,66 +106,69 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride withShapeDefinition(ShapeDefinition shape) {
-		return new BlockShapeOverride(
-			this.blocks,
-			Optional.of(shape), this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
-			this.randomOffset, this.clientSelections,
-			this.cases, this.connections
-		);
-	}
-
+	// TODO: replace all these methods with a builder to reduce RAM usage in datagen
 	public BlockShapeOverride withSelectionDefinition(ShapeDefinition selection) {
 		return new BlockShapeOverride(
 			this.blocks,
-			this.shapeDefinition, Optional.of(selection), this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
-			this.randomOffset, this.clientSelections,
-			this.cases, this.connections
+			Optional.of(selection),
+			this.collisionDefinition,
+			this.bodyDefinition,
+			this.surfaceDefinition,
+			this.randomOffset,
+			this.cases,
+			this.connections
 		);
 	}
 
 	public BlockShapeOverride withCollisionDefinition(ShapeDefinition collision) {
 		return new BlockShapeOverride(
 			this.blocks,
-			this.shapeDefinition, this.selectionDefinition, Optional.of(collision), this.bodyDefinition, this.surfaceDefinition,
-			this.randomOffset, this.clientSelections,
-			this.cases, this.connections
+			this.selectionDefinition,
+			Optional.of(collision),
+			this.bodyDefinition,
+			this.surfaceDefinition,
+			this.randomOffset,
+			this.cases,
+			this.connections
 		);
 	}
 
 	public BlockShapeOverride withBodyDefinition(ShapeDefinition body) {
 		return new BlockShapeOverride(
 			this.blocks,
-			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, Optional.of(body), this.surfaceDefinition,
-			this.randomOffset, this.clientSelections,
-			this.cases, this.connections
+			this.selectionDefinition,
+			this.collisionDefinition,
+			Optional.of(body),
+			this.surfaceDefinition,
+			this.randomOffset,
+			this.cases,
+			this.connections
 		);
 	}
 
 	public BlockShapeOverride withSurfaceDefinition(ShapeDefinition surface) {
 		return new BlockShapeOverride(
 			this.blocks,
-			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, Optional.of(surface),
-			this.randomOffset, this.clientSelections,
-			this.cases, this.connections
+			this.selectionDefinition,
+			this.collisionDefinition,
+			this.bodyDefinition,
+			Optional.of(surface),
+			this.randomOffset,
+			this.cases,
+			this.connections
 		);
 	}
 
 	public BlockShapeOverride withRandomOffset(boolean randomOffset) {
 		return new BlockShapeOverride(
 			this.blocks,
-			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
-			Optional.of(randomOffset), this.clientSelections,
-			this.cases, this.connections
-		);
-	}
-
-	public BlockShapeOverride withClientSelections(boolean clientSelections) {
-		return new BlockShapeOverride(
-			this.blocks,
-			this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
-			this.randomOffset, Optional.of(clientSelections),
-			this.cases, this.connections
+			this.selectionDefinition,
+			this.collisionDefinition,
+			this.bodyDefinition,
+			this.surfaceDefinition,
+			Optional.of(randomOffset),
+			this.cases,
+			this.connections
 		);
 	}
 
@@ -287,8 +176,14 @@ public record BlockShapeOverride(
 		final List<Case> cases = new ArrayList<>(this.cases);
 		cases.add(shapeCase);
 		return new BlockShapeOverride(
-			this.blocks, this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
-			this.randomOffset, this.clientSelections, cases, this.connections
+			this.blocks,
+			this.selectionDefinition,
+			this.collisionDefinition,
+			this.bodyDefinition,
+			this.surfaceDefinition,
+			this.randomOffset,
+			cases,
+			this.connections
 		);
 	}
 
@@ -296,13 +191,15 @@ public record BlockShapeOverride(
 		final List<Connection> connections = new ArrayList<>(this.connections);
 		connections.add(connection);
 		return new BlockShapeOverride(
-			this.blocks, this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition,
-			this.randomOffset, this.clientSelections, this.cases, connections
+			this.blocks,
+			this.selectionDefinition,
+			this.collisionDefinition,
+			this.bodyDefinition,
+			this.surfaceDefinition,
+			this.randomOffset,
+			this.cases,
+			connections
 		);
-	}
-
-	public Optional<ShapeDefinition> shapeFor(BlockState state) {
-		return this.pick(state, Case::shapeDefinition, this.shapeDefinition);
 	}
 
 	public Optional<ShapeDefinition> selectionFor(BlockState state) {
@@ -356,7 +253,6 @@ public record BlockShapeOverride(
 	 */
 	public record Case(
 		Optional<StatePropertiesPredicate> when,
-		Optional<ShapeDefinition> shapeDefinition,
 		Optional<ShapeDefinition> selectionDefinition,
 		Optional<ShapeDefinition> collisionDefinition,
 		Optional<ShapeDefinition> bodyDefinition,
@@ -364,12 +260,6 @@ public record BlockShapeOverride(
 		Optional<Boolean> randomOffset
 	) {
 		private static final String STATE_PREDICATE_KEY = "when";
-		private static final String SHAPE_DEFINITION_KEY = "shape_definition";
-		private static final String SELECTION_DEFINITION_KEY = "selection_shape";
-		private static final String COLLISION_DEFINITION_KEY = "collision_shape";
-		private static final String BODY_DEFINITION_KEY = "body_shape";
-		private static final String SURFACE_DEFINITION_KEY = "surface_shape";
-		private static final String RANDOM_OFFSET_KEY = "random_offset";
 		private static final Codec<Case> SHAPE_CODEC = RecordCodecBuilder.<Case>create(instance -> instance.group(
 			StatePropertiesPredicate.CODEC.optionalFieldOf(STATE_PREDICATE_KEY).forGetter(Case::when),
 			ShapeDefinition.SELECTION_CODEC.optionalFieldOf(SELECTION_DEFINITION_KEY).forGetter(Case::selectionDefinition),
@@ -377,10 +267,8 @@ public record BlockShapeOverride(
 			ShapeDefinition.SHAPE_CODEC.optionalFieldOf(BODY_DEFINITION_KEY).forGetter(Case::bodyDefinition),
 			ShapeDefinition.SHAPE_CODEC.optionalFieldOf(SURFACE_DEFINITION_KEY).forGetter(Case::surfaceDefinition),
 			Codec.BOOL.optionalFieldOf(RANDOM_OFFSET_KEY).forGetter(Case::randomOffset)
-		).apply(instance, Case::forShape))
+		).apply(instance, Case::new))
 			.validate(input -> {
-				if (input.shapeDefinition.isPresent()) return DataResult.error(() -> "Shape cases cannot have a " + SHAPE_DEFINITION_KEY + " field");
-
 				if (input.selectionDefinition.isPresent()
 					|| input.collisionDefinition.isPresent()
 					|| input.bodyDefinition.isPresent()
@@ -390,7 +278,7 @@ public record BlockShapeOverride(
 					return DataResult.success(input);
 				}
 
-				return DataResult.error(() -> "Shape cases require any of the"
+				return DataResult.error(() -> "Block shape override cases require any of the"
 					+ " " + SELECTION_DEFINITION_KEY
 					+ ", " + COLLISION_DEFINITION_KEY
 					+ ", " + BODY_DEFINITION_KEY
@@ -399,62 +287,6 @@ public record BlockShapeOverride(
 					+ " fields to be present, but all are empty"
 				);
 			});
-		private static final Codec<Case> OUTLINE_CODEC = RecordCodecBuilder.<Case>create(instance -> instance.group(
-			StatePropertiesPredicate.CODEC.optionalFieldOf(STATE_PREDICATE_KEY).forGetter(Case::when),
-			ShapeDefinition.SHAPE_CODEC.optionalFieldOf(SHAPE_DEFINITION_KEY).forGetter(Case::shapeDefinition),
-			ShapeDefinition.OUTLINE_SELECTION_CODEC.optionalFieldOf(SELECTION_DEFINITION_KEY).forGetter(Case::selectionDefinition),
-			Codec.BOOL.optionalFieldOf(RANDOM_OFFSET_KEY).forGetter(Case::randomOffset)
-		).apply(instance, Case::forOutline))
-			.validate(input -> {
-				if (input.collisionDefinition.isPresent()) return DataResult.error(() -> "Outline cases cannot have a " + COLLISION_DEFINITION_KEY + " field");
-				if (input.bodyDefinition.isPresent()) return DataResult.error(() -> "Outline cases cannot have a " + BODY_DEFINITION_KEY + " field");
-				if (input.surfaceDefinition.isPresent()) return DataResult.error(() -> "Outline cases cannot have a " + SURFACE_DEFINITION_KEY + " field");
-
-				if (input.shapeDefinition.isPresent() || input.selectionDefinition.isPresent() || input.randomOffset.isPresent()) return DataResult.success(input);
-
-				return DataResult.error(() -> "Outline cases require any of the"
-					+ " " + SHAPE_DEFINITION_KEY
-					+ ", " + SELECTION_DEFINITION_KEY
-					+ ", or " + RANDOM_OFFSET_KEY
-					+ " fields to be present, but all are empty"
-				);
-			});
-
-		public static Case forShape(
-			Optional<StatePropertiesPredicate> when,
-			Optional<ShapeDefinition> selectionDefinition,
-			Optional<ShapeDefinition> collisionDefinition,
-			Optional<ShapeDefinition> bodyDefinition,
-			Optional<ShapeDefinition> surfaceDefinition,
-			Optional<Boolean> randomOffset
-		) {
-			return new Case(
-				when,
-				Optional.empty(),
-				selectionDefinition,
-				collisionDefinition,
-				bodyDefinition,
-				surfaceDefinition,
-				randomOffset
-			);
-		}
-
-		public static Case forOutline(
-			Optional<StatePropertiesPredicate> when,
-			Optional<ShapeDefinition> shapeDefinition,
-			Optional<ShapeDefinition> selectionDefinition,
-			Optional<Boolean> randomOffset
-		) {
-			return new Case(
-				when,
-				shapeDefinition,
-				selectionDefinition,
-				Optional.empty(),
-				Optional.empty(),
-				Optional.empty(),
-				randomOffset
-			);
-		}
 
 		public static Case when(StatePropertiesPredicate.Builder state) {
 			return new Case(
@@ -463,44 +295,62 @@ public record BlockShapeOverride(
 				Optional.empty(),
 				Optional.empty(),
 				Optional.empty(),
-				Optional.empty(),
 				Optional.empty()
-			);
-		}
-
-		public Case shape(ShapeDefinition shape) {
-			return new Case(
-				this.when, Optional.of(shape), this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition, this.randomOffset
 			);
 		}
 
 		public Case selection(ShapeDefinition selection) {
 			return new Case(
-				this.when, this.shapeDefinition, Optional.of(selection), this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition, this.randomOffset
+				this.when,
+				Optional.of(selection),
+				this.collisionDefinition,
+				this.bodyDefinition,
+				this.surfaceDefinition,
+				this.randomOffset
 			);
 		}
 
 		public Case collision(ShapeDefinition collision) {
 			return new Case(
-				this.when, this.shapeDefinition, this.selectionDefinition, Optional.of(collision), this.bodyDefinition, this.surfaceDefinition, this.randomOffset
+				this.when,
+				this.selectionDefinition,
+				Optional.of(collision),
+				this.bodyDefinition,
+				this.surfaceDefinition,
+				this.randomOffset
 			);
 		}
 
 		public Case body(ShapeDefinition body) {
 			return new Case(
-				this.when, this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, Optional.of(body), this.surfaceDefinition, this.randomOffset
+				this.when,
+				this.selectionDefinition,
+				this.collisionDefinition,
+				Optional.of(body),
+				this.surfaceDefinition,
+				this.randomOffset
 			);
 		}
 
 		public Case surface(ShapeDefinition surface) {
 			return new Case(
-				this.when, this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, Optional.of(surface), this.randomOffset
+				this.when,
+				this.selectionDefinition,
+				this.collisionDefinition,
+				this.bodyDefinition,
+				Optional.of(surface),
+				this.randomOffset
 			);
 		}
 
 		public Case randomOffset(boolean randomOffset) {
 			return new Case(
-				this.when, this.shapeDefinition, this.selectionDefinition, this.collisionDefinition, this.bodyDefinition, this.surfaceDefinition, Optional.of(randomOffset)
+				this.when,
+				this.selectionDefinition,
+				this.collisionDefinition,
+				this.bodyDefinition,
+				this.surfaceDefinition,
+				Optional.of(randomOffset)
 			);
 		}
 

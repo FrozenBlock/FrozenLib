@@ -123,10 +123,10 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 		final ShapeGetter shapeGetter = BlockShapes.compile(
 			selectionShapeDefinition,
 			state,
-			new BlockShapes.Compile(compile.role(), compile.compiled(), compile.missingProperties(), compile.far(), null, false)
+			new BlockShapes.Compile(compile.role(), compile.compiled(), compile.reportMissingProblem(), compile.onReachesTooFar(), null, false)
 		);
 
-		return BlockShapes.moving(shapeGetter, state, compile.selectionOffset(), compile.compiled());
+		return BlockShapes.moving(shapeGetter, state, compile.supportsRandomOffset(), compile.compiled());
 	}
 
 	static ShapeGetter vanilla(Type type) {
@@ -144,7 +144,7 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 	}
 
 	private static AABB measured(ShapeGetter.Mode mode, ShapeGetter.Role role, BlockState state, double horizontal, double down) {
-		if (state.getBlock().hasDynamicShape()) return ShapeGetter.REACH;
+		if (state.getBlock().hasDynamicShape()) return ShapeGetter.BLOCK_SHAPE_MAXIMUM_BOUNDS;
 
 		final VoxelShape shape = switch (mode) {
 			case COLLISION -> BlockShapes.vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
@@ -155,13 +155,13 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 			default -> state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 		};
 
-		if (shape.isEmpty()) return ShapeGetter.BLOCK;
+		if (shape.isEmpty()) return ShapeGetter.FULL_BLOCK_BOX;
 
 		final AABB bounds = shape.bounds().move(state.getOffset(BlockPos.ZERO).reverse());
 		return new AABB(
 			Math.min(bounds.minX - horizontal, 0D), Math.min(bounds.minY - Math.max(down, 0D), 0D), Math.min(bounds.minZ - horizontal, 0D),
 			Math.max(bounds.maxX + horizontal, 1D), Math.max(bounds.maxY + Math.max(-down, 0D), 1D), Math.max(bounds.maxZ + horizontal, 1D)
-		).intersect(ShapeGetter.REACH);
+		).intersect(ShapeGetter.BLOCK_SHAPE_MAXIMUM_BOUNDS);
 	}
 
 	private static ShapeGetter.Mode getModeFor(TypedShapeDefinition.Type type, ShapeGetter.Role role) {

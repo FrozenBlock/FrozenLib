@@ -172,7 +172,7 @@ public record BlockOverlayFile(BlockList blocks, BlockList connectsTo, List<Cast
 		}
 
 		/**
-		 * How far the open space below the edge must reach, in pixels. 17 or more is more than a one-block step.
+		 * How onReachesTooFar the open space below the edge must reach, in pixels. 17 or more is more than a one-block step.
 		 */
 		public Cast drop(int min, int max) {
 			return this.with(this.when.withDrop(new Range(min, max)));
@@ -191,7 +191,7 @@ public record BlockOverlayFile(BlockList blocks, BlockList connectsTo, List<Cast
 
 		/**
 		 * @param sprite a sprite in the block atlas
-		 * @param depth how far the cast reaches from the block, 1 to 16 pixels
+		 * @param depth how onReachesTooFar the cast reaches from the block, 1 to 16 pixels
 		 */
 		public Cast texture(Identifier sprite, int depth) {
 			if (depth < 1 || depth > 16) throw new IllegalArgumentException("A cast's depth must be 1 to 16 pixels, not " + depth);

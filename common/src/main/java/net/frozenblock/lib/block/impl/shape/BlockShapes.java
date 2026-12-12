@@ -24,12 +24,12 @@ import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
@@ -253,7 +253,7 @@ public final class BlockShapes {
 		final Map<Object, ShapeGetter> compiled = new HashMap<>();
 		final List<Loaded> read = new ArrayList<>();
 		for (BlockShapeData.Raw raw : files) {
-			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.SHAPE_CODEC, problems);
+			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.CODEC, problems);
 			if (file != null) read.add(new Loaded(raw.where(), file));
 		}
 
@@ -268,83 +268,8 @@ public final class BlockShapes {
 		final Pending surfaceSpecs = new Pending(count);
 		boolean lockAll = false;
 		boolean[] locked = null;
-		for (Loaded loaded : read) {
-			final BlockShapeOverride file = loaded.file();
-			final boolean locking = !file.clientSelections().orElse(true);
-			if (locking && file.blocks().isEmpty()) lockAll = true;
-			final List<StatePropertiesPredicate> predicates = new ArrayList<>();
-			for (BlockShapeOverride.Case entry : file.cases()) entry.when().ifPresent(predicates::add);
-			for (Block block : blocks(loaded.where(), file.blocks(), problems)) {
-				final Set<String> missing = new LinkedHashSet<>();
-				final Set<String> far = new LinkedHashSet<>();
-				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-					final int index = EmbedRulesImpl.stateIndex(state);
-					final ShapeDefinition selection = file.selectionFor(state).orElse(null);
-					if (selection != null) {
-						if (selectionTable == null) {
-							selectionTable = new Object[count];
-							selectionSpecs = new ShapeDefinition[count];
-							selectionOffsets = new boolean[count];
-						}
-						final boolean offset = file.randomOffsetFor(state);
-						selectionTable[index] = shape(selection, state, new Compile(ShapeGetter.Role.SELECTION, compiled, missing, far, null, false), offset);
-						selectionSpecs[index] = selection;
-						selectionOffsets[index] = offset;
-					}
-					final ShapeDefinition collision = file.collisionFor(state).orElse(null);
-					if (collision != null) {
-						if (collisionSpecs == null) {
-							collisionSpecs = new ShapeDefinition[count];
-							collisionOffsets = new boolean[count];
-							collisionFiles = new String[count];
-						}
-						collisionSpecs[index] = collision;
-						collisionOffsets[index] = file.randomOffsetFor(state);
-						collisionFiles[index] = loaded.where();
-					}
-					bodySpecs.take(index, file.bodyFor(state).orElse(null), loaded, state);
-					surfaceSpecs.take(index, file.surfaceFor(state).orElse(null), loaded, state);
-					if (locking) {
-						if (locked == null) locked = new boolean[count];
-						locked[index] = true;
-					}
-				}
-				whens(loaded.where(), block, predicates, missing, problems);
-				missing(loaded.where(), block, missing, problems);
-				far(loaded.where(), block, far, BlockShapeOverride.SELECTION_DEFINITION_KEY, problems);
-			}
-		}
 
 		Object[] collisionTable = null;
-		if (collisionSpecs != null) {
-			collisionTable = new Object[count];
-			for (Block block : BuiltInRegistries.BLOCK) {
-				Map<String, Set<String>> missing = null;
-				Map<String, Set<String>> far = null;
-				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-					final int index = EmbedRulesImpl.stateIndex(state);
-					final ShapeDefinition spec = collisionSpecs[index];
-					if (spec == null) continue;
-					if (missing == null) {
-						missing = new LinkedHashMap<>();
-						far = new LinkedHashMap<>();
-					}
-					final String file = collisionFiles[index];
-					final Compile compile = new Compile(
-						ShapeGetter.Role.COLLISION,
-						compiled,
-						missing.computeIfAbsent(file, key -> new LinkedHashSet<>()),
-						far.computeIfAbsent(file, key -> new LinkedHashSet<>()),
-						selectionSpecs == null ? null : selectionSpecs[index],
-						selectionOffsets != null && selectionOffsets[index]
-					);
-					collisionTable[index] = shape(spec, state, compile, collisionOffsets[index]);
-				}
-				if (missing == null) continue;
-				for (Map.Entry<String, Set<String>> entry : missing.entrySet()) missing(entry.getKey(), block, entry.getValue(), problems);
-				for (Map.Entry<String, Set<String>> entry : far.entrySet()) far(entry.getKey(), block, entry.getValue(), BlockShapeOverride.COLLISION_DEFINITION_KEY, problems);
-			}
-		}
 
 		final Object[] bodyTable = bodySpecs.compile(compiled, selectionSpecs, selectionOffsets, BlockShapeOverride.BODY_DEFINITION_KEY, problems);
 		final Object[] surfaceTable = surfaceSpecs.compile(compiled, selectionSpecs, selectionOffsets, BlockShapeOverride.SURFACE_DEFINITION_KEY, problems);
@@ -379,11 +304,13 @@ public final class BlockShapes {
 			final List<StatePropertiesPredicate> predicates = new ArrayList<>();
 			for (BlockShapeOverride.Case entry : file.cases()) entry.when().ifPresent(predicates::add);
 			for (BlockShapeOverride.Connection connection : file.connections()) connection.when().ifPresent(predicates::add);
+
 			for (Block block : blocks(where, file.blocks(), problems)) {
 				final Set<String> missing = new LinkedHashSet<>();
 				final Set<String> unshaped = new LinkedHashSet<>();
 				final Set<String> circular = new LinkedHashSet<>();
 				final Set<String> far = new LinkedHashSet<>();
+
 				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 					final int index = EmbedRulesImpl.stateIndex(state);
 					final ShapeDefinition spec = file.shapeFor(state).orElse(null);
@@ -641,14 +568,18 @@ public final class BlockShapes {
 		return blocks;
 	}
 
-	private static ShapeGetter shape(ShapeDefinition shapeDefinition, BlockState state, Compile compile, boolean offset) {
+	public static ShapeGetter shape(ShapeDefinition shapeDefinition, BlockState state, Compile compile, boolean supportsRandomOffset) {
 		final ShapeGetter getter = compile(shapeDefinition, state, compile);
-		if (compile.role() != ShapeGetter.Role.OUTLINE && getter.cutAtReach()) compile.far().add(state.toString());
-		return moving(getter, state, offset, compile.compiled());
+
+		// FIXME: what is this supposed to check for? What's the condition, why?
+		if (compile.role() != ShapeGetter.Role.OUTLINE && getter.cutAtReach()) throw new AssertionError();
+
+		return moving(getter, state, supportsRandomOffset, compile.compiled());
 	}
 
-	public static ShapeGetter moving(ShapeGetter getter, BlockState state, boolean offset, Map<Object, ShapeGetter> compiled) {
-		if (!offset || !state.hasOffsetFunction()) return getter;
+	public static ShapeGetter moving(ShapeGetter getter, BlockState state, boolean supportsRandomOffset, Map<Object, ShapeGetter> compiled) {
+		if (!supportsRandomOffset || !state.hasOffsetFunction()) return getter;
+
 		final double horizontal = horizontalOffset(state);
 		final double down = downwardOffset(state);
 		return compiled.computeIfAbsent(new OffsetKey(getter, horizontal, down), key -> ShapeGetter.offset(getter, horizontal, down));
@@ -678,7 +609,7 @@ public final class BlockShapes {
 				state,
 				role,
 				(key, shapeGetterSupplier) -> compiled.computeIfAbsent(key, o -> shapeGetterSupplier.get()),
-				compile.missingProperties::add
+				compile.reportMissingProblem
 			);
 		}
 	}
@@ -813,75 +744,13 @@ public final class BlockShapes {
 		}
 	}
 
-	private static final class Pending {
-		private final int count;
-		@Nullable private ShapeDefinition[] shapeDefinition;
-		@Nullable private boolean[] offsets;
-		@Nullable private String[] overrides;
-		@Nullable private BlockState[] states;
-
-		private Pending(int count) {
-			this.count = count;
-		}
-
-		private void take(int index, @Nullable ShapeDefinition shapeDefinition, Loaded file, BlockState state) {
-			if (shapeDefinition == null) return;
-
-			if (this.shapeDefinition == null) {
-				this.shapeDefinition = new ShapeDefinition[this.count];
-				this.offsets = new boolean[this.count];
-				this.overrides = new String[this.count];
-				this.states = new BlockState[this.count];
-			}
-
-			this.shapeDefinition[index] = shapeDefinition;
-			this.offsets[index] = file.file().randomOffsetFor(state);
-			this.overrides[index] = file.where();
-			this.states[index] = state;
-		}
-
-		private Object @Nullable [] compile(
-			Map<Object, ShapeGetter> compiled,
-			ShapeDefinition @Nullable [] selections,
-			boolean @Nullable [] selectionOffsets,
-			String field,
-			List<String> problems
-		) {
-			if (this.shapeDefinition == null) return null;
-
-			final Object[] table = new Object[this.count];
-			final Map<String, Map<Block, Set<String>>> missing = new LinkedHashMap<>();
-			final Map<String, Map<Block, Set<String>>> far = new LinkedHashMap<>();
-			for (int index = 0; index < this.count; index++) {
-				final ShapeDefinition shapeDefinition = this.shapeDefinition[index];
-				if (shapeDefinition == null) continue;
-
-				final BlockState state = this.states[index];
-				final String file = this.overrides[index];
-				final Compile compile = new Compile(
-					ShapeGetter.Role.COLLISION,
-					compiled,
-					missing.computeIfAbsent(file, key -> new LinkedHashMap<>()).computeIfAbsent(state.getBlock(), key -> new LinkedHashSet<>()),
-					far.computeIfAbsent(file, key -> new LinkedHashMap<>()).computeIfAbsent(state.getBlock(), key -> new LinkedHashSet<>()),
-					selections == null ? null : selections[index],
-					selectionOffsets != null && selectionOffsets[index]
-				);
-				table[index] = shape(shapeDefinition, state, compile, this.offsets[index]);
-			}
-
-			missing.forEach((file, blocks) -> blocks.forEach((block, names) -> missing(file, block, names, problems)));
-			far.forEach((file, blocks) -> blocks.forEach((block, names) -> far(file, block, names, field, problems)));
-			return table;
-		}
-	}
-
 	public record Compile(
 		ShapeGetter.Role role,
 		Map<Object, ShapeGetter> compiled,
-		Set<String> missingProperties,
-		Set<String> far,
+		Consumer<String> reportMissingProblem,
+		Runnable onReachesTooFar,
 		@Nullable ShapeDefinition selection,
-		boolean selectionOffset
+		boolean supportsRandomOffset
 	) {}
 
 	private record Loaded(String where, BlockShapeOverride file) {}

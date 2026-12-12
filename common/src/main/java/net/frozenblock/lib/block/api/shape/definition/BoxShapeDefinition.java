@@ -56,7 +56,7 @@ public record BoxShapeDefinition(
 	private static final double BLOCK_SHAPE_COORDINATE_SCALE = 16D;
 	private static final double BLOCK_SHAPE_TO_WORLD_COORDINATE_SCALE = 1D / BLOCK_SHAPE_COORDINATE_SCALE;
 	private static final double MIN_COORDINATE = -BLOCK_SHAPE_COORDINATE_SCALE;
-	private static final double MAX_COORDINATE = BLOCK_SHAPE_COORDINATE_SCALE;
+	private static final double MAX_COORDINATE = BLOCK_SHAPE_COORDINATE_SCALE * 2D;
 	private static final Vec3 DEFAULT_PIVOT = Vec3.atCenterOf(BlockPos.ZERO);
 	private static final Codec<Vec3> PIVOT_CODEC = Codec.doubleRange(MIN_COORDINATE, MAX_COORDINATE)
 		.listOf()

@@ -59,14 +59,14 @@ public final class AnimatedSelections {
 	static {
 		for (Direction direction : DIRECTIONS) {
 			MOVED[direction.ordinal()] = ShapeGetter.animated(
-				ShapeGetter.BLOCK.inflate(
+				ShapeGetter.FULL_BLOCK_BOX.inflate(
 					Math.abs(direction.getStepX()),
 					Math.abs(direction.getStepY()),
 					Math.abs(direction.getStepZ())
 				)
 			);
 			LIDS[direction.ordinal()] = ShapeGetter.animated(
-				ShapeGetter.BLOCK.expandTowards(
+				ShapeGetter.FULL_BLOCK_BOX.expandTowards(
 					direction.getStepX() * 0.5D,
 					direction.getStepY() * 0.5D,
 					direction.getStepZ() * 0.5D

@@ -85,7 +85,7 @@ public final class FrozenLibRegistries {
 	public static void setup() {
 		RegistryHelper.registerSyncedDynamicRegistry(CONFIG_PREDICATE, ConfigPredicate.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SOUND_SET_OVERRIDE, BlockSoundSetOverride.DIRECT_CODEC);
-		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SHAPE_OVERRIDE, BlockShapeOverride.SHAPE_CODEC);
+		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SHAPE_OVERRIDE, BlockShapeOverride.CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(MUSIC_PITCH_PROVIDER, PitchProvider.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(STRUCTURE_MUSIC, StructureMusic.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(BIOME_SELECTOR, BiomeSelector.DIRECT_CODEC);

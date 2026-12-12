@@ -33,11 +33,6 @@ public interface ShapeDefinition {
 	Codec<ShapeDefinition> CODEC = FrozenLibBuiltInRegistries.SHAPE_DEFINITION_TYPE.byNameCodec().dispatch(ShapeDefinition::codec, Function.identity());
 	Codec<ShapeDefinition> SHAPE_CODEC = CODEC.validate(ShapeDefinition::validateShape);
 	Codec<ShapeDefinition> SELECTION_CODEC = CODEC.validate(ShapeDefinition::validateSelection);
-	Codec<ShapeDefinition> OUTLINE_SELECTION_CODEC = CODEC.validate(
-		definition -> definition.equals(TypedShapeDefinition.SAME)
-			? DataResult.success(definition)
-			: validateSelection(definition)
-		);
 
 	private static DataResult<ShapeDefinition> validateShape(ShapeDefinition definition) {
 		if (definition.refersTo(TypedShapeDefinition.Type.SAME)) return DataResult.error(() -> "\"same\" can only be used for an outline shape override's selection shape");
@@ -45,6 +40,7 @@ public interface ShapeDefinition {
 	}
 
 	private static DataResult<ShapeDefinition> validateSelection(ShapeDefinition definition) {
+		if (definition.equals(TypedShapeDefinition.SAME)) return DataResult.success(definition);
 		if (definition.refersTo(TypedShapeDefinition.Type.SELECTION)) return DataResult.error(() -> "A selection can't be made of the selection itself");
 		return validateShape(definition);
 	}

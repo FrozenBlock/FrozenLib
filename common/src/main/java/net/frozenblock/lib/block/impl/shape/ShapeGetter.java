@@ -31,8 +31,8 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 public final class ShapeGetter {
-	public static final AABB BLOCK = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
-	public static final AABB REACH = new AABB(-1D, -1D, -1D, 2D, 2D, 2D);
+	public static final AABB FULL_BLOCK_BOX = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
+	public static final AABB BLOCK_SHAPE_MAXIMUM_BOUNDS = new AABB(-1D, -1D, -1D, 2D, 2D, 2D);
 	private static final int OWN_BLOCK = 1 << bit(0, 0, 0);
 	public static final ShapeGetter[] NO_PARTS = new ShapeGetter[0];
 	private static final int MOVES = 256;
@@ -55,7 +55,7 @@ public final class ShapeGetter {
 		this.mode = mode;
 		this.role = role;
 		this.fixed = fixed;
-		this.fixedCell = fixed == null || role != Role.SELECTION ? fixed : within(fixed, BLOCK);
+		this.fixedCell = fixed == null || role != Role.SELECTION ? fixed : within(fixed, FULL_BLOCK_BOX);
 		this.parts = parts;
 		this.region = region;
 		this.cutAtReach = cutAtReach;
@@ -69,8 +69,8 @@ public final class ShapeGetter {
 	public static ShapeGetter fixed(VoxelShape shape, Role role, boolean cutAtReach) {
 		if (role == Role.OUTLINE) return new ShapeGetter(Mode.FIXED, role, shape, NO_PARTS, null, false);
 
-		final VoxelShape reaching = within(shape, REACH);
-		return new ShapeGetter(Mode.FIXED, role, reaching, NO_PARTS, REACH, cutAtReach || reaching != shape);
+		final VoxelShape reaching = within(shape, BLOCK_SHAPE_MAXIMUM_BOUNDS);
+		return new ShapeGetter(Mode.FIXED, role, reaching, NO_PARTS, BLOCK_SHAPE_MAXIMUM_BOUNDS, cutAtReach || reaching != shape);
 	}
 
 	static ShapeGetter animated(AABB region) {
@@ -140,7 +140,7 @@ public final class ShapeGetter {
 				}
 				yield bounds;
 			}
-			default -> this.region == null ? REACH : this.region;
+			default -> this.region == null ? BLOCK_SHAPE_MAXIMUM_BOUNDS : this.region;
 		};
 	}
 
@@ -233,7 +233,7 @@ public final class ShapeGetter {
 		final Cut cut = this.cut;
 		if (cut != null && cut.from == shape) return cut.to;
 
-		final VoxelShape limited = within(shape, BLOCK);
+		final VoxelShape limited = within(shape, FULL_BLOCK_BOX);
 		this.cut = new Cut(shape, limited);
 		return limited;
 	}
@@ -305,7 +305,7 @@ public final class ShapeGetter {
 		private VoxelShape cell() {
 			VoxelShape cell = this.cell;
 			if (cell == null) {
-				cell = within(this.full, BLOCK);
+				cell = within(this.full, FULL_BLOCK_BOX);
 				this.cell = cell;
 			}
 			return cell;

@@ -87,7 +87,7 @@ public record UnionShapeDefinition(List<ShapeDefinition> shapeDefinitions) imple
 			role,
 			fixed,
 			parts.toArray(ShapeGetter[]::new),
-			role == ShapeGetter.Role.OUTLINE ? null : ShapeGetter.REACH,
+			role == ShapeGetter.Role.OUTLINE ? null : ShapeGetter.BLOCK_SHAPE_MAXIMUM_BOUNDS,
 			cutAtReach
 		);
 	}

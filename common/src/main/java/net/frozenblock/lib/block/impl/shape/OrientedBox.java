@@ -276,7 +276,7 @@ public final class OrientedBox {
 
 	/**
 	 * @param square whether to turn square-footprint boxes to face this box
-	 * @return how far the box, moved across, must rise to rest on top of this box, or NaN if it doesn't meet it above its start
+	 * @return how onReachesTooFar the box, moved across, must rise to rest on top of this box, or NaN if it doesn't meet it above its start
 	 */
 	double rise(AABB box, double moveX, double moveZ, boolean square) {
 		final ConvexSolid solid = this.solid();
