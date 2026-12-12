@@ -27,7 +27,7 @@ import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.client.CellMeshing;
 import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.EncasedTile;
-import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
 import net.frozenblock.lib.embedding.impl.client.Drapes;
 import net.frozenblock.lib.embedding.impl.client.LoggedFluidRenderView;

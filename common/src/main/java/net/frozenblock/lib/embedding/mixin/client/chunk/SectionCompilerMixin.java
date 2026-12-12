@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.frozenblock.lib.embedding.impl.client.CellMeshing;
-import net.frozenblock.lib.embedding.impl.FluidSides;
+import net.frozenblock.lib.embedding.impl.fluid.FluidSides;
 import net.frozenblock.lib.embedding.impl.client.CastQuads;
 import net.frozenblock.lib.embedding.impl.client.CellBlockRenderer;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;

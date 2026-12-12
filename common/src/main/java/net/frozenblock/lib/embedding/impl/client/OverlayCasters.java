@@ -21,7 +21,7 @@ import it.unimi.dsi.fastutil.shorts.Short2ObjectMap;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
-import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerRO;

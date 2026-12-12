@@ -22,6 +22,7 @@ import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;

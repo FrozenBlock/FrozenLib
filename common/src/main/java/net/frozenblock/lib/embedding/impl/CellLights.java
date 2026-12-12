@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidSection;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;

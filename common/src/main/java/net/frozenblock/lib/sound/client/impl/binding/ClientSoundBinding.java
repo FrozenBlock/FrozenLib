@@ -19,7 +19,7 @@ package net.frozenblock.lib.sound.client.impl.binding;
 
 import java.util.Arrays;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
+import net.frozenblock.lib.network.api.ClientNetworkingHelper;
 import net.frozenblock.lib.sound.impl.networking.SoundBindingPacket;
 import net.frozenblock.lib.sound.mixin.client.binding.SoundEngineAccessor;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;

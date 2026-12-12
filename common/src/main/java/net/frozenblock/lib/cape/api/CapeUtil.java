@@ -42,7 +42,7 @@ import net.frozenblock.lib.FrozenLibEarlyConstants;
 import net.frozenblock.lib.cape.client.api.ClientCapeUtil;
 import net.frozenblock.lib.cape.impl.Cape;
 import net.frozenblock.lib.cape.impl.networking.LoadCapeRepoPacket;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.network.api.NetworkingHelper;
 import net.frozenblock.lib.platform.ModLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;

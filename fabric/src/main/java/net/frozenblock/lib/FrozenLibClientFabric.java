@@ -26,7 +26,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.frozenblock.lib.commands.client.FrozenLibClientCommand;
 import net.frozenblock.lib.event.impl.FabricEventBridge;
 import net.frozenblock.lib.integration.api.ModIntegrations;
-import net.frozenblock.lib.networking.impl.FrozenLibClientNetworking;
+import net.frozenblock.lib.network.impl.FrozenLibClientNetworking;
 import net.minecraft.client.Minecraft;
 
 public final class FrozenLibClientFabric implements ClientModInitializer {

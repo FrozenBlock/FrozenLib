@@ -29,7 +29,7 @@ import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.event.api.events.CommonLifecycleEvents;
 import net.frozenblock.lib.event.api.events.LifecycleEvents;
 import net.frozenblock.lib.event.api.events.ServerPlayerEvents;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.network.api.NetworkingHelper;
 import net.frozenblock.lib.platform.api.resource.FrozenLibResourceLoader;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;

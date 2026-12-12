@@ -23,7 +23,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
-import net.frozenblock.lib.embedding.impl.FluidSides;
+import net.frozenblock.lib.embedding.impl.fluid.FluidSides;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
 import net.frozenblock.lib.embedding.impl.client.DividedFluidRendering;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;

@@ -24,7 +24,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.frozenblock.lib.embedding.impl.CellSpace;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
-import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
+import net.frozenblock.lib.embedding.impl.fluid.EmbeddedFluidsImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;

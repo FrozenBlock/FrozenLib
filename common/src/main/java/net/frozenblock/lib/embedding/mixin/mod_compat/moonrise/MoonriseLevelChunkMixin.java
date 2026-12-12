@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.mod_compat.moonrise;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;

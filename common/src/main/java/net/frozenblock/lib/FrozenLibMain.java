@@ -38,7 +38,7 @@ import net.frozenblock.lib.config.v2.impl.ConfigPackSettings;
 import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
-import net.frozenblock.lib.embedding.impl.EmbedViews;
+import net.frozenblock.lib.embedding.impl.view.EmbedViews;
 import net.frozenblock.lib.embedding.impl.EmptyTile;
 import net.frozenblock.lib.entity.api.cubemob.sulfurcube.SulfurCubeEvents;
 import net.frozenblock.lib.entity.api.spottingicon.SpottingIcons;
@@ -73,7 +73,7 @@ import net.frozenblock.lib.levelgen.structure.api.processor.FrozenLibRuleBlockEn
 import net.frozenblock.lib.levelgen.structure.impl.processor.FrozenLibStructureProcessorTypes;
 import net.frozenblock.lib.levelgen.structure.impl.status.StructureStatus;
 import net.frozenblock.lib.levelgen.structure.impl.status.StructureStatusUpdater;
-import net.frozenblock.lib.networking.impl.FrozenLibNetworking;
+import net.frozenblock.lib.network.impl.FrozenLibNetworking;
 import net.frozenblock.lib.particle.FrozenLibParticleTypes;
 import net.frozenblock.lib.registry.FrozenLibBuiltInRegistries;
 import net.frozenblock.lib.screenshake.api.ScreenShakes;

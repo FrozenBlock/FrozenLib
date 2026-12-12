@@ -29,7 +29,7 @@ import net.frozenblock.lib.cape.impl.Cape;
 import net.frozenblock.lib.cape.impl.networking.CapeCustomizePacket;
 import static net.frozenblock.lib.config.clothconfig.FrozenLibClothConfigGuiHelper.*;
 import net.frozenblock.lib.config.frozenlib_config.FrozenLibConfig;
-import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
+import net.frozenblock.lib.network.api.ClientNetworkingHelper;
 import net.frozenblock.lib.resource.client.api.pack.ModResourcePackApi;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;

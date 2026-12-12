@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.EncasedTile;
-import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.frozenblock.lib.embedding.impl.client.CellLightView;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
 import net.frozenblock.lib.embedding.impl.client.LoggedFluidRenderView;

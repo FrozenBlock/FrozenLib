@@ -20,7 +20,7 @@ package net.frozenblock.lib.embedding.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReceiver;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.embedding.impl.DividedFluids;
+import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;

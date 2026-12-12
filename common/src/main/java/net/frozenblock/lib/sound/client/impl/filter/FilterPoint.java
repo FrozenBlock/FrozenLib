@@ -19,7 +19,7 @@ package net.frozenblock.lib.sound.client.impl.filter;
 
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
 import net.frozenblock.lib.block.impl.waterlike.WaterLikeType;
-import net.frozenblock.lib.embedding.impl.DividedFluids;
+import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.sound.api.filter.FilterCondition;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;

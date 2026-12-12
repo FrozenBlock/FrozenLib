@@ -19,7 +19,7 @@ package net.frozenblock.lib.item.mixin.cooldown;
 
 import net.frozenblock.lib.item.impl.cooldown.CooldownInterface;
 import net.frozenblock.lib.item.impl.cooldown.CooldownChangePacket;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.network.api.NetworkingHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemCooldowns;

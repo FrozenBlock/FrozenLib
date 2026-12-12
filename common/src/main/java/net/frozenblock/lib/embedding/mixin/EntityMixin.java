@@ -29,7 +29,7 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
-import net.frozenblock.lib.embedding.impl.DividedFluids;
+import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.EntityStepSounds;

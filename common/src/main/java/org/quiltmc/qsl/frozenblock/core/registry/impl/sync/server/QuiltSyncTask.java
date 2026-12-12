@@ -20,8 +20,8 @@ package org.quiltmc.qsl.frozenblock.core.registry.impl.sync.server;
 
 import java.util.function.Consumer;
 import net.frozenblock.lib.FrozenLibConstants;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
-import net.frozenblock.lib.networking.impl.ConfigPacketSender;
+import net.frozenblock.lib.network.api.NetworkingHelper;
+import net.frozenblock.lib.network.impl.ConfigPacketSender;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.network.ConfigurationTask;

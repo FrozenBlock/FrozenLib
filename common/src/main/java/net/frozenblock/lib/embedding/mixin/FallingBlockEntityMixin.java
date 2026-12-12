@@ -22,7 +22,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.frozenblock.lib.embedding.api.EmbeddedFluids;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
-import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
+import net.frozenblock.lib.embedding.impl.fluid.EmbeddedFluidsImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.Level;

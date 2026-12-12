@@ -23,7 +23,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.frozenblock.lib.FrozenLibConstants;
-import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
+import net.frozenblock.lib.network.api.ClientNetworkingHelper;
 import net.frozenblock.lib.resource.client.api.pack.ModResourcePackApi;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;

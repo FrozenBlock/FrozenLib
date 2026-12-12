@@ -25,7 +25,7 @@ import net.frozenblock.lib.event.api.events.ConfigurationConnectionEvents;
 import net.frozenblock.lib.event.impl.NeoEventBridge;
 import net.frozenblock.lib.integration.api.ModIntegrations;
 import net.frozenblock.lib.item.api.component.platform.TooltipAdditionRegistryImpl;
-import net.frozenblock.lib.networking.api.platform.NetworkingHelperImpl;
+import net.frozenblock.lib.network.api.platform.NetworkingHelperImpl;
 import net.frozenblock.lib.platform.api.attachment.platform.DataAttachmentHelperImpl;
 import net.frozenblock.lib.platform.platform.RegistryHelperImpl;
 import net.frozenblock.lib.platform.registry.NeoDeferredRegister;

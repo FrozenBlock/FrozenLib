@@ -18,8 +18,8 @@
 package net.frozenblock.lib.embedding.api;
 
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
-import net.frozenblock.lib.embedding.impl.LoggedFluidRules;
+import net.frozenblock.lib.embedding.impl.fluid.EmbeddedFluidsImpl;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;

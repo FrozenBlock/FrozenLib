@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.neoforge;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.embedding.impl.DividedFluids;
+import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;

@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.mod_compat.lithium.fluid;
 
 import com.google.common.collect.Maps;
 import java.util.Map;
-import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
+import net.frozenblock.lib.embedding.impl.fluid.EmbeddedFluidsImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;

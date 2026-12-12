@@ -20,7 +20,7 @@ package net.frozenblock.lib.embedding.mixin.ice;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.frozenblock.lib.embedding.impl.HeldFluidScope;
-import net.frozenblock.lib.embedding.impl.LoggedFluidReactions;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidReactions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;

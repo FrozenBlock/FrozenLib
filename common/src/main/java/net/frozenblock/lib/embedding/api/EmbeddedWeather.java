@@ -20,7 +20,7 @@ package net.frozenblock.lib.embedding.api;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.impl.HeldFluidScope;
 import net.frozenblock.lib.embedding.impl.snow.LayerSnowfall;
-import net.frozenblock.lib.embedding.impl.LoggedFluidReactions;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidReactions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;

@@ -70,7 +70,7 @@
     "mixin/frozenlib.item.mixins.json",
     "mixin/frozenlib.menu.mixins.json",
     "mixin/frozenlib.modmenu.fabric.mixins.json",
-    "mixin/frozenlib.networking.mixins.json",
+    "mixin/frozenlib.network.mixins.json",
     "mixin/frozenlib.particle.mixins.json",
     "mixin/frozenlib.renderer.mixins.json",
     "mixin/frozenlib.renderer.fabric.mixins.json",

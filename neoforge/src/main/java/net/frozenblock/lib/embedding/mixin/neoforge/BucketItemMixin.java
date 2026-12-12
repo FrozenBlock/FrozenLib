@@ -22,7 +22,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.frozenblock.lib.embedding.api.EmbeddedFluids;
 import net.frozenblock.lib.embedding.impl.CellSpace;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
-import net.frozenblock.lib.embedding.impl.EmbeddedFluidsImpl;
+import net.frozenblock.lib.embedding.impl.fluid.EmbeddedFluidsImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.attribute.EnvironmentAttributes;

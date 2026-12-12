@@ -28,7 +28,7 @@ import java.util.Set;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.client.CellRendering;
 import net.frozenblock.lib.embedding.api.overlay.BlockOverlayFile;
-import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.frozenblock.lib.embedding.impl.StepSurfaces;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.model.geom.builders.UVPair;

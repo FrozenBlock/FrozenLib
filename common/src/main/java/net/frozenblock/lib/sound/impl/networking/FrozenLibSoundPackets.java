@@ -18,7 +18,7 @@
 package net.frozenblock.lib.sound.impl.networking;
 
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.network.api.NetworkingHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;

@@ -33,8 +33,11 @@ import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
-import net.frozenblock.lib.embedding.impl.networking.CellPartEventPacket;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidSection;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.network.CellPartEventPacket;
 import net.frozenblock.lib.embedding.impl.snow.LayerSnowfall;
+import net.frozenblock.lib.embedding.impl.view.SupportView;
 import net.frozenblock.lib.embedding.mixin.redstone.BlockBehaviourAccessor;
 import net.frozenblock.lib.embedding.mixin.BlockItemAccessor;
 import net.frozenblock.lib.embedding.mixin.fluid.FlowingFluidAccessor;
@@ -204,6 +207,7 @@ public final class EmbeddedBlocksImpl {
 
 	private static boolean set(Level level, BlockPos pos, List<Embed> parts, @Block.UpdateFlags int flags, boolean updateNeighbors) {
 		if (level.isOutsideBuildHeight(pos)) return false;
+
 		checkHoldable(parts);
 
 		final LevelChunk chunk = level.getChunkAt(pos);

@@ -25,7 +25,7 @@ import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.ClipSections;
-import net.frozenblock.lib.embedding.impl.DividedFluids;
+import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.StepSurfaces;

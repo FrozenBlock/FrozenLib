@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
+import net.frozenblock.lib.embedding.impl.view.EmbedViews;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;

@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.event.api.events.TickEvents;
-import net.frozenblock.lib.networking.api.PlayerLookup;
+import net.frozenblock.lib.network.api.PlayerLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;

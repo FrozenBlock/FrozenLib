@@ -18,8 +18,8 @@
 package net.frozenblock.lib.sound.impl.bound;
 
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
-import net.frozenblock.lib.networking.api.PlayerLookup;
+import net.frozenblock.lib.network.api.NetworkingHelper;
+import net.frozenblock.lib.network.api.PlayerLookup;
 import net.frozenblock.lib.sound.api.bound.BoundSoundSettings;
 import net.frozenblock.lib.sound.api.bound.EntitySongs;
 import net.frozenblock.lib.sound.impl.networking.BoundSoundPacket;

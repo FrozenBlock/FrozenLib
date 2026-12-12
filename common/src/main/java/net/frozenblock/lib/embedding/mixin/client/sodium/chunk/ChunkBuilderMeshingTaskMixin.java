@@ -34,7 +34,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.Transl
 import net.caffeinemc.mods.sodium.client.util.task.CancellationToken;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.frozenblock.lib.embedding.impl.client.CellMeshing;
-import net.frozenblock.lib.embedding.impl.FluidSides;
+import net.frozenblock.lib.embedding.impl.fluid.FluidSides;
 import net.frozenblock.lib.embedding.impl.client.CellPartRenderView;
 import net.frozenblock.lib.embedding.impl.client.CellTesselator;
 import net.frozenblock.lib.embedding.impl.client.DividedFluidRendering;

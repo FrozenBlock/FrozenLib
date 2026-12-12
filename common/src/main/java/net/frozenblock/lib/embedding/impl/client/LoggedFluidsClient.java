@@ -19,10 +19,10 @@ package net.frozenblock.lib.embedding.impl.client;
 
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.client.CellRendering;
-import net.frozenblock.lib.embedding.impl.LoggedFluidSection;
-import net.frozenblock.lib.embedding.impl.LoggedFluidStorage;
-import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsChunkPacket;
-import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsUpdatePacket;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidSection;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.network.LoggedFluidsChunkPacket;
+import net.frozenblock.lib.embedding.impl.network.LoggedFluidsUpdatePacket;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

@@ -25,7 +25,7 @@ import net.frozenblock.lib.config.v2.ConfigSerializer;
 import net.frozenblock.lib.debug.client.gui.FrozenLibDebugScreenEntries;
 import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
 import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
-import net.frozenblock.lib.embedding.impl.EmbedViews;
+import net.frozenblock.lib.embedding.impl.view.EmbedViews;
 import net.frozenblock.lib.embedding.impl.client.BlockCulling;
 import net.frozenblock.lib.embedding.impl.client.BlockOverlays;
 import net.frozenblock.lib.embedding.impl.client.EncasedDisplays;

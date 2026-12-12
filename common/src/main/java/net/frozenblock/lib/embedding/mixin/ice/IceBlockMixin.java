@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.ice;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.frozenblock.lib.embedding.impl.LoggedFluidReactions;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidReactions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.IceBlock;

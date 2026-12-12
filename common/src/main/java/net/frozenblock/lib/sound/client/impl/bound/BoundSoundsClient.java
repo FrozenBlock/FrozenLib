@@ -27,7 +27,7 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.event.api.events.client.ClientChunkLifecycleEvents;
 import net.frozenblock.lib.event.api.events.client.ClientEntityLifecycleEvents;
 import net.frozenblock.lib.event.api.events.client.ClientTickEvents;
-import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
+import net.frozenblock.lib.network.api.ClientNetworkingHelper;
 import net.frozenblock.lib.sound.api.bound.BoundSoundSettings;
 import net.frozenblock.lib.sound.api.bound.EntitySongs;
 import net.frozenblock.lib.sound.impl.bound.BoundSoundServer;

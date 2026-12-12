@@ -38,7 +38,7 @@ import net.frozenblock.lib.FrozenLibEarlyConstants;
 import net.frozenblock.lib.config.frozenlib_config.FrozenLibConfig;
 import net.frozenblock.lib.file.transfer.FileTransferEvents;
 import net.frozenblock.lib.file.transfer.FileTransferPacket;
-import net.frozenblock.lib.networking.api.ClientNetworkingHelper;
+import net.frozenblock.lib.network.api.ClientNetworkingHelper;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;

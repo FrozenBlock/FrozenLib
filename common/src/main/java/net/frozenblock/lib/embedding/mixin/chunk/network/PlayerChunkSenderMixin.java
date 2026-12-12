@@ -18,9 +18,9 @@
 package net.frozenblock.lib.embedding.mixin.chunk.network;
 
 import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
-import net.frozenblock.lib.embedding.impl.networking.CellContentsChunkPacket;
-import net.frozenblock.lib.embedding.impl.networking.LoggedFluidsChunkPacket;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.embedding.impl.network.CellContentsChunkPacket;
+import net.frozenblock.lib.embedding.impl.network.LoggedFluidsChunkPacket;
+import net.frozenblock.lib.network.api.NetworkingHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.PlayerChunkSender;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;

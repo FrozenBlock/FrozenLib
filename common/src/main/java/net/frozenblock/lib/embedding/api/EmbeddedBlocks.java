@@ -41,7 +41,7 @@ public final class EmbeddedBlocks {
 	 * @return whether the embeds changed
 	 * @throws IllegalArgumentException if there are more than 256 embeds, or one is air or offset more than two blocks
 	 */
-	public static boolean set(Level level, BlockPos pos, List<Embed> parts) {
+	public static boolean tryForceSet(Level level, BlockPos pos, List<Embed> parts) {
 		return EmbeddedBlocksImpl.set(level, pos, List.copyOf(parts));
 	}
 

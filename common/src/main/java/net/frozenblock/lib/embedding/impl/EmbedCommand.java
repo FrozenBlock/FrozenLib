@@ -24,6 +24,7 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.EmbeddedFluids;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidReactions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;

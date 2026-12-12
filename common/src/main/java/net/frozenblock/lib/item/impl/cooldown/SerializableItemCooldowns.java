@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.config.frozenlib_config.FrozenLibConfig;
-import net.frozenblock.lib.networking.api.NetworkingHelper;
+import net.frozenblock.lib.network.api.NetworkingHelper;
 import net.frozenblock.lib.platform.api.attachment.DataAttachmentType;
 import net.frozenblock.lib.tag.api.FrozenLibItemTags;
 import net.minecraft.core.registries.BuiltInRegistries;
