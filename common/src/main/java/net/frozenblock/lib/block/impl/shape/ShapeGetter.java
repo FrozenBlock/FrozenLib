@@ -55,7 +55,7 @@ public final class ShapeGetter {
 		this.mode = mode;
 		this.role = role;
 		this.fixed = fixed;
-		this.fixedCell = fixed == null || role != Role.SELECTION ? fixed : within(fixed, FULL_BLOCK_BOX);
+		this.fixedCell = fixed == null || role != Role.BASE ? fixed : within(fixed, FULL_BLOCK_BOX);
 		this.parts = parts;
 		this.region = region;
 		this.cutAtReach = cutAtReach;
@@ -63,18 +63,16 @@ public final class ShapeGetter {
 		for (ShapeGetter part : parts) needsOwn |= part.needsOwn;
 		this.needsOwn = needsOwn;
 		this.still = mode == Mode.OFFSET ? new Moved(0D, 0D, 0D, fixed, this.fixedCell) : null;
-		this.reachBounds = role == Role.OUTLINE ? null : this.bounds();
+		this.reachBounds = this.bounds();
 	}
 
 	public static ShapeGetter fixed(VoxelShape shape, Role role, boolean cutAtReach) {
-		if (role == Role.OUTLINE) return new ShapeGetter(Mode.FIXED, role, shape, NO_PARTS, null, false);
-
 		final VoxelShape reaching = within(shape, BLOCK_SHAPE_MAXIMUM_BOUNDS);
 		return new ShapeGetter(Mode.FIXED, role, reaching, NO_PARTS, BLOCK_SHAPE_MAXIMUM_BOUNDS, cutAtReach || reaching != shape);
 	}
 
 	static ShapeGetter animated(AABB region) {
-		return new ShapeGetter(Mode.ANIMATED, Role.SELECTION, null, NO_PARTS, region, false);
+		return new ShapeGetter(Mode.ANIMATED, Role.BASE, null, NO_PARTS, region, false);
 	}
 
 	/**
@@ -212,7 +210,7 @@ public final class ShapeGetter {
 
 		VoxelShape shape = this.fixed.move(offset);
 		if (this.region != null) shape = within(shape, this.region);
-		final Moved moved = new Moved(offset.x, offset.y, offset.z, shape, this.role == Role.SELECTION ? null : shape);
+		final Moved moved = new Moved(offset.x, offset.y, offset.z, shape, this.role == Role.BASE ? null : shape);
 		moves[slot] = moved;
 		return moved;
 	}
@@ -280,8 +278,7 @@ public final class ShapeGetter {
 	}
 
 	public enum Role {
-		OUTLINE,
-		SELECTION,
+		BASE,
 		COLLISION
 	}
 

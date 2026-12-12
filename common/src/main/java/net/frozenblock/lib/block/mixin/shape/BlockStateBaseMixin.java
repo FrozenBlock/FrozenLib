@@ -22,7 +22,9 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.ReachingState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,6 +49,9 @@ public abstract class BlockStateBaseMixin implements ReachingState {
 	@Shadow
 	private VoxelShape occlusionShape;
 
+	@Shadow
+	protected abstract BlockState asState();
+
 	@Unique
 	private boolean frozenLib$reachesOut;
 
@@ -66,13 +71,13 @@ public abstract class BlockStateBaseMixin implements ReachingState {
 		method = "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;",
 		at = @At("RETURN")
 	)
-	private VoxelShape frozenLib$collisionFromFiles(
+	private VoxelShape frozenLib$tryGetOverrideCollisionShape(
 		VoxelShape original,
 		@Local(argsOnly = true) BlockGetter level,
 		@Local(argsOnly = true) BlockPos pos,
 		@Local(argsOnly = true) CollisionContext context
 	) {
-		return BlockShapes.collision(BlockState.class.cast(this), level, pos, context, original);
+		return BlockShapeOverrideHelper.getCollision(this.asState(), level, pos, context, original);
 	}
 
 	@WrapOperation(
@@ -84,14 +89,19 @@ public abstract class BlockStateBaseMixin implements ReachingState {
 			ordinal = 2
 		)
 	)
+	// FIXME: what's the purpose of this? please add comments or docs as it isn't immediately clear
 	private void frozenLib$publishFilledFaces(BlockBehaviour.BlockStateBase state, VoxelShape[] faces, Operation<Void> original) {
 		for (Direction direction : Direction.values()) faces[direction.ordinal()] = this.occlusionShape.getFaceShape(direction);
 		original.call(state, faces);
 	}
 
 	@Inject(method = "initCache", at = @At("HEAD"))
-	private void frozenLib$forgetMovingCollision(CallbackInfo info) {
-		if (BlockShapes.movingCollision(BlockState.class.cast(this))) this.cache = null;
+	private void frozenLib$nullifyCacheIfHasOffsetAndCustomCollision(
+		CallbackInfo info,
+		@Share("frozenLib$hasOffsetAndCustomCollision") LocalBooleanRef hasOffsetAndCustomCollision
+	) {
+		hasOffsetAndCustomCollision.set(BlockShapeOverrideHelper.hasOffsetAndCustomCollision(this.asState()));
+		if (hasOffsetAndCustomCollision.get()) this.cache = null;
 	}
 
 	@ModifyExpressionValue(
@@ -101,7 +111,13 @@ public abstract class BlockStateBaseMixin implements ReachingState {
 			target = "Lnet/minecraft/world/level/block/Block;hasDynamicShape()Z"
 		)
 	)
-	private boolean frozenLib$movingCollisionIsDynamic(boolean original) {
-		return original || BlockShapes.movingCollision(BlockState.class.cast(this));
+	private boolean frozenLib$actAsDynamicShapeIfHasOffsetAndCustomCollision(
+		boolean original,
+		@Share("frozenLib$hasOffsetAndCustomCollision") LocalBooleanRef hasOffsetAndCustomCollision
+	) {
+		return original || (hasOffsetAndCustomCollision != null
+			? hasOffsetAndCustomCollision.get()
+			: BlockShapeOverrideHelper.hasOffsetAndCustomCollision(this.asState())
+		);
 	}
 }

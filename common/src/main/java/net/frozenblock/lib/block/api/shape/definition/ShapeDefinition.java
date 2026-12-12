@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public interface ShapeDefinition {
 	Codec<ShapeDefinition> CODEC = FrozenLibBuiltInRegistries.SHAPE_DEFINITION_TYPE.byNameCodec().dispatch(ShapeDefinition::codec, Function.identity());
 	Codec<ShapeDefinition> SHAPE_CODEC = CODEC.validate(ShapeDefinition::validateShape);
-	Codec<ShapeDefinition> SELECTION_CODEC = CODEC.validate(ShapeDefinition::validateSelection);
+	Codec<ShapeDefinition> BASE_CODEC = CODEC.validate(ShapeDefinition::validateSelection);
 
 	private static DataResult<ShapeDefinition> validateShape(ShapeDefinition definition) {
 		if (definition.refersTo(TypedShapeDefinition.Type.SAME)) return DataResult.error(() -> "\"same\" can only be used for an outline shape override's selection shape");

@@ -136,14 +136,6 @@ public final class BlockShapes {
 		return getter == null ? own : getter.get(state, level, pos, context, own);
 	}
 
-	public static boolean hasCollision(BlockState state) {
-		return collisions.get(state) != null;
-	}
-
-	public static boolean movingCollision(BlockState state) {
-		return state.hasOffsetFunction() && collisions.get(state) != null;
-	}
-
 	/**
 	 * @return the body from shape files, or null to use the block's outline
 	 */
@@ -160,10 +152,6 @@ public final class BlockShapes {
 
 		final int index = EmbedRulesImpl.stateIndex(state);
 		return index < known.length && known[index];
-	}
-
-	public static boolean wetFillers() {
-		return wetFillers;
 	}
 
 	private static boolean[] fillerStates(int count) {
@@ -230,18 +218,6 @@ public final class BlockShapes {
 
 	public static int generation() {
 		return generation;
-	}
-
-	public static List<String> dataProblems() {
-		return selections.problems();
-	}
-
-	public static List<String> outlineProblems() {
-		return outlines.problems();
-	}
-
-	public static int dataFiles() {
-		return selections.files();
 	}
 
 	public static int outlineFiles() {
@@ -320,7 +296,7 @@ public final class BlockShapes {
 						shapes[index] = shape(spec, state, new Compile(ShapeGetter.Role.OUTLINE, compiled, missing, far, null, false), offset);
 					}
 
-					final ShapeDefinition selection = file.selectionFor(state).orElse(null);
+					final ShapeDefinition selection = file.baseFor(state).orElse(null);
 					if (selection != null) {
 						final ShapeDefinition source = TypedShapeDefinition.SAME.equals(selection) ? spec : selection;
 						if (source == null) {
@@ -329,7 +305,7 @@ public final class BlockShapes {
 							circular.add(state.toString());
 						} else {
 							if (drawn == null) drawn = new ShapeGetter[EmbedRulesImpl.stateCount()];
-							drawn[index] = shape(source, state, new Compile(ShapeGetter.Role.SELECTION, compiled, missing, far, null, false), offset);
+							drawn[index] = shape(source, state, new Compile(ShapeGetter.Role.BASE, compiled, missing, far, null, false), offset);
 						}
 					}
 
@@ -341,12 +317,12 @@ public final class BlockShapes {
 
 				whens(where, block, predicates, missing, problems);
 				missing(where, block, missing, problems);
-				far(where, block, far, BlockShapeOverride.SELECTION_DEFINITION_KEY, problems);
+				far(where, block, far, BlockShapeOverride.BASE_DEFINITION_KEY, problems);
 
 				if (!unshaped.isEmpty()) {
 					problems.add(
 						where + ": " + BuiltInRegistries.BLOCK.getKey(block)
-						+ " has " + BlockShapeOverride.SELECTION_DEFINITION_KEY
+						+ " has " + BlockShapeOverride.BASE_DEFINITION_KEY
 						+ ": \"same\" but no outline shape of its own in "
 						+ unshaped.size() + " state(s), such as " + unshaped.iterator().next()
 					);
@@ -355,7 +331,7 @@ public final class BlockShapes {
 				if (!circular.isEmpty()) {
 					problems.add(
 						where + ": " + BuiltInRegistries.BLOCK.getKey(block)
-							+ " has " + BlockShapeOverride.SELECTION_DEFINITION_KEY
+							+ " has " + BlockShapeOverride.BASE_DEFINITION_KEY
 							+ ": \"same\" with an outline shape that draws the selection,"
 							+ " so it would aim at itself, in " + circular.size() + " state(s), such as "
 							+ circular.iterator().next() + "; its selection shape is left as it was"
@@ -570,10 +546,6 @@ public final class BlockShapes {
 
 	public static ShapeGetter shape(ShapeDefinition shapeDefinition, BlockState state, Compile compile, boolean supportsRandomOffset) {
 		final ShapeGetter getter = compile(shapeDefinition, state, compile);
-
-		// FIXME: what is this supposed to check for? What's the condition, why?
-		if (compile.role() != ShapeGetter.Role.OUTLINE && getter.cutAtReach()) throw new AssertionError();
-
 		return moving(getter, state, supportsRandomOffset, compile.compiled());
 	}
 

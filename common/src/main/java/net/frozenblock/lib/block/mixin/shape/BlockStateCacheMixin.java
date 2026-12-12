@@ -19,7 +19,7 @@ package net.frozenblock.lib.block.mixin.shape;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -46,8 +46,11 @@ public abstract class BlockStateCacheMixin {
 			target = "Lnet/minecraft/world/level/block/Block;getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
 		)
 	)
-	private VoxelShape frozenLib$collisionFromFiles(VoxelShape original, @Local(argsOnly = true) BlockState state) {
-		return BlockShapes.collision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty(), original);
+	private VoxelShape frozenLib$tryUseCustomCollisionShape(
+		VoxelShape original,
+		@Local(argsOnly = true) BlockState state
+	) {
+		return BlockShapeOverrideHelper.getCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty(), original);
 	}
 
 	@ModifyExpressionValue(
@@ -57,7 +60,7 @@ public abstract class BlockStateCacheMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
 		)
 	)
-	private VoxelShape frozenLib$measureAgain(VoxelShape original, @Local(argsOnly = true) BlockState state) {
+	private VoxelShape frozenLib$tryUseCustomCollisionShapeForFullBlockCache(VoxelShape original, @Local(argsOnly = true) BlockState state) {
 		return state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 	}
 
@@ -68,7 +71,7 @@ public abstract class BlockStateCacheMixin {
 			target = "Ljava/util/stream/Stream;anyMatch(Ljava/util/function/Predicate;)Z"
 		)
 	)
-	private boolean frozenLib$turnedCollisionsReachFurther(boolean large) {
-		return large || this.collisionShape instanceof OrientedShape oriented && oriented.isTurnedAndLevel();
+	private boolean frozenLib$markOrientedShapeAsLargeCollisionShape(boolean largeCollisionShape) {
+		return largeCollisionShape || (this.collisionShape instanceof OrientedShape oriented && oriented.isTurnedAndLevel());
 	}
 }

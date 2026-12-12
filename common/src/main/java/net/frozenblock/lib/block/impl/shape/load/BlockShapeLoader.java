@@ -17,15 +17,17 @@
 
 package net.frozenblock.lib.block.impl.shape.load;
 
+import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
-import net.frozenblock.lib.block.api.attachment.BlockAttachmentKey;
 import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
@@ -35,134 +37,237 @@ import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockShapeLoader {
-	private static final BlockAttachmentKey<BlockShapeOverride> BLOCK_SHAPE_OVERRIDE_KEY = BlockAttachmentKey.create(() -> "FrozenLib Block Shape Override (Data)");
+	public static final Logger LOGGER = LoggerFactory.getLogger("Block Shape Loader (FrozenLib)");
 
 	public static void init() {
 		BlockAttachmentEvents.REGISTER.register((registries -> {
 			final Optional<Registry<BlockShapeOverride>> shapeOverrides = registries.lookup(FrozenLibRegistries.BLOCK_SHAPE_OVERRIDE);
 			if (shapeOverrides.isEmpty()) return;
 
-			final Problems problems = Problems.create();
 			final Map<Object, ShapeGetter> compiled = new Object2ObjectOpenHashMap<>();
 			final List<Holder<BlockShapeOverride>> overrides = shapeOverrides.get()
 				.listElements()
 				.map(holder -> (Holder<BlockShapeOverride>) holder)
 				.toList();
 
-			final Map<BlockState, Data> selectionDataByState = new Reference2ObjectOpenHashMap<>();
-			final Map<BlockState, Spec> collisionSpecByShape = new Reference2ObjectOpenHashMap<>();
-			final Pending pendingBodies = new Pending();
-			final Pending pendingSurfaces = new Pending();
+			final BlockShapeMap shapeMap = new BlockShapeMap();
 
 			for (Block block : BuiltInRegistries.BLOCK) {
 				final List<Holder<BlockShapeOverride>> applicableOverrides = overrides.stream()
 					.filter(override -> override.value().blocks().contains(block.builtInRegistryHolder()))
 					.toList();
 
-				// Setup selection Data & collision Specs
+				// Compile + store base shapes & setup pending remaining shapes
 				for (Holder<BlockShapeOverride> applicableHolder : applicableOverrides) {
 					final BlockShapeOverride override = applicableHolder.value();
 					final ResourceKey<BlockShapeOverride> key = applicableHolder.unwrapKey().orElseThrow();
 
-					final Consumer<String> missingReporter = problems.missingProblemReporterFor(key, block);
-					final Consumer<String> reachesTooFarReporter = problems.reachesTooFarReporterFor(key, block);
-					final Runnable onReachesTooFar = () -> reachesTooFarReporter.accept(BlockShapeOverride.SELECTION_DEFINITION_KEY);
-
 					for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+						final BlockShapeMap.StateBuilder stateBuilder = shapeMap.forState(state);
 						final boolean supportsRandomOffset = override.randomOffsetFor(state);
 
-						@Nullable final ShapeDefinition selectionDefinition = override.selectionFor(state).orElse(null);
-						if (selectionDefinition != null) {
-							selectionDataByState.put(
-								state,
-								new Data(
-									key,
-									BlockShapes.shape(
-										selectionDefinition,
-										state,
-										new BlockShapes.Compile(
-											ShapeGetter.Role.SELECTION,
-											compiled,
-											missingReporter,
-											onReachesTooFar,
-											null,
-											false
-										),
-										supportsRandomOffset
+						@Nullable final ShapeDefinition baseDefinition = override.baseFor(state).orElse(null);
+						if (baseDefinition != null) {
+							stateBuilder.putBaseShape(
+								key,
+								baseDefinition,
+								pendingBase -> BlockShapes.shape(
+									baseDefinition,
+									state,
+									new BlockShapes.Compile(
+										ShapeGetter.Role.BASE,
+										compiled,
+										pendingBase::reportMissingProperty,
+										pendingBase::markTooLarge,
+										null,
+										false
 									),
-									selectionDefinition,
 									supportsRandomOffset
-								)
+								),
+								supportsRandomOffset
 							);
 						}
 
 						@Nullable final ShapeDefinition collisionDefinition = override.collisionFor(state).orElse(null);
-						if (collisionDefinition != null) collisionSpecByShape.put(state, new Spec(key, collisionDefinition, supportsRandomOffset));
+						if (collisionDefinition != null) stateBuilder.putPendingCollision(key, collisionDefinition, supportsRandomOffset);
 
-						// Setup pending body & surface PendingHolders
-						pendingBodies.tryTake(state, override.bodyFor(state).orElse(null), supportsRandomOffset, key);
-						pendingSurfaces.tryTake(state, override.surfaceFor(state).orElse(null), supportsRandomOffset, key);
+						@Nullable final ShapeDefinition bodyDefinition = override.bodyFor(state).orElse(null);
+						if (bodyDefinition != null) stateBuilder.putPendingBody(key, bodyDefinition, supportsRandomOffset);
+
+						@Nullable final ShapeDefinition surfaceDefinition = override.surfaceFor(state).orElse(null);
+						if (surfaceDefinition != null) stateBuilder.putPendingSurface(key, surfaceDefinition, supportsRandomOffset);
 					}
 				}
 			}
 
-			// Setup collision ShapeGetters
-			final Map<BlockState, ShapeGetter> collisionShapeByState = new Reference2ObjectOpenHashMap<>();
-			for (Map.Entry<BlockState, Spec> collisionSpec : collisionSpecByShape.entrySet()) {
-				final BlockState state = collisionSpec.getKey();
-				final Spec spec = collisionSpec.getValue();
-				final ResourceKey<BlockShapeOverride> key = spec.key();
+			compileGroup(
+				shapeMap,
+				BlockShapeMap.StateBuilder::pendingCollision,
+				BlockShapeMap.StateBuilder::putCollisionShape,
+				compiled,
+				false
+			);
 
-				final Consumer<String> reachesTooFarReporter = problems.reachesTooFarReporterFor(key, state.getBlock());
-				@Nullable final Data selectionData = selectionDataByState.get(state);
-				final BlockShapes.Compile compile = new BlockShapes.Compile(
-					ShapeGetter.Role.COLLISION,
-					compiled,
-					problems.missingProblemReporterFor(key, state.getBlock()),
-					() -> reachesTooFarReporter.accept(BlockShapeOverride.COLLISION_DEFINITION_KEY),
-					selectionData == null ? null : selectionData.definition(),
-					selectionData == null ? false : selectionData.supportsRandomOffset()
-				);
+			compileGroup(
+				shapeMap,
+				BlockShapeMap.StateBuilder::pendingBody,
+				BlockShapeMap.StateBuilder::putBodyShape,
+				compiled,
+				true
+			);
 
-				collisionShapeByState.put(
-					collisionSpec.getKey(),
-					BlockShapes.shape(
-						spec.definition(),
-						state,
-						compile,
-						spec.supportsRandomOffset()
-					)
+			compileGroup(
+				shapeMap,
+				BlockShapeMap.StateBuilder::pendingSurface,
+				BlockShapeMap.StateBuilder::putSurfaceShape,
+				compiled,
+				true
+			);
+
+			// Override Key -> Block -> Definition Key -> Missing Properties
+			final Map<ResourceKey<BlockShapeOverride>, Map<Block, Map<String, List<String>>>> missingPropertyTree = new Reference2ObjectOpenHashMap<>();
+			// Override Key -> Block -> Definition Keys
+			final Map<ResourceKey<BlockShapeOverride>, Map<Block, List<String>>> tooLargeTree = new Reference2ObjectOpenHashMap<>();
+
+			for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> stateAndBuilder : shapeMap.entrySet()) {
+				final Block block = stateAndBuilder.getKey().getBlock();
+				final BlockShapeMap.StateBuilder stateBuilder = stateAndBuilder.getValue();
+				for (BlockShapeMap.Pending pending : stateBuilder.getAllPending()) {
+					final boolean tooLarge = pending.tooLarge();
+					if (!tooLarge && !pending.missingProperties()) continue;
+
+					final ResourceKey<BlockShapeOverride> key = pending.key();
+					final String definitionKey = pending.typeKey();
+
+					pending.forEachMissingProperty(missingProperty -> {
+						final List<String> missingProperties = missingPropertyTree
+							.computeIfAbsent(key, k -> new Reference2ObjectOpenHashMap<>())
+							.computeIfAbsent(block, b -> new Reference2ObjectOpenHashMap<>())
+							.computeIfAbsent(definitionKey, dk -> new ArrayList<>());
+						if (missingProperties.isEmpty() || !missingProperties.contains(missingProperty)) missingProperties.add(missingProperty);
+					});
+
+					if (tooLarge) {
+						final List<String> tooLargeProblems = tooLargeTree
+							.computeIfAbsent(key, k -> new Reference2ObjectOpenHashMap<>())
+							.computeIfAbsent(block, b -> new ArrayList<>());
+						if (tooLargeProblems.isEmpty() || !tooLargeProblems.contains(definitionKey)) tooLargeProblems.add(definitionKey);
+					}
+				}
+			}
+
+			if (!missingPropertyTree.isEmpty()) {
+				// Override Key -> Block -> Definition Key -> Missing Properties
+				missingPropertyTree.forEach((key, byDefinitionKeyByBlock) -> {
+					// Block -> Definition Key -> Missing Properties
+					byDefinitionKeyByBlock.forEach((block, byDefinitionKey) -> {
+						// Definition Key -> Missing Properties
+						byDefinitionKey.forEach((definitionKey, missingProperties) -> {
+							final StringBuilder builder = new StringBuilder()
+								.append("Found missing ")
+								.append(missingProperties.size() == 1 ? "property" : "properties")
+								.append(" when building block shape override \"")
+								.append(key.identifier())
+								.append("\" for block \"")
+								.append(block.builtInRegistryHolder().key().identifier())
+								.append("\", in field \"")
+								.append(definitionKey)
+								.append("\": { ");
+
+							boolean first = true;
+							for (String missingProperty : missingProperties) {
+								if (first) {
+									builder.append(missingProperty);
+									first = false;
+									continue;
+								}
+
+								builder.append(", ").append(missingProperty);
+							}
+
+							builder.append(" }");
+
+							LOGGER.warn(builder.toString());
+						});
+					});
+				});
+			}
+
+			if (!tooLargeTree.isEmpty()) {
+				// Override Key -> Block -> Definition Keys
+				tooLargeTree.forEach((key, byBlock) -> {
+					// Block -> Definition Keys
+					byBlock.forEach((block, definitionKeys) -> {
+						final StringBuilder builder = new StringBuilder()
+							.append("Found ")
+							.append(definitionKeys.size() == 1 ? "shape that is too large" : "multiple shapes that are too large")
+							.append(" when building block shape override \"")
+							.append(key.identifier())
+							.append("\" for block \"")
+							.append(block.builtInRegistryHolder().key().identifier())
+							.append("\": { ");
+
+						boolean first = true;
+						for (String definitionKey : definitionKeys) {
+							if (first) {
+								builder.append(definitionKey);
+								first = false;
+								continue;
+							}
+
+							builder.append(", ").append(definitionKey);
+						}
+
+						builder.append(" }");
+
+						LOGGER.warn(builder.toString());
+					});
+				});
+			}
+
+			final Map<Block, Map<BlockState, StateShapes>> blockStateShapesByBlock = new Reference2ObjectOpenHashMap<>();
+			for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> stateAndBuilder : shapeMap.entrySet()) {
+				final BlockState state = stateAndBuilder.getKey();
+				blockStateShapesByBlock
+					.computeIfAbsent(state.getBlock(), b -> new Reference2ObjectOpenHashMap<>())
+					.put(state, stateAndBuilder.getValue().build());
+			}
+
+			for (Map.Entry<Block, Map<BlockState, StateShapes>> blockAndBlockStateShapes : blockStateShapesByBlock.entrySet()) {
+				blockAndBlockStateShapes.getKey().frozenLib$setAttached(
+					StateShapes.ATTACHMENT_KEY,
+					ImmutableMap.copyOf(blockAndBlockStateShapes.getValue())
 				);
 			}
 
-			final Map<BlockState, ShapeGetter> bodyShapes = pendingBodies.compile(compiled, selectionDataByState, BlockShapeOverride.BODY_DEFINITION_KEY, problems);
-			final Map<BlockState, ShapeGetter> surfaceShapes = pendingSurfaces.compile(compiled, selectionDataByState, BlockShapeOverride.SURFACE_DEFINITION_KEY, problems);
+			// We don't really need to do this, but I wanted to do it for the sake of good practice in a potentially memory-heavy situation.
+			shapeMap.clear();
+		}));
 
-			final BlockShapeData shapeData = new BlockShapeData(
-
-			)
+		BlockAttachmentEvents.ON_SET.register(((block, key, value) -> {
+			if (key != StateShapes.ATTACHMENT_KEY) return;
+			for (BlockState state : block.getStateDefinition().getPossibleStates()) onShapeChanged(state);
 		}));
 
 		BlockAttachmentEvents.ON_REMOVE.register(((block, key, value) -> {
-			if (key == BLOCK_SHAPE_OVERRIDE_KEY) {
-
-			}
+			if (key != StateShapes.ATTACHMENT_KEY) return;
+			for (BlockState state : block.getStateDefinition().getPossibleStates()) onShapeChanged(state);
 		}));
 	}
 
-	private static void onShapeChanged(BlockState state, boolean reachesOutsideOneBlock) {
+	// TODO: i don't know what to do here
+	private static void onShapeChanged(BlockState state) {
 		state.initCache();
 		final ShapeGetter getter = after.get(state);
 		if (getter != null && (ShapeGetter.reach(getter.reachBounds()) & DIAGONALS) != 0) diagonal = true;
@@ -171,83 +276,47 @@ public final class BlockShapeLoader {
 		reaching |= reachesOut;
 	}
 
-	public record Data(
-		ResourceKey<BlockShapeOverride> key,
-		ShapeGetter getter,
-		ShapeDefinition definition,
-		boolean supportsRandomOffset
-	) {}
+	private static void compileGroup(
+		BlockShapeMap shapeMap,
+		Function<BlockShapeMap.StateBuilder, BlockShapeMap.Pending> pendingGetter,
+		BiConsumer<BlockShapeMap.StateBuilder, ShapeGetter> onShapeGetterCreated,
+		Map<Object, ShapeGetter> compiled,
+		boolean useBaseForRandomOffset
+	) {
+		for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> stateAndBuilder : shapeMap.entrySet()) {
+			final BlockShapeMap.StateBuilder stateBuilder = stateAndBuilder.getValue();
+			final BlockShapeMap.Pending pending = pendingGetter.apply(stateBuilder);
+			if (pending == null) continue;
 
-	public record Spec(
-		ResourceKey<BlockShapeOverride> key,
-		ShapeDefinition definition,
-		boolean supportsRandomOffset
-	) {}
+			final BlockState state = stateAndBuilder.getKey();
+			@Nullable final BlockShapeMap.Pending pendingBase = stateBuilder.pendingBase();
 
-	public record PendingHolder(
-		ResourceKey<BlockShapeOverride> key,
-		ShapeDefinition definition,
-		boolean supportsRandomOffset
-	) {}
+			final boolean compileSupportsRandomOffset;
+			if (useBaseForRandomOffset) {
+				// TODO: Luth, can you comment what this field does if it relies on the base shape for this?
+				compileSupportsRandomOffset = pendingBase == null ? false : pendingBase.supportsRandomOffset();
+			} else {
+				compileSupportsRandomOffset = pending.supportsRandomOffset();
+			}
 
-	public static final class Pending {
-		private Map<BlockState, PendingHolder> holders = new Reference2ObjectOpenHashMap<>();
+			final BlockShapes.Compile compile = new BlockShapes.Compile(
+				ShapeGetter.Role.COLLISION,
+				compiled,
+				pending::reportMissingProperty,
+				pending::markTooLarge,
+				pendingBase == null ? null : pendingBase.definition(),
+				compileSupportsRandomOffset
+			);
 
-		Pending() {}
-
-		void tryTake(
-			BlockState state,
-			@Nullable ShapeDefinition shapeDefinition,
-			boolean supportsRandomOffset,
-			ResourceKey<BlockShapeOverride> overrideKey
-		) {
-			if (shapeDefinition == null) return;
-
-			this.holders.put(
-				state,
-				new PendingHolder(
-					overrideKey,
-					shapeDefinition,
-					supportsRandomOffset
+			onShapeGetterCreated.accept(
+				stateBuilder,
+				BlockShapes.shape(
+					pending.definition(),
+					state,
+					compile,
+					pending.supportsRandomOffset()
 				)
 			);
-		}
-
-		public Map<BlockState, ShapeGetter> compile(
-			Map<Object, ShapeGetter> compiled,
-			Map<BlockState, Data> selectionDataByState,
-			String shapeKey,
-			Problems problems
-		) {
-			if (this.holders.isEmpty()) return null;
-
-			final Map<BlockState, ShapeGetter> shapeGetters = new Reference2ObjectOpenHashMap<>();
-
-			this.holders.forEach((state, holder) -> {
-				final Consumer<String> reachesTooFarReporter = problems.reachesTooFarReporterFor(holder.key, state.getBlock());
-				@Nullable final Data selectionData = selectionDataByState.get(state);
-
-				final BlockShapes.Compile compile = new BlockShapes.Compile(
-					ShapeGetter.Role.COLLISION,
-					compiled,
-					problems.missingProblemReporterFor(holder.key, state.getBlock()),
-					() -> reachesTooFarReporter.accept(shapeKey),
-					selectionData == null ? null : selectionData.definition(),
-					selectionData == null ? false : selectionData.supportsRandomOffset()
-				);
-
-				shapeGetters.put(
-					state,
-					BlockShapes.shape(
-						holder.definition,
-						state,
-						compile,
-						holder.supportsRandomOffset
-					)
-				);
-			});
-
-			return shapeGetters;
 		}
 	}
 }
