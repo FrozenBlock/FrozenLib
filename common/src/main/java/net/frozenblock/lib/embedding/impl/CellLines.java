@@ -60,6 +60,7 @@ public final class CellLines {
 		};
 	}
 
+	// FIXME: what does kinPart mean? what are we doing with it?
 	public static @Nullable Embed kinPart(Reader reader, BlockPos cell, BlockState primary, BlockState kin) {
 		for (Embed part : reader.parts(cell, primary)) {
 			if (part.isCentered() && CellPartRules.kin(part.state(), kin)) return part;
@@ -67,6 +68,7 @@ public final class CellLines {
 		return null;
 	}
 
+	// FIXME: what is a "seen"? what are we doing with it?
 	public static @Nullable Seen seen(Level level, BlockPos origin, double originLevel, BlockPos cell, BlockState primary, BlockState kin) {
 		final Reader reader = reader(level);
 		final Embed part = kinPart(reader, cell, primary, kin);
@@ -126,6 +128,7 @@ public final class CellLines {
 		return !blocked(reader, level, lower, up, from, to + WIRE, rails) && (rails || walled(reader, level, upper, up.getOpposite(), from, to));
 	}
 
+	// FIXME: what about vanilla....??
 	private static boolean vanilla(Reader reader, BlockPos lower, BlockPos upper, BlockState kin, double from, double to) {
 		if (from != Math.floor(from) || to != Math.floor(to)) return false;
 		return holdsOnly(reader, lower, kin) && bare(reader, lower.above()) && holdsOnly(reader, upper, kin) && bare(reader, upper.below());

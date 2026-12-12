@@ -109,7 +109,7 @@ public final class LoggedPistonMoves {
 			if (current.is(Blocks.MOVING_PISTON)) {
 				final BlockState arrivingState = move.arriving().get(pos);
 				final boolean keeps = arrivingState != null && LoggedFluidRules.canLog(arrivingState, fluid);
-				EmbeddedFluidsImpl.hold(level, pos, keeps ? fluid : LoggedFluidStorage.empty(), Block.UPDATE_ALL);
+				EmbeddedFluidsImpl.hold(level, pos, keeps ? fluid : LoggedFluidStorage.getEmptyState(), Block.UPDATE_ALL);
 			} else if (current.isAir()) {
 				level.setBlock(pos, fluid.createLegacyBlock(), Block.UPDATE_ALL);
 			}

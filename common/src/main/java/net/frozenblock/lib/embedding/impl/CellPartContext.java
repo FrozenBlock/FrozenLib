@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class CellPartContext {
-	private static final AtomicInteger OPEN = new AtomicInteger();
+	private static final AtomicInteger OPEN_COUNT = new AtomicInteger();
 	private static final EmbedThreadLocal<Frame> FRAME = EmbedThreadLocal.create();
 	private static final int SET_FAILED = 0;
 	private static final int SET_DONE = 1;
@@ -48,7 +48,7 @@ public final class CellPartContext {
 	private static final int SET_OUTSIDE = 3;
 
 	public static boolean isOpen() {
-		return OPEN.getPlain() != 0;
+		return OPEN_COUNT.getPlain() != 0;
 	}
 
 	public static void run(Level level, BlockPos pos, Embed part, Runnable action) {
@@ -77,17 +77,17 @@ public final class CellPartContext {
 
 	private static void open(Frame frame) {
 		FRAME.set(frame);
-		OPEN.incrementAndGet();
-		EmbedViews.opened();
+		OPEN_COUNT.incrementAndGet();
+		EmbedViews.onOpened();
 	}
 
 	private static void close(Frame frame) {
-		OPEN.decrementAndGet();
-		EmbedViews.closed();
 		FRAME.set(frame.outer);
+		OPEN_COUNT.decrementAndGet();
+		EmbedViews.onClosed();
 	}
 
-	static int closeLeaked() {
+	public static int closeLeaked() {
 		int closed = 0;
 		for (Frame frame = FRAME.get(); frame != null; frame = FRAME.get()) {
 			close(frame);

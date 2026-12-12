@@ -79,7 +79,7 @@ public final class CellLights {
 	/**
 	 * @return the light the tile's embeds, encased block and logged fluid give off, at section-relative coordinates
 	 */
-	public static int emission(LevelChunkSection section, int x, int y, int z) {
+	public static int getEmissionAt(LevelChunkSection section, int x, int y, int z) {
 		final LoggedFluidSection fluids = LoggedFluidStorage.of(section);
 		return Math.max(
 			Math.max(
@@ -93,19 +93,20 @@ public final class CellLights {
 	/**
 	 * @return the light the contents of the tile at the world position give off, or 0 when its chunk isn't loaded for lighting
 	 */
-	public static int emission(@Nullable LightChunk chunk, int x, int y, int z) {
+	public static int getEmissionAt(@Nullable LightChunk chunk, int x, int y, int z) {
 		if (!(chunk instanceof ChunkAccess access)) return 0;
 
 		final int index = access.getSectionIndex(y);
 		if (index < 0 || index >= access.getSectionsCount()) return 0;
 
-		return emission(access.getSection(index), x & 15, y & 15, z & 15);
+		return getEmissionAt(access.getSection(index), x & 15, y & 15, z & 15);
 	}
 
-	public static int emission(LightChunkGetter chunks, int x, int y, int z) {
-		return emission(chunks.getChunkForLighting(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)), x, y, z);
+	public static int getEmissionAt(LightChunkGetter chunks, int x, int y, int z) {
+		return getEmissionAt(chunks.getChunkForLighting(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)), x, y, z);
 	}
 
+	// FIXME: what about the light state? what is a light state? what are we doing with it?
 	public static BlockState lightState(LevelChunkSection section, int x, int y, int z, BlockState primary) {
 		if (primary.isAir() || primary.isSolidRender() || !EmbedRulesImpl.mayHoldContent(primary)) return primary;
 

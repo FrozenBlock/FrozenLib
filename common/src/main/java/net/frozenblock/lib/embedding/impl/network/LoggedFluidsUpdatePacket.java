@@ -63,14 +63,14 @@ public record LoggedFluidsUpdatePacket(long sectionPos, short[] positions, Fluid
 
 	public static LoggedFluidsUpdatePacket create(RegistryFriendlyByteBuf buf) {
 		final long sectionPos = buf.readLong();
-		final int count = PacketBounds.read(buf, PacketBounds.TILES);
+		final int count = EmbedPacketBounds.read(buf, EmbedPacketBounds.TILES);
 		final short[] positions = new short[count];
 		final FluidState[] fluids = new FluidState[count];
 		final FluidState[][] sides = new FluidState[count][];
 		for (int i = 0; i < count; i++) {
-			positions[i] = PacketBounds.readTile(buf);
+			positions[i] = EmbedPacketBounds.readTile(buf);
 			final FluidState fluid = Fluid.FLUID_STATE_REGISTRY.byId(buf.readVarInt());
-			fluids[i] = fluid == null ? LoggedFluidStorage.empty() : fluid;
+			fluids[i] = fluid == null ? LoggedFluidStorage.getEmptyState() : fluid;
 			sides[i] = LoggedFluidStorage.readSides(buf);
 		}
 		return new LoggedFluidsUpdatePacket(sectionPos, positions, fluids, sides);

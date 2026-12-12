@@ -47,8 +47,8 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 @UtilityClass
 public final class LoggedFluidFlow {
-	private static final double EPSILON = 1.0E-4;
-	private static final double LAYER = 1.0E-3;
+	private static final double EPSILON = 1.0E-4D;
+	private static final double LAYER = 1.0E-3D;
 	private static final int CACHE_SIZE = 512;
 	private static final EmbedThreadLocal<Caches> CACHES = EmbedThreadLocal.withInitial(Caches::new);
 	private static final Map<BlockState, VoxelShape> SHAPED_SHAPES = new ConcurrentHashMap<>();
@@ -132,6 +132,7 @@ public final class LoggedFluidFlow {
 		return SHAPED_SHAPES.computeIfAbsent(state, key -> Shapes.or(key.getCollisionShape(level, pos), key.getShape(level, pos)));
 	}
 
+	// FIXME: what does this do? the name doesn't describe anything and we're not opening anything
 	private static double opening(
 		BlockGetter level,
 		Direction direction,
@@ -142,8 +143,8 @@ public final class LoggedFluidFlow {
 		BlockState toState,
 		EmbedTypes.LogMode toMode
 	) {
-		final boolean cacheable = fixed(fromState)
-			&& fixed(toState)
+		final boolean cacheable = hasStaticShape(fromState)
+			&& hasStaticShape(toState)
 			&& EmbeddedBlocksImpl.get(level, fromPos).isEmpty()
 			&& EmbeddedBlocksImpl.get(level, toPos).isEmpty();
 		final OpeningKey key = cacheable ? new OpeningKey(fromState, fromMode, toState, toMode, direction) : null;
@@ -163,7 +164,7 @@ public final class LoggedFluidFlow {
 
 	private static double floor(BlockGetter level, BlockPos pos, BlockState state, EmbedTypes.LogMode mode) {
 		if (mode == EmbedTypes.LogMode.PASSABLE) return 0D;
-		if (!fixed(state) || !EmbeddedBlocksImpl.get(level, pos).isEmpty()) return lowestOpenLayer(shape(level, pos, state, mode));
+		if (!hasStaticShape(state) || !EmbeddedBlocksImpl.get(level, pos).isEmpty()) return lowestOpenLayer(shape(level, pos, state, mode));
 
 		final Caches caches = CACHES.get().current();
 		final Object2DoubleLinkedOpenHashMap<BlockState> cache = mode == EmbedTypes.LogMode.SHAPED ? caches.shapedFloors : caches.floors;
@@ -176,7 +177,7 @@ public final class LoggedFluidFlow {
 		return floor;
 	}
 
-	private static boolean fixed(BlockState state) {
+	private static boolean hasStaticShape(BlockState state) {
 		return !state.getBlock().hasDynamicShape() && !state.hasOffsetFunction();
 	}
 
@@ -214,6 +215,8 @@ public final class LoggedFluidFlow {
 		return Double.POSITIVE_INFINITY;
 	}
 
+
+	// FIXME: what does this do? candidates of what?
 	private static double[] candidates(DoubleList coordinates) {
 		final DoubleArrayList list = new DoubleArrayList();
 		list.add(0D);
@@ -226,10 +229,11 @@ public final class LoggedFluidFlow {
 		return sorted;
 	}
 
-	private static boolean touches(AABB box, Direction.Axis axis, boolean far) {
-		return far ? box.max(axis) >= 1D - EPSILON : box.min(axis) <= EPSILON;
+	private static boolean touches(AABB box, Direction.Axis axis, boolean isDirectionPositive) {
+		return isDirectionPositive ? box.max(axis) >= 1D - EPSILON : box.min(axis) <= EPSILON;
 	}
 
+	// FIXME: could this have a doc or more descriptive name?
 	private static VoxelShape extrude(AABB box, Direction.Axis axis) {
 		final double minY = Math.max(0D, box.minY);
 		final double maxY = Math.min(1D, box.maxY);

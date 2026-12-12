@@ -157,7 +157,7 @@ public abstract class LevelSliceMixin implements CellPartRenderView, LoggedFluid
 	@Override
 	public FluidState frozenLib$getLoggedFluid(BlockPos pos) {
 		final SectionContents contents = this.frozenLib$section(pos.getX(), pos.getY(), pos.getZ());
-		return contents == null ? LoggedFluidStorage.empty() : contents.loggedFluid(pos.getX(), pos.getY(), pos.getZ());
+		return contents == null ? LoggedFluidStorage.getEmptyState() : contents.loggedFluid(pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	@Unique

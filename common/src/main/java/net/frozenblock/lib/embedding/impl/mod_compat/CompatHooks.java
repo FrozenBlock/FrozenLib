@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.mod_compat;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -45,6 +45,8 @@ import org.spongepowered.asm.mixin.transformer.ext.Extensions;
 import org.spongepowered.asm.mixin.transformer.ext.IExtension;
 import org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext;
 
+// As this is used in a mixin plugin, just remember we CANNOT reference or import ANY Mojang/Minecraft-related classes.
+// TODO: could we have some comments on what's happening here?
 @ApiStatus.Internal
 @UtilityClass
 public final class CompatHooks {
@@ -167,13 +169,16 @@ public final class CompatHooks {
 	}
 
 	private static boolean selects(String name, String desc, String member, char split) {
+		// FIXME: is this a good implementation? * can also be appended to the ends of method names to select multiple methods with the same name.
 		if (member.indexOf('*') >= 0) return true;
+
 		final int at = member.indexOf(split);
 		return at < 0 ? name.equals(member) : name.equals(member.substring(0, at)) && desc.equals(member.substring(at));
 	}
 
 	private static @Nullable Object value(AnnotationNode annotation, String key) {
 		if (annotation.values == null) return null;
+
 		for (int i = 0; i + 1 < annotation.values.size(); i += 2) {
 			if (key.equals(annotation.values.get(i))) return annotation.values.get(i + 1);
 		}
@@ -216,7 +221,7 @@ public final class CompatHooks {
 
 	private static void report(String mod, String problem) {
 		if (!REPORTED.add(mod + ' ' + problem)) return;
-		FrozenLibEarlyConstants.LOGGER.warn("FrozenLib embedding: {} {} {}. Embedding may not work fully with this version of it.", mod, version(mod), problem);
+		FrozenLibEarlyConstants.LOGGER.warn("FrozenLib embedding: {} {} {}. Embedding may not work fully with this version.", mod, version(mod), problem);
 	}
 
 	private static String version(String mod) {
@@ -229,7 +234,10 @@ public final class CompatHooks {
 
 	private record Late(String mod, String mixin, String handler) {
 		private void report(String targetClassName) {
-			CompatHooks.report(this.mod, "gave " + this.mixin + "." + this.handler + " nothing to hook in " + targetClassName.replace('/', '.'));
+			CompatHooks.report(
+				this.mod,
+				"gave " + this.mixin + "." + this.handler + " nothing to hook in " + targetClassName.replace('/', '.')
+			);
 		}
 	}
 

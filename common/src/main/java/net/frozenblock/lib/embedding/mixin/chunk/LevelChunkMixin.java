@@ -114,7 +114,7 @@ public abstract class LevelChunkMixin implements EmbedBlockEntities.Holder {
 
 		if (!level.isClientSide()) {
 			final PalettedContainer<FluidState> fluids = contents.loggedFluids;
-			final FluidState logged = fluids == null ? LoggedFluidStorage.empty() : fluids.get(x, y, z);
+			final FluidState logged = fluids == null ? LoggedFluidStorage.getEmptyState() : fluids.get(x, y, z);
 			if (!logged.isEmpty()) {
 				level.scheduleTick(pos, logged.getType(), logged.getType().getTickDelay(level));
 				if (!logged.isSource() && contents.sides != null) EmbeddedFluidsImpl.scheduleOtherSides(level, level, pos, logged.getType(), contents.sides.get(key));

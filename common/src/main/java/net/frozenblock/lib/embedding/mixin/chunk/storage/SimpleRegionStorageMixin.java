@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.chunk.storage;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.frozenblock.lib.embedding.impl.EmbedDataFix;
+import net.frozenblock.lib.embedding.impl.datafix.EmbedDataFix;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.datafix.DataFixTypes;

@@ -212,7 +212,7 @@ public final class DividedFluidRendering {
 
 	private static FluidState facing(BlockAndTintGetter level, BlockPos queried, FluidState fluid, boolean faces) {
 		if (OPEN.getPlain() == 0) return fluid;
-		if (hidden(queried)) return LoggedFluidStorage.empty();
+		if (hidden(queried)) return LoggedFluidStorage.getEmptyState();
 		final Side side = CURRENT.get();
 		final Drawing drawing = DRAWING.get();
 		final BlockPos drawn = side != null ? side.pos() : drawing != null ? drawing.pos : null;
@@ -252,7 +252,7 @@ public final class DividedFluidRendering {
 		final int ownEdge = from == null ? FluidSides.FULL_EDGE : from.geometry().contact(from.index(), toward);
 		final BitSet wetCells = vertical ? new BitSet(GRID * GRID) : null;
 		int wetEdge = 0;
-		FluidState strongest = LoggedFluidStorage.empty();
+		FluidState strongest = LoggedFluidStorage.getEmptyState();
 		boolean same = false;
 		boolean other = false;
 		for (int i = 0; i < sides.length; i++) {
@@ -282,7 +282,7 @@ public final class DividedFluidRendering {
 		} else {
 			dry = (ownEdge & ~wetEdge) != 0;
 		}
-		return other || dry ? LoggedFluidStorage.empty() : strongest;
+		return other || dry ? LoggedFluidStorage.getEmptyState() : strongest;
 	}
 
 	private static FluidState atCorner(BlockAndTintGetter level, CellPartRenderView view, BlockPos queried, FluidState fluid, boolean east, boolean south) {
@@ -308,7 +308,7 @@ public final class DividedFluidRendering {
 		final BitSet cells = belowGeometry == null || belowGeometry.count() != belowSides.length
 			? ALL_CELLS
 			: belowGeometry.cells()[belowGeometry.corner(east, south)];
-		FluidState strongest = LoggedFluidStorage.empty();
+		FluidState strongest = LoggedFluidStorage.getEmptyState();
 		for (int i = 0; i < sides.length; i++) {
 			if (geometry.overlaps(i, cells)) strongest = DividedFluids.strongest(strongest, sides[i]);
 		}

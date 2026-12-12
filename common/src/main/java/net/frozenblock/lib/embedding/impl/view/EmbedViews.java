@@ -30,10 +30,10 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 @UtilityClass
 public final class EmbedViews {
-	private static final AtomicInteger OPEN = new AtomicInteger();
+	private static final AtomicInteger OPEN_COUNT = new AtomicInteger();
 
 	public static boolean anyOpen() {
-		return OPEN.getPlain() != 0;
+		return OPEN_COUNT.getPlain() != 0;
 	}
 
 	public static BlockState seen(Level level, BlockPos pos, BlockState original) {
@@ -49,14 +49,14 @@ public final class EmbedViews {
 		if (!anyOpen()) return;
 
 		final int closed = CellPartContext.closeLeaked() + EncasedView.closeLeaked();
-		if (closed > 0) FrozenLibConstants.LOGGER.warn("FrozenLib embedding: closed {} view(s) of embedded content an exception left open", closed);
+		if (closed > 0) FrozenLibConstants.LOGGER.warn("FrozenLib embedding: closed {} view(s) of embedded content left open", closed);
 	}
 
-	static void opened() {
-		OPEN.incrementAndGet();
+	public static void onOpened() {
+		OPEN_COUNT.incrementAndGet();
 	}
 
-	static void closed() {
-		OPEN.decrementAndGet();
+	public static void onClosed() {
+		OPEN_COUNT.decrementAndGet();
 	}
 }

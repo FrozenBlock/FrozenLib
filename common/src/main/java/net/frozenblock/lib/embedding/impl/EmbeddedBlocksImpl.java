@@ -33,6 +33,7 @@ import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
+import net.frozenblock.lib.embedding.impl.event.EmbedPlaceEvent;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidSection;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.frozenblock.lib.embedding.impl.network.CellPartEventPacket;
@@ -1241,7 +1242,7 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	public static FluidState fillerFluid(BlockGetter level, BlockPos pos) {
-		if (!BlockShapes.wetFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.empty();
+		if (!BlockShapes.wetFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.getEmptyState();
 
 		for (Embed part : get(level, pos)) {
 			if (!CellPartRules.isFiller(part)) continue;
@@ -1250,7 +1251,7 @@ public final class EmbeddedBlocksImpl {
 			if (!fluid.isEmpty()) return fluid;
 		}
 
-		return LoggedFluidStorage.empty();
+		return LoggedFluidStorage.getEmptyState();
 	}
 
 	public static BlockState waterLikeState(BlockGetter level, BlockPos pos, BlockState host) {
@@ -2221,7 +2222,7 @@ public final class EmbeddedBlocksImpl {
 		final Player player = context.getPlayer();
 		if (!unobstructed(level, pos, parts, primary, CollisionContext.placementContext(player))) return null;
 
-		return EmbedPlaceEvents.place(level, pos, player, context.getClickedFace(), () -> {
+		return EmbedPlaceEvent.place(level, pos, player, context.getClickedFace(), () -> {
 			final InteractionResult result = placeInto(context, pos, placed, parts, primary);
 			if (after != null) after.run();
 			return result;

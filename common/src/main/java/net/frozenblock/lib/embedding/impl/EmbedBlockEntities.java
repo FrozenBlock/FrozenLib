@@ -31,6 +31,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
+import net.frozenblock.lib.embedding.impl.event.EmbedBlockEntityEvent;
 import net.frozenblock.lib.embedding.impl.network.EmbedBlockEntityPacket;
 import net.frozenblock.lib.event.api.events.LifecycleEvents;
 import net.frozenblock.lib.event.api.events.TickEvents;
@@ -244,7 +245,7 @@ public final class EmbedBlockEntities {
 		entity.setLevel(level);
 		level.addBlockEntityTicker(new Ticker(entity));
 		listen(chunk, entity, true);
-		EmbedBlockEntityHooks.loaded(entity);
+		EmbedBlockEntityEvent.loaded(entity);
 		return entity;
 	}
 
@@ -412,7 +413,7 @@ public final class EmbedBlockEntities {
 		for (List<BlockEntity> here : map.values()) {
 			for (BlockEntity entity : here) {
 				listen(chunk, entity, false);
-				EmbedBlockEntityHooks.unloaded(entity);
+				EmbedBlockEntityEvent.unloaded(entity);
 				entity.setRemoved();
 			}
 		}
@@ -537,7 +538,7 @@ public final class EmbedBlockEntities {
 	}
 
 	private static void applyTo(Level level, BlockEntity entity, CompoundTag data) {
-		EmbedBlockEntityHooks.synced(entity, TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+		EmbedBlockEntityEvent.synced(entity, TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
 	}
 
 	public static void forgetClient() {

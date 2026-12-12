@@ -118,7 +118,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 			if (LoggedFluidRules.canHold(state, logged)) {
 				EmbedRulesImpl.markMayHoldContent(state);
 			} else {
-				this.frozenLib$setLoggedFluid(x, y, z, LoggedFluidStorage.empty());
+				this.frozenLib$setLoggedFluid(x, y, z, LoggedFluidStorage.getEmptyState());
 				contents.fluidChanged = true;
 			}
 		}
@@ -206,7 +206,7 @@ public abstract class LevelChunkSectionMixin implements LoggedFluidSection, Cell
 	public FluidState frozenLib$getLoggedFluid(int x, int y, int z) {
 		final ChunkSectionContents contents = this.frozenLib$contents;
 		final PalettedContainer<FluidState> fluids = contents == null ? null : contents.loggedFluids;
-		return fluids == null ? LoggedFluidStorage.empty() : fluids.get(x, y, z);
+		return fluids == null ? LoggedFluidStorage.getEmptyState() : fluids.get(x, y, z);
 	}
 
 	@Unique

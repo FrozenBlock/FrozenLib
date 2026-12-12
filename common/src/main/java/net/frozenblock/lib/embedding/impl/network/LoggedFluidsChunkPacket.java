@@ -61,7 +61,7 @@ public record LoggedFluidsChunkPacket(int chunkX, int chunkZ, List<Section> sect
 	public static LoggedFluidsChunkPacket create(RegistryFriendlyByteBuf buf) {
 		final int chunkX = buf.readInt();
 		final int chunkZ = buf.readInt();
-		final int count = PacketBounds.read(buf, PacketBounds.SECTIONS);
+		final int count = EmbedPacketBounds.read(buf, EmbedPacketBounds.SECTIONS);
 		final List<Section> sections = new ArrayList<>(count);
 		for (int i = 0; i < count; i++) {
 			final int sectionY = buf.readVarInt();

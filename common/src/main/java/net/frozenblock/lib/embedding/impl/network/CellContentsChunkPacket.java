@@ -64,20 +64,20 @@ public record CellContentsChunkPacket(int chunkX, int chunkZ, List<Section> sect
 	public static CellContentsChunkPacket create(RegistryFriendlyByteBuf buf) {
 		final int chunkX = buf.readInt();
 		final int chunkZ = buf.readInt();
-		final int count = PacketBounds.read(buf, PacketBounds.SECTIONS);
+		final int count = EmbedPacketBounds.read(buf, EmbedPacketBounds.SECTIONS);
 		final List<Section> sections = new ArrayList<>(count);
 		for (int i = 0; i < count; i++) {
 			final int sectionY = buf.readVarInt();
-			final int partCells = PacketBounds.read(buf, PacketBounds.TILES);
+			final int partCells = EmbedPacketBounds.read(buf, EmbedPacketBounds.TILES);
 			final Short2ObjectMap<List<Embed>> parts = new Short2ObjectOpenHashMap<>(partCells);
 			for (int j = 0; j < partCells; j++) {
-				final short pos = PacketBounds.readTile(buf);
+				final short pos = EmbedPacketBounds.readTile(buf);
 				parts.put(pos, List.copyOf(CellPartStorage.LIST_STREAM_CODEC.decode(buf)));
 			}
-			final int encasedCells = PacketBounds.read(buf, PacketBounds.TILES);
+			final int encasedCells = EmbedPacketBounds.read(buf, EmbedPacketBounds.TILES);
 			final Short2ObjectMap<EncasedTile> encased = new Short2ObjectOpenHashMap<>(encasedCells);
 			for (int j = 0; j < encasedCells; j++) {
-				final short pos = PacketBounds.readTile(buf);
+				final short pos = EmbedPacketBounds.readTile(buf);
 				encased.put(pos, EncasedTile.STREAM_CODEC.decode(buf));
 			}
 			sections.add(new Section(sectionY, parts, encased));

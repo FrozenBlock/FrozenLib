@@ -197,7 +197,7 @@ public final class StructureCells {
 		public static final Codec<Cell> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			BlockPos.CODEC.fieldOf("pos").forGetter(Cell::pos),
 			CellPartStorage.LIST_CODEC.optionalFieldOf("parts", List.of()).forGetter(Cell::parts),
-			FluidState.CODEC.optionalFieldOf("fluid", LoggedFluidStorage.empty()).forGetter(Cell::fluid),
+			FluidState.CODEC.optionalFieldOf("fluid", LoggedFluidStorage.getEmptyState()).forGetter(Cell::fluid),
 			EncasedTile.CODEC.optionalFieldOf("encased").forGetter(Cell::encased),
 			BlockState.CODEC.optionalFieldOf("block").forGetter(Cell::block),
 			FluidState.CODEC.listOf().optionalFieldOf("sides").forGetter(Cell::sides)

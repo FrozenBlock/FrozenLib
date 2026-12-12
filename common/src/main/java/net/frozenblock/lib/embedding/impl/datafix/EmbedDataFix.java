@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.datafix;
 
 import com.mojang.datafixers.DSL;
 import com.mojang.serialization.Dynamic;
@@ -24,6 +24,9 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.embedding.impl.CellPartStorage;
+import net.frozenblock.lib.embedding.impl.EmbedSectionData;
+import net.frozenblock.lib.embedding.impl.StructureCells;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;

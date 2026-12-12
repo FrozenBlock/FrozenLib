@@ -64,10 +64,10 @@ public record CellContentsUpdatePacket(long sectionPos, List<Cell> cells) implem
 
 	public static CellContentsUpdatePacket create(RegistryFriendlyByteBuf buf) {
 		final long sectionPos = buf.readLong();
-		final int count = PacketBounds.read(buf, PacketBounds.TILES);
+		final int count = EmbedPacketBounds.read(buf, EmbedPacketBounds.TILES);
 		final List<Cell> cells = new ArrayList<>(count);
 		for (int i = 0; i < count; i++) {
-			final short pos = PacketBounds.readTile(buf);
+			final short pos = EmbedPacketBounds.readTile(buf);
 			final List<Embed> parts = List.copyOf(CellPartStorage.LIST_STREAM_CODEC.decode(buf));
 			final EncasedTile encased = buf.readBoolean() ? EncasedTile.STREAM_CODEC.decode(buf) : null;
 			cells.add(new Cell(pos, parts, encased));

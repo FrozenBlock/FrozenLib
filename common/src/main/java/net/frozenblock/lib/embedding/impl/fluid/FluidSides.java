@@ -138,7 +138,7 @@ public final class FluidSides {
 	public static FluidState[] remap(@Nullable Sides before, FluidState[] fluids, Sides after) {
 		final FluidState[] remapped = new FluidState[after.count()];
 		for (int side = 0; side < remapped.length; side++) {
-			FluidState strongest = LoggedFluidStorage.empty();
+			FluidState strongest = LoggedFluidStorage.getEmptyState();
 			for (int old = 0; before != null && old < before.count() && old < fluids.length; old++) {
 				if (before.cells()[old].intersects(after.cells()[side])) strongest = DividedFluids.strongest(strongest, fluids[old]);
 			}

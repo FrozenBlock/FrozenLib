@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.mod_compat.starlight;
 
 import java.util.List;
 import java.util.Set;
-import net.frozenblock.lib.embedding.impl.CompatHooks;
+import net.frozenblock.lib.embedding.impl.mod_compat.CompatHooks;
 import net.frozenblock.lib.platform.ModLoader;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.tree.ClassNode;

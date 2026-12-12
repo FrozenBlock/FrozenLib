@@ -20,7 +20,7 @@ package net.frozenblock.lib.commands;
 import com.mojang.brigadier.CommandDispatcher;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.config.v2.impl.ConfigCommand;
-import net.frozenblock.lib.embedding.impl.EmbedCommand;
+import net.frozenblock.lib.embedding.impl.command.EmbedCommand;
 import net.frozenblock.lib.entity.api.spottingicon.command.SpottingIconCommand;
 import net.frozenblock.lib.levelgen.structure.impl.StructureUpgradeCommand;
 import net.frozenblock.lib.screenshake.api.command.ScreenShakeCommand;

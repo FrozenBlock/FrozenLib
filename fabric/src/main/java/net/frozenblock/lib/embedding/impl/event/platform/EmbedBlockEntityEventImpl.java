@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl.platform;
+package net.frozenblock.lib.embedding.impl.event.platform;
 
 import lombok.experimental.UtilityClass;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,17 +24,13 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class EmbedBlockEntityHooksImpl {
+public final class EmbedBlockEntityEventImpl {
 
-	public static void loaded(BlockEntity entity) {
-		entity.onLoad();
-	}
+	public static void loaded(BlockEntity entity) {}
 
-	public static void unloaded(BlockEntity entity) {
-		entity.onChunkUnloaded();
-	}
+	public static void unloaded(BlockEntity entity) {}
 
 	public static void synced(BlockEntity entity, ValueInput input) {
-		entity.handleUpdateTag(input);
+		entity.loadWithComponents(input);
 	}
 }

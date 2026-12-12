@@ -15,22 +15,31 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl.platform;
+package net.frozenblock.lib.embedding.impl.network;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import lombok.experimental.UtilityClass;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.network.VarInt;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class EmbedBlockEntityHooksImpl {
+public final class EmbedPacketBounds {
+	public static final int SECTIONS = 1024;
+	public static final int TILES = 4096;
 
-	public static void loaded(BlockEntity entity) {}
+	public static int read(ByteBuf buf, int max) {
+		final int count = VarInt.read(buf);
+		if (count < 0 || count > max || count > buf.readableBytes()) {
+			throw new DecoderException("A count of " + count + " does not fit: at most " + max + " and " + buf.readableBytes() + " bytes left");
+		}
+		return count;
+	}
 
-	public static void unloaded(BlockEntity entity) {}
-
-	public static void synced(BlockEntity entity, ValueInput input) {
-		entity.loadWithComponents(input);
+	public static short readTile(ByteBuf buf) {
+		final short tile = buf.readShort();
+		if (tile < 0 || tile >= TILES) throw new DecoderException("Tile " + tile + " is outside its section");
+		return tile;
 	}
 }

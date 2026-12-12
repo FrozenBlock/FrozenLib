@@ -105,7 +105,7 @@ public abstract class BucketItemMixin {
 		if (!logged.isSource()) return;
 
 		final ItemStack taken = new ItemStack(level.registryAccess().getOrThrow(logged.getType().getBucket()));
-		if (taken.isEmpty() || !EmbeddedFluids.setLogged(level, pos, LoggedFluidStorage.empty(), Block.UPDATE_ALL_IMMEDIATE)) return;
+		if (taken.isEmpty() || !EmbeddedFluids.setLogged(level, pos, LoggedFluidStorage.getEmptyState(), Block.UPDATE_ALL_IMMEDIATE)) return;
 
 		player.awardStat(Stats.ITEM_USED.get(BucketItem.class.cast(this)));
 		logged.getType().getPickupSound().ifPresent(sound -> player.playSound(sound, 1.0F, 1.0F));

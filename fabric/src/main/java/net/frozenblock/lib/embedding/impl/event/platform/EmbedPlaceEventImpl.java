@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl.platform;
+package net.frozenblock.lib.embedding.impl.event.platform;
 
 import java.util.function.Supplier;
 import lombok.experimental.UtilityClass;
@@ -24,25 +24,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class EmbedPlaceEventsImpl {
+public final class EmbedPlaceEventImpl {
 
 	public static InteractionResult place(Level level, BlockPos pos, @Nullable Player player, Direction face, Supplier<InteractionResult> action) {
-		if (level.isClientSide()) return action.get();
-		if (EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), face)) return InteractionResult.FAIL;
-
-		final boolean capturing = level.captureBlockSnapshots;
-		level.captureBlockSnapshots = false;
-		try {
-			return action.get();
-		} finally {
-			level.captureBlockSnapshots = capturing;
-		}
+		return action.get();
 	}
 }

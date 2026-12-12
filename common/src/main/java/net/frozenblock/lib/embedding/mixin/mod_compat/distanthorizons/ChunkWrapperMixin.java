@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.mod_compat.distanthorizons;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.frozenblock.lib.embedding.impl.DistantSurfaces;
+import net.frozenblock.lib.embedding.impl.mod_compat.DistantSurfaces;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;

@@ -15,30 +15,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.event.platform;
 
 import lombok.experimental.UtilityClass;
-import net.mehvahdjukaar.candlelight.api.PlatformImpl;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.ValueInput;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class EmbedBlockEntityHooks {
+public final class EmbedBlockEntityEventImpl {
 
-	@PlatformImpl
 	public static void loaded(BlockEntity entity) {
-		throw new AssertionError();
+		entity.onLoad();
 	}
 
-	@PlatformImpl
 	public static void unloaded(BlockEntity entity) {
-		throw new AssertionError();
+		entity.onChunkUnloaded();
 	}
 
-	@PlatformImpl
 	public static void synced(BlockEntity entity, ValueInput input) {
-		throw new AssertionError();
+		entity.handleUpdateTag(input);
 	}
 }

@@ -76,6 +76,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 @UtilityClass
 // TODO: most of this is unreadable
+// TODO: can this be re-implemented with a proper data-driven registry and block attachments?
 public final class EmbedRulesImpl {
 	private static final CompiledBlockFamily[] NO_FAMILIES = new CompiledBlockFamily[0];
 	private static final int DIVIDES_FLUIDS = 1 << 30;

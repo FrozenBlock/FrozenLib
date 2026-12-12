@@ -15,13 +15,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.mod_compat;
 
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap;
 import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
+import net.frozenblock.lib.embedding.impl.CellPartStorage;
+import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

@@ -53,7 +53,7 @@ public abstract class BlockLightEngineMixin {
 		final int index = chunk.getSectionIndex(y);
 		if (index < 0 || index >= chunk.getSectionsCount()) return original;
 
-		final int emission = CellLights.emission(chunk.getSection(index), x & 15, y & 15, z & 15);
+		final int emission = CellLights.getEmissionAt(chunk.getSection(index), x & 15, y & 15, z & 15);
 		if (emission <= original) return original;
 		if (original == 0 && !((LayerLightSectionStorageAccessor) engine.frozenLib$getStorage()).frozenLib$lightOnInSection(SectionPos.blockToSection(blockNode))) {
 			return original;

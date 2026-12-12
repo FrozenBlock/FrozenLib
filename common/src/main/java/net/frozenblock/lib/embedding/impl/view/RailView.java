@@ -41,13 +41,13 @@ public final class RailView {
 		final int[] depth = DEPTH.get();
 		depth[0]++;
 		OPEN.incrementAndGet();
-		EmbedViews.opened();
+		EmbedViews.onOpened();
 
 		try {
 			return action.get();
 		} finally {
 			OPEN.decrementAndGet();
-			EmbedViews.closed();
+			EmbedViews.onClosed();
 			depth[0]--;
 		}
 	}

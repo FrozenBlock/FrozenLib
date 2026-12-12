@@ -39,13 +39,13 @@ public final class HeldWaterView {
 		final Scope outer = SCOPE.get();
 		SCOPE.set(new Scope(level, pos.immutable()));
 		OPEN.incrementAndGet();
-		EmbedViews.opened();
+		EmbedViews.onOpened();
 
 		try {
 			return action.get();
 		} finally {
 			OPEN.decrementAndGet();
-			EmbedViews.closed();
+			EmbedViews.onClosed();
 			SCOPE.set(outer);
 		}
 	}

@@ -20,7 +20,7 @@ package net.frozenblock.lib.embedding.mixin.structure;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.datafixers.DataFixer;
-import net.frozenblock.lib.embedding.impl.EmbedDataFix;
+import net.frozenblock.lib.embedding.impl.datafix.EmbedDataFix;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.levelgen.structure.templatesystem.loader.TemplateSource;

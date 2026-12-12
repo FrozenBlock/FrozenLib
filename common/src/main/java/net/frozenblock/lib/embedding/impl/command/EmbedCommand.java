@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.ArrayList;
@@ -24,6 +24,9 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.EmbeddedFluids;
+import net.frozenblock.lib.embedding.impl.CellPartRules;
+import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidReactions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

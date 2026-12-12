@@ -15,29 +15,30 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.embedding.impl;
+package net.frozenblock.lib.embedding.impl.event;
 
-import java.util.function.Supplier;
 import lombok.experimental.UtilityClass;
 import net.mehvahdjukaar.candlelight.api.PlatformImpl;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.ValueInput;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class EmbedPlaceEvents {
+public final class EmbedBlockEntityEvent {
 
-	/**
-	 * @param action the placement, run if no listener refuses it
-	 * @return the placement's result, or {@link InteractionResult#FAIL} if refused
-	 */
 	@PlatformImpl
-	public static InteractionResult place(Level level, BlockPos pos, @Nullable Player player, Direction face, Supplier<InteractionResult> action) {
+	public static void loaded(BlockEntity entity) {
+		throw new AssertionError();
+	}
+
+	@PlatformImpl
+	public static void unloaded(BlockEntity entity) {
+		throw new AssertionError();
+	}
+
+	@PlatformImpl
+	public static void synced(BlockEntity entity, ValueInput input) {
 		throw new AssertionError();
 	}
 }

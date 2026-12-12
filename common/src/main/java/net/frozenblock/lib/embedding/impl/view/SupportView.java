@@ -47,12 +47,12 @@ public final class SupportView {
 		final Scope outer = SCOPE.get();
 		SCOPE.set(scope);
 		OPEN.incrementAndGet();
-		EmbedViews.opened();
+		EmbedViews.onOpened();
 		try {
 			return check.getAsBoolean();
 		} finally {
 			OPEN.decrementAndGet();
-			EmbedViews.closed();
+			EmbedViews.onClosed();
 			SCOPE.set(outer);
 		}
 	}
@@ -61,12 +61,12 @@ public final class SupportView {
 		final Scope outer = SCOPE.get();
 		SCOPE.set(new Scope(level, support.immutable(), false));
 		OPEN.incrementAndGet();
-		EmbedViews.opened();
+		EmbedViews.onOpened();
 		try {
 			return action.get();
 		} finally {
 			OPEN.decrementAndGet();
-			EmbedViews.closed();
+			EmbedViews.onClosed();
 			SCOPE.set(outer);
 		}
 	}

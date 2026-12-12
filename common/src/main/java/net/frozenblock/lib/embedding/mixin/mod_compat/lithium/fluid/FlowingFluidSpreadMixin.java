@@ -34,6 +34,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+// FIXME: please explain why the priority isn't default
 @Mixin(value = FlowingFluid.class, priority = 900)
 public abstract class FlowingFluidSpreadMixin {
 

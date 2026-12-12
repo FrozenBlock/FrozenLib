@@ -82,7 +82,7 @@ public final class EmbeddedFluidsImpl {
 
 	public static boolean flow(ServerLevel level, BlockPos pos, FluidState fluid, @Block.UpdateFlags int flags) {
 		final boolean refused = !fluid.isEmpty() && !LoggedFluidRules.canHold(level.getBlockState(pos), fluid);
-		return setLogged(level, pos, refused ? LoggedFluidStorage.empty() : fluid, flags);
+		return setLogged(level, pos, refused ? LoggedFluidStorage.getEmptyState() : fluid, flags);
 	}
 
 	private static boolean store(
@@ -182,6 +182,7 @@ public final class EmbeddedFluidsImpl {
 		return own.isEmpty() ? DividedFluids.facing(level, pos, level.getFluidState(pos), from) : own;
 	}
 
+	// FIXME: what does "cellFluid" mean?
 	public static FluidState cellFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState own, BlockPos from) {
 		if (!own.isEmpty() || !EmbedRulesImpl.mayHoldContent(state)) return own;
 		return DividedFluids.facing(level, pos, level.getFluidState(pos), from);

@@ -80,7 +80,7 @@ public final class SectionContents {
 
 	public FluidState loggedFluid(int x, int y, int z) {
 		final PalettedContainer<FluidState> fluids = this.fluids;
-		return fluids == null ? LoggedFluidStorage.empty() : fluids.get(x & 15, y & 15, z & 15);
+		return fluids == null ? LoggedFluidStorage.getEmptyState() : fluids.get(x & 15, y & 15, z & 15);
 	}
 
 	public List<Embed> parts(int x, int y, int z) {

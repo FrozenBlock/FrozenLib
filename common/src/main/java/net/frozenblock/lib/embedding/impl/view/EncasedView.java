@@ -30,21 +30,21 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 @UtilityClass
 public final class EncasedView {
-	private static final AtomicInteger OPEN = new AtomicInteger();
+	private static final AtomicInteger OPEN_COUNT = new AtomicInteger();
 	private static final EmbedThreadLocal<int[]> DEPTH = EmbedThreadLocal.withInitial(() -> new int[1]);
 
 	public static void open() {
 		DEPTH.get()[0]++;
-		OPEN.incrementAndGet();
-		EmbedViews.opened();
+		OPEN_COUNT.incrementAndGet();
+		EmbedViews.onOpened();
 	}
 
 	public static void close() {
 		final int[] depth = DEPTH.get();
 		if (depth[0] <= 0) return;
 		depth[0]--;
-		OPEN.decrementAndGet();
-		EmbedViews.closed();
+		OPEN_COUNT.decrementAndGet();
+		EmbedViews.onClosed();
 	}
 
 	static int closeLeaked() {
@@ -55,7 +55,7 @@ public final class EncasedView {
 	}
 
 	public static BlockState seen(Level level, BlockPos pos, BlockState original) {
-		if (OPEN.getPlain() == 0 || !EmbedRulesImpl.mayHoldContent(original) || DEPTH.get()[0] == 0) return original;
+		if (OPEN_COUNT.getPlain() == 0 || !EmbedRulesImpl.mayHoldContent(original) || DEPTH.get()[0] == 0) return original;
 		return EmbeddedBlocksImpl.throughCasing(level, pos, original);
 	}
 }

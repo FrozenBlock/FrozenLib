@@ -58,7 +58,7 @@ public abstract class BlockStarLightEngineMixin {
 		@Local(ordinal = 0) BlockState state
 	) {
 		if (emission >= LightEngine.MAX_LEVEL || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return emission;
-		return Math.max(emission, CellLights.emission(chunks, x, y, z));
+		return Math.max(emission, CellLights.getEmissionAt(chunks, x, y, z));
 	}
 
 	@ModifyExpressionValue(
@@ -76,7 +76,7 @@ public abstract class BlockStarLightEngineMixin {
 		@Local(ordinal = 0) BlockState state
 	) {
 		if (emission >= LightEngine.MAX_LEVEL || state != CellPartRules.occluder() && !EmbedRulesImpl.mayHoldContent(state)) return emission;
-		return Math.max(emission, CellLights.emission(chunk, pos.getX(), pos.getY(), pos.getZ()));
+		return Math.max(emission, CellLights.getEmissionAt(chunk, pos.getX(), pos.getY(), pos.getZ()));
 	}
 
 	@ModifyReturnValue(

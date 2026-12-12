@@ -23,7 +23,8 @@ import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import java.util.List;
 import java.util.Objects;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.embedding.impl.network.PacketBounds;
+import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.embedding.impl.network.EmbedPacketBounds;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -39,11 +40,11 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @UtilityClass
 public final class LoggedFluidStorage {
-	public static final String KEY = "frozenlib:logged_fluids";
-	public static final String ENCASED_KEY = "frozenlib:encased";
-	public static final String SIDES_KEY = "frozenlib:fluid_sides";
-	public static final Codec<List<FluidState>> SIDES_CODEC = FluidState.CODEC.listOf();
+	public static final String KEY = FrozenLibConstants.string("logged_fluids");
+	public static final String ENCASED_KEY = FrozenLibConstants.string("encased");
+	public static final String SIDES_KEY = FrozenLibConstants.string("fluid_sides");
 	public static final int MAX_SIDES = 256;
+	public static final Codec<List<FluidState>> SIDES_CODEC = FluidState.CODEC.listOf();
 
 	public static void writeSides(RegistryFriendlyByteBuf buf, Short2ObjectMap<FluidState[]> sides) {
 		buf.writeVarInt(sides.size());
@@ -54,10 +55,10 @@ public final class LoggedFluidStorage {
 	}
 
 	public static Short2ObjectMap<FluidState[]> readSideMap(RegistryFriendlyByteBuf buf) {
-		final int count = PacketBounds.read(buf, PacketBounds.TILES);
+		final int count = EmbedPacketBounds.read(buf, EmbedPacketBounds.TILES);
 		final Short2ObjectMap<FluidState[]> sides = new Short2ObjectOpenHashMap<>(count);
 		for (int i = 0; i < count; i++) {
-			final short pos = PacketBounds.readTile(buf);
+			final short pos = EmbedPacketBounds.readTile(buf);
 			sides.put(pos, readSides(buf));
 		}
 
@@ -75,13 +76,13 @@ public final class LoggedFluidStorage {
 	}
 
 	public static FluidState @Nullable [] readSides(RegistryFriendlyByteBuf buf) {
-		final int count = PacketBounds.read(buf, MAX_SIDES);
+		final int count = EmbedPacketBounds.read(buf, MAX_SIDES);
 		if (count == 0) return null;
 
 		final FluidState[] sides = new FluidState[count];
 		for (int i = 0; i < count; i++) {
 			final FluidState side = Fluid.FLUID_STATE_REGISTRY.byId(buf.readVarInt());
-			sides[i] = side == null ? empty() : side;
+			sides[i] = side == null ? getEmptyState() : side;
 		}
 
 		return sides;
@@ -95,12 +96,12 @@ public final class LoggedFluidStorage {
 		return of(chunk.getSection(chunk.getSectionIndex(blockY)));
 	}
 
-	public static FluidState empty() {
+	public static FluidState getEmptyState() {
 		return Fluids.EMPTY.defaultFluidState();
 	}
 
 	public static PalettedContainer<FluidState> createContainer() {
-		return new PalettedContainer<>(empty(), Holder.STRATEGY);
+		return new PalettedContainer<>(getEmptyState(), Holder.STRATEGY);
 	}
 
 	public static Codec<PalettedContainer<FluidState>> codec() {
@@ -129,6 +130,6 @@ public final class LoggedFluidStorage {
 
 	private static final class Holder {
 		private static final Strategy<FluidState> STRATEGY = Strategy.createForBlockStates(Fluid.FLUID_STATE_REGISTRY);
-		private static final Codec<PalettedContainer<FluidState>> CODEC = PalettedContainer.codecRW(FluidState.CODEC, STRATEGY, empty());
+		private static final Codec<PalettedContainer<FluidState>> CODEC = PalettedContainer.codecRW(FluidState.CODEC, STRATEGY, getEmptyState());
 	}
 }

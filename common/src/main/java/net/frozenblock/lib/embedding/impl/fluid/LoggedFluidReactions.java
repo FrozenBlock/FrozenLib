@@ -69,6 +69,7 @@ public final class LoggedFluidReactions {
 		if (!(legacy.getBlock() instanceof LiquidBlock liquid)) return false;
 
 		final Hardening hardening = new Hardening(simulate);
+		// FIXME: how is it "outer"? should this be renamed to previous?
 		final Hardening outer = HARDENING.get();
 		HARDENING.set(hardening);
 		try {
@@ -233,7 +234,7 @@ public final class LoggedFluidReactions {
 		final Optional<CompoundTag> snapshot = entity == null ? Optional.empty() : Optional.of(entity.saveWithFullMetadata(level.registryAccess()));
 
 		final List<Embed> parts = CellPartStorage.of(section).frozenLib$setParts(x, y, z, List.of());
-		final FluidState fluid = LoggedFluidStorage.of(section).frozenLib$setLoggedFluid(x, y, z, LoggedFluidStorage.empty());
+		final FluidState fluid = LoggedFluidStorage.of(section).frozenLib$setLoggedFluid(x, y, z, LoggedFluidStorage.getEmptyState());
 		if (!level.setBlock(pos, casing, flags)) {
 			CellPartStorage.of(section).frozenLib$setParts(x, y, z, parts);
 			LoggedFluidStorage.of(section).frozenLib$setLoggedFluid(x, y, z, fluid);
