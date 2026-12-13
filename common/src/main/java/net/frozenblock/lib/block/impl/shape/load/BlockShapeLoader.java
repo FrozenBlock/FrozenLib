@@ -30,16 +30,23 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
 import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.block.impl.shape.ReachingState;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -48,10 +55,13 @@ import org.slf4j.LoggerFactory;
 @ApiStatus.Internal
 @UtilityClass
 public final class BlockShapeLoader {
+	private static final int DIAGONALS = diagonals();
 	public static final Logger LOGGER = LoggerFactory.getLogger("Block Shape Loader (FrozenLib)");
 
 	public static void init() {
 		BlockAttachmentEvents.REGISTER.register((registries -> {
+			LoadedBlockShapeFeatures.resetLoadedFeatures();
+
 			final Optional<Registry<BlockShapeOverride>> shapeOverrides = registries.lookup(FrozenLibRegistries.BLOCK_SHAPE_OVERRIDE);
 			if (shapeOverrides.isEmpty()) return;
 
@@ -256,24 +266,40 @@ public final class BlockShapeLoader {
 		}));
 
 		BlockAttachmentEvents.ON_SET.register(((block, key, value) -> {
-			if (key != StateShapes.ATTACHMENT_KEY) return;
-			for (BlockState state : block.getStateDefinition().getPossibleStates()) onShapeChanged(state);
+			if (key != StateShapes.ATTACHMENT_KEY || value == null) return;
+			onShapeChanged(block, (Map<BlockState, StateShapes>) value, false);
 		}));
 
 		BlockAttachmentEvents.ON_REMOVE.register(((block, key, value) -> {
-			if (key != StateShapes.ATTACHMENT_KEY) return;
-			for (BlockState state : block.getStateDefinition().getPossibleStates()) onShapeChanged(state);
+			if (key != StateShapes.ATTACHMENT_KEY || value == null) return;
+			onShapeChanged(block, (Map<BlockState, StateShapes>) value, true);
 		}));
 	}
 
-	// TODO: i don't know what to do here
-	private static void onShapeChanged(BlockState state) {
-		state.initCache();
-		final ShapeGetter getter = after.get(state);
-		if (getter != null && (ShapeGetter.reach(getter.reachBounds()) & DIAGONALS) != 0) diagonal = true;
-		final boolean reachesOut = state.hasLargeCollisionShape() && !vanillaLarge(state);
-		((ReachingState) state).frozenLib$setReachesOut(reachesOut);
-		reaching |= reachesOut;
+	private static void onShapeChanged(Block block, Map<BlockState, StateShapes> shapesByState, boolean isRemove) {
+		for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+			@Nullable final StateShapes shapes = shapesByState.get(state);
+			if (shapes == null) continue;
+
+			@Nullable final ShapeGetter collisionShape = shapes.collisionShape();
+			if (collisionShape == null) continue;
+
+			state.initCache();
+
+			@Nullable final ShapeGetter newCollisionShape = isRemove ? null : shapes.collisionShape();
+
+			if (!LoadedBlockShapeFeatures.hasDiagonalCollisions()
+				&& newCollisionShape != null
+				&& (ShapeGetter.reach(newCollisionShape.reachBounds()) & DIAGONALS) != 0
+			) {
+				LoadedBlockShapeFeatures.setHasDiagonalCollisions(true);
+			}
+
+			// FIXME: we've already updated the cache, and it already has access to the new collision shape. Is this actually helpful?
+			final boolean hasLargeNonVanillaShape = state.hasLargeCollisionShape() && !hasLargeCollisionShape(state);
+			((ReachingState) state).frozenLib$setReachesOut(hasLargeNonVanillaShape);
+			if (hasLargeNonVanillaShape) LoadedBlockShapeFeatures.setHasLargeShapes(true);
+		}
 	}
 
 	private static void compileGroup(
@@ -318,5 +344,31 @@ public final class BlockShapeLoader {
 				)
 			);
 		}
+	}
+
+	// FIXME: this needs a better name or docs. what is it doing? what part does what?
+	private static int diagonals() {
+		int mask = 0;
+		for (int x = -1; x <= 1; x++) {
+			for (int y = -1; y <= 1; y++) {
+				for (int z = -1; z <= 1; z++) {
+					if (Math.abs(x) + Math.abs(y) + Math.abs(z) >= 2) mask |= 1 << ShapeGetter.bit(x, y, z);
+				}
+			}
+		}
+		return mask;
+	}
+
+	private static boolean hasLargeCollisionShape(BlockState state) {
+		if (state.getBlock().hasDynamicShape()) return true;
+
+		final VoxelShape shape = BlockShapeOverrideHelper.getCollisionShapeFromVanillaMethod(
+			state,
+			EmptyBlockGetter.INSTANCE,
+			BlockPos.ZERO,
+			CollisionContext.empty()
+		);
+		for (Direction.Axis axis : Direction.Axis.values()) if (shape.min(axis) < 0D || shape.max(axis) > 1D) return true;
+		return false;
 	}
 }

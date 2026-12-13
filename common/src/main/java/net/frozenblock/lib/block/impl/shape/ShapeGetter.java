@@ -121,9 +121,9 @@ public final class ShapeGetter {
 	}
 
 	/**
-	 * @return a box around every shape the selection or collision gives, or null when it gives none
+	 * @return An {@link AABB} encapsulating the bounds of all shapes, or {@code null} if empty.
 	 */
-	@Nullable AABB reachBounds() {
+	public @Nullable AABB reachBounds() {
 		return this.reachBounds;
 	}
 
@@ -145,11 +145,11 @@ public final class ShapeGetter {
 	/**
 	 * @return the neighbors a shape within the bounds reaches, as {@link #bit} bits
 	 */
-	static int reach(@Nullable AABB bounds) {
+	public static int reach(@Nullable AABB bounds) {
 		return bounds == null ? 0 : mask(bounds);
 	}
 
-	static int bit(int x, int y, int z) {
+	public static int bit(int x, int y, int z) {
 		return (x + 1) * 9 + (y + 1) * 3 + z + 1;
 	}
 

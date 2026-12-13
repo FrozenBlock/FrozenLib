@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.mod_compat.lithium.collision;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +36,8 @@ public abstract class ChunkAwareBlockCollisionSweeperMixin {
 		@Local(argsOnly = true) ChunkAccess chunk,
 		@Local(argsOnly = true) int sectionIndex
 	) {
-		return original || EmbeddedBlocksImpl.hasContents(chunk, sectionIndex) || BlockShapes.mayReachOut(chunk.getSections()[sectionIndex]);
+		return original
+			|| EmbeddedBlocksImpl.hasContents(chunk, sectionIndex)
+			|| BlockShapeOverrideHelper.sectionHasAnyWithLargeShape(chunk.getSections()[sectionIndex]);
 	}
 }

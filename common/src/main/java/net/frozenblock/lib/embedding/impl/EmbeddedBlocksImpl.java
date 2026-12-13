@@ -29,6 +29,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.ToIntFunction;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.api.Embed;
@@ -1301,7 +1302,7 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	public static boolean isFillerBlock(BlockState state) {
-		return BlockShapes.isFiller(state);
+		return BlockShapeOverrideHelper.isFiller(state);
 	}
 
 	/**
@@ -1313,7 +1314,7 @@ public final class EmbeddedBlocksImpl {
 		final BlockPos beside = pos.relative(side);
 		final BlockState neighbor = loadedState(level, beside);
 		if (neighbor == null) return true;
-		if (BlockShapes.isFiller(neighbor)) return !filler.skipRendering(neighbor, side);
+		if (BlockShapeOverrideHelper.isFiller(neighbor)) return !filler.skipRendering(neighbor, side);
 		if (!EmbedRulesImpl.mayHoldContent(neighbor)) return true;
 
 		final BlockState around = filler(level, beside);

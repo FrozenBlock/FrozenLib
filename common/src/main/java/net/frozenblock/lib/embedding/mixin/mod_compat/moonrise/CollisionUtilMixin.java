@@ -22,7 +22,8 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import java.util.function.BiPredicate;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
+import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;
@@ -60,7 +61,7 @@ public abstract class CollisionUtilMixin {
 		boolean original,
 		@Local(name = "section") LevelChunkSection section
 	) {
-		return original || BlockShapes.mayReachOut(section);
+		return original || BlockShapeOverrideHelper.sectionHasAnyWithLargeShape(section);
 	}
 
 	@ModifyVariable(
@@ -70,7 +71,7 @@ public abstract class CollisionUtilMixin {
 		require = 0
 	)
 	private static int frozenLib$meetDiagonalCollisions(int edgeCount) {
-		return edgeCount >= 2 && BlockShapes.diagonalCollisions() ? 1 : edgeCount;
+		return edgeCount >= 2 && LoadedBlockShapeFeatures.hasDiagonalCollisions() ? 1 : edgeCount;
 	}
 
 	@ModifyExpressionValue(
@@ -163,8 +164,10 @@ public abstract class CollisionUtilMixin {
 		@Local(argsOnly = true) BiPredicate<BlockState, BlockPos> predicate
 	) {
 		if (predicate != null) return original;
+
 		final boolean checkOnly = (flags & FROZENLIB$CHECK_ONLY) != 0;
 		if (original && checkOnly) return true;
+
 		return EmbeddedBlocksImpl.collideMembers(level, entity, box, checkOnly ? null : shapes) || original;
 	}
 }

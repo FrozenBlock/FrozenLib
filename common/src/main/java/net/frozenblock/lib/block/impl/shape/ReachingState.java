@@ -20,6 +20,7 @@ package net.frozenblock.lib.block.impl.shape;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
+// TODO: is this really useful for anything?
 public interface ReachingState {
 	boolean frozenLib$reachesOut();
 

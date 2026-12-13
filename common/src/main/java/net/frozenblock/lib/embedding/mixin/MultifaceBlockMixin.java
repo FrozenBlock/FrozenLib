@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,7 +45,7 @@ public abstract class MultifaceBlockMixin {
 		@Local(argsOnly = true) BlockState neighborState
 	) {
 		final Direction face = towardsNeighbor.getOpposite();
-		if (original) return !BlockShapes.isFiller(neighborState) || EmbeddedBlocksImpl.fillerFaceShown(level, neighborPos, neighborState, face);
+		if (original) return !BlockShapeOverrideHelper.isFiller(neighborState) || EmbeddedBlocksImpl.fillerFaceShown(level, neighborPos, neighborState, face);
 
 		return EmbeddedBlocksImpl.supports(level, neighborPos, neighborState, face, SupportType.FULL);
 	}

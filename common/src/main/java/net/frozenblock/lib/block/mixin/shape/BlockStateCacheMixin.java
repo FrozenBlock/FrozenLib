@@ -34,7 +34,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(BlockBehaviour.BlockStateBase.Cache.class)
 public abstract class BlockStateCacheMixin {
-
 	@Shadow
 	@Final
 	public VoxelShape collisionShape;
@@ -60,7 +59,10 @@ public abstract class BlockStateCacheMixin {
 			target = "Lnet/minecraft/world/level/block/state/BlockState;getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
 		)
 	)
-	private VoxelShape frozenLib$tryUseCustomCollisionShapeForFullBlockCache(VoxelShape original, @Local(argsOnly = true) BlockState state) {
+	private VoxelShape frozenLib$tryUseCustomCollisionShapeForFullBlockCache(
+		VoxelShape original,
+		@Local(argsOnly = true) BlockState state
+	) {
 		return state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 	}
 

@@ -18,7 +18,8 @@
 package net.frozenblock.lib.block.mixin.shape;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
+import net.minecraft.core.Cursor3D;
 import net.minecraft.world.level.BlockCollisions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,6 +35,8 @@ public abstract class BlockCollisionsMixin {
 		)
 	)
 	private int frozenLib$meetDiagonalCollisions(int type) {
-		return type >= 2 && BlockShapes.diagonalCollisions() ? 1 : type;
+		return type >= Cursor3D.TYPE_EDGE && LoadedBlockShapeFeatures.hasDiagonalCollisions()
+			? Cursor3D.TYPE_FACE
+			: type;
 	}
 }

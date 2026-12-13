@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.EmbedRole;
@@ -87,7 +88,7 @@ public final class CellPartRules {
 	}
 
 	public static boolean isFiller(Embed part) {
-		return !part.layer() && part.offset().equals(Vec3.ZERO) && BlockShapes.isFiller(part.state());
+		return !part.layer() && part.offset().equals(Vec3.ZERO) && BlockShapeOverrideHelper.isFiller(part.state());
 	}
 
 	public static boolean isLayer(Embed part) {

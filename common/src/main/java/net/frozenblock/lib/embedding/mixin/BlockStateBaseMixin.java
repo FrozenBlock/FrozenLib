@@ -22,15 +22,15 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.impl.CellBehaviourState;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.fluid.EmbeddedFluidsImpl;
-import net.frozenblock.lib.embedding.impl.view.EncasedView;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidSection;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidStorage;
+import net.frozenblock.lib.embedding.impl.view.EncasedView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -83,7 +83,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) SupportType supportType
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		final boolean sturdy = original && (!BlockShapes.isFiller(state) || EmbeddedBlocksImpl.fillerFaceShown(level, pos, state, direction));
+		final boolean sturdy = original && (!BlockShapeOverrideHelper.isFiller(state) || EmbeddedBlocksImpl.fillerFaceShown(level, pos, state, direction));
 		return sturdy
 			|| EmbeddedBlocksImpl.supports(level, pos, state, direction, supportType)
 			|| CellPartContext.restsOn(level, pos, direction)
@@ -97,7 +97,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		return original.isEmpty() || !BlockShapes.isFiller(state) ? original : EmbeddedBlocksImpl.shownFillerSupport(level, pos, state, original);
+		return original.isEmpty() || !BlockShapeOverrideHelper.isFiller(state) ? original : EmbeddedBlocksImpl.shownFillerSupport(level, pos, state, original);
 	}
 
 	@WrapMethod(method = "getDrops")

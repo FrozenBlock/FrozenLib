@@ -2,12 +2,16 @@ package net.frozenblock.lib.block.impl.shape;
 
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.impl.shape.load.StateShapes;
+import net.frozenblock.lib.block.mixin.shape.BlockBehaviourAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.ApiStatus;
@@ -16,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 @ApiStatus.Internal
 public final class BlockShapeOverrideHelper {
+	private static final Predicate<BlockState> BLOCK_STATE_REACHES_OUT = state -> ((ReachingState) state).frozenLib$reachesOut();
 
 	private static @Nullable Map<BlockState, StateShapes> tryGetStateShapes(Block block) {
 		return block.frozenLib$getAttached(StateShapes.ATTACHMENT_KEY);
@@ -28,6 +33,13 @@ public final class BlockShapeOverrideHelper {
 		return stateShapes.get(state);
 	}
 
+	private static @Nullable ShapeGetter tryGetShapeGetter(BlockState state, Function<StateShapes, ShapeGetter> shapeSelector) {
+		final StateShapes stateShapes = tryGetStateShapes(state);
+		if (stateShapes == null) return null;
+
+		return shapeSelector.apply(stateShapes);
+	}
+
 	public static VoxelShape getShapeForTypeOrOriginal(
 		BlockState state,
 		Function<StateShapes, ShapeGetter> shapeSelector,
@@ -36,10 +48,7 @@ public final class BlockShapeOverrideHelper {
 		CollisionContext context,
 		VoxelShape original
 	) {
-		final StateShapes stateShapes = tryGetStateShapes(state);
-		if (stateShapes == null) return original;
-
-		final ShapeGetter shape = shapeSelector.apply(stateShapes);
+		final ShapeGetter shape = tryGetShapeGetter(state, shapeSelector);
 		if (shape == null) return original;
 
 		return shape.get(state, level, pos, context, original);
@@ -93,6 +102,13 @@ public final class BlockShapeOverrideHelper {
 		return getShapeForTypeOrOriginal(state, StateShapes::bodyShape, level, pos, context, original);
 	}
 
+	// TODO: convert to a mixined-interface for easy caching
+	public static boolean isFiller(BlockState state) {
+		@Nullable final VoxelShape artificiallyPlacedBodyShape = getAsArtificiallyPlaced(tryGetShapeGetter(state, StateShapes::bodyShape), state);
+		if (artificiallyPlacedBodyShape == null) return false;
+		return artificiallyPlacedBodyShape.isEmpty();
+	}
+
 	public static VoxelShape getSurface(
 		BlockState state,
 		BlockGetter level,
@@ -101,6 +117,27 @@ public final class BlockShapeOverrideHelper {
 		VoxelShape original
 	) {
 		return getShapeForTypeOrOriginal(state, StateShapes::surfaceShape, level, pos, context, original);
+	}
+
+	public static VoxelShape getCollisionShapeFromVanillaMethod(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return ((BlockBehaviourAccessor) state.getBlock()).frozenLib$getCollisionShape(state, level, pos, context);
+	}
+
+	private static @Nullable VoxelShape getAsArtificiallyPlaced(@Nullable ShapeGetter getter, BlockState state) {
+		if (getter == null) return null;
+
+		final CollisionContext context = CollisionContext.empty();
+		return getter.get(
+			state,
+			EmptyBlockGetter.INSTANCE,
+			BlockPos.ZERO,
+			context,
+			getCollisionShapeFromVanillaMethod(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, context)
+		);
+	}
+
+	public static boolean sectionHasAnyWithLargeShape(@Nullable LevelChunkSection section) {
+		return LoadedBlockShapeFeatures.hasLargeShapes() && section != null && section.getStates().maybeHas(BLOCK_STATE_REACHES_OUT);
 	}
 
 }

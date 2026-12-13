@@ -74,20 +74,17 @@ public final class BlockShapes {
 	private static final boolean[] NO_FILLERS = new boolean[0];
 	private static final double ON_SELECTION = 1.0E-4D;
 	private static final Direction[] NO_DIRECTIONS = new Direction[0];
-	private static final Predicate<BlockState> REACHES_OUT = state -> ((ReachingState) state).frozenLib$reachesOut();
-	private static final int DIAGONALS = diagonals();
+
+
 	private static volatile Table<ShapeGetter> selections = Table.empty();
 	private static volatile Table<ShapeGetter> collisions = Table.empty();
 	private static volatile Table<ShapeGetter> bodies = Table.empty();
 	private static volatile boolean[] fillers = NO_FILLERS;
-	private static volatile boolean wetFillers;
 	private static volatile Table<ShapeGetter> surfaces = Table.empty();
 	private static volatile Locks locks = Locks.NONE;
 	private static volatile Table<ShapeGetter> drawnSelections = Table.empty();
 	private static volatile Table<Outline> outlines = Table.empty();
 	private static volatile Reach reach = Reach.NONE;
-	private static volatile boolean reachingStates;
-	private static volatile boolean diagonalCollisions;
 	private static volatile int generation;
 
 	/**
@@ -109,14 +106,6 @@ public final class BlockShapes {
 
 		final ShapeGetter drawn = locks.locked(state) ? null : drawnSelections.get(state);
 		return drawn != null ? drawn : AnimatedSelections.getter(state);
-	}
-
-	public static boolean hasSelection(BlockState state) {
-		return selectionGetter(state) != null;
-	}
-
-	public static boolean selectionLocked(BlockState state) {
-		return locks.locked(state);
 	}
 
 	public static Reach reach() {
@@ -144,38 +133,6 @@ public final class BlockShapes {
 	}
 
 	/**
-	 * @return whether the block has an empty body: embedded inside a tile, it fills the space around the rest
-	 */
-	public static boolean isFiller(BlockState state) {
-		final boolean[] known = fillers;
-		if (known.length == 0) return false;
-
-		final int index = EmbedRulesImpl.stateIndex(state);
-		return index < known.length && known[index];
-	}
-
-	private static boolean[] fillerStates(int count) {
-		final boolean[] found = new boolean[count];
-		boolean any = false;
-		for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
-			final VoxelShape body = body(state);
-			final int index = EmbedRulesImpl.stateIndex(state);
-			if (body == null || !body.isEmpty() || index >= count) continue;
-			found[index] = true;
-			any = true;
-		}
-		return any ? found : NO_FILLERS;
-	}
-
-	private static boolean anyWetFiller() {
-		if (fillers.length == 0) return false;
-		for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
-			if (isFiller(state) && !state.getFluidState().isEmpty()) return true;
-		}
-		return false;
-	}
-
-	/**
 	 * @return The surface from {@link BlockShapeOverride}s, or null to use the Block's own shapes.
 	 */
 	public static @Nullable VoxelShape surface(BlockState state) {
@@ -190,14 +147,6 @@ public final class BlockShapes {
 
 	public static VoxelShape vanillaCollision(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return ((BlockBehaviourAccessor) state.getBlock()).frozenLib$getCollisionShape(state, level, pos, context);
-	}
-
-	public static boolean mayReachOut(@Nullable LevelChunkSection section) {
-		return reachingStates && section != null && section.getStates().maybeHas(REACHES_OUT);
-	}
-
-	public static boolean diagonalCollisions() {
-		return diagonalCollisions;
 	}
 
 	public static @Nullable Outline outline(BlockState state) {
@@ -444,27 +393,6 @@ public final class BlockShapes {
 		diagonalCollisions = diagonal;
 	}
 
-	private static boolean vanillaLarge(BlockState state) {
-		if (state.getBlock().hasDynamicShape()) return true;
-		final VoxelShape shape = vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-		for (Direction.Axis axis : Direction.Axis.values()) {
-			if (shape.min(axis) < 0D || shape.max(axis) > 1D) return true;
-		}
-		return false;
-	}
-
-	private static int diagonals() {
-		int mask = 0;
-		for (int x = -1; x <= 1; x++) {
-			for (int y = -1; y <= 1; y++) {
-				for (int z = -1; z <= 1; z++) {
-					if (Math.abs(x) + Math.abs(y) + Math.abs(z) >= 2) mask |= 1 << ShapeGetter.bit(x, y, z);
-				}
-			}
-		}
-		return mask;
-	}
-
 	private static boolean covers(List<BlockShapeOverride.Connection> connections, BlockState state) {
 		for (BlockShapeOverride.Connection connection : connections) {
 			if (connection.when().isEmpty() || connection.when().get().matches(state)) return true;
@@ -493,20 +421,6 @@ public final class BlockShapes {
 				}
 			}
 		}
-	}
-
-	private static void value(Property<?> property, String name, String value, Set<String> values) {
-		if (property.getValue(value).isEmpty()) values.add("value \"" + value + "\" for property \"" + name + "\"");
-	}
-
-	private static void missing(String where, Block block, Set<String> missing, List<String> problems) {
-		for (String property : missing) problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has no property \"" + property + "\"");
-	}
-
-	private static void far(String where, Block block, Set<String> far, String what, List<String> problems) {
-		if (far.isEmpty()) return;
-		problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has a " + what + " reaching more than a block past its own block in "
-			+ far.size() + " state(s), such as " + far.iterator().next() + "; it is cut there");
 	}
 
 	private static Direction[] directions(List<BlockShapeOverride.Connection> connections, BlockState state, Set<String> missing) {
