@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.EmbedRole;
@@ -87,8 +86,8 @@ public final class CellPartRules {
 		return EmbedRulesImpl.has(block.defaultBlockState(), ResolvedEmbedRules.PART_CANDIDATE);
 	}
 
-	public static boolean isFiller(Embed part) {
-		return !part.layer() && part.offset().equals(Vec3.ZERO) && BlockShapeOverrideHelper.isFiller(part.state());
+	public static boolean isFillerPart(Embed part) {
+		return !part.layer() && part.offset().equals(Vec3.ZERO) && EmbeddedBlocksImpl.isFillerState(part.state());
 	}
 
 	public static boolean isLayer(Embed part) {
@@ -271,7 +270,7 @@ public final class CellPartRules {
 	}
 
 	public static EmbedTypes.PartResponse enter(BlockGetter level, BlockPos pos, Embed part, FluidState fluid) {
-		if (isFiller(part) && !part.state().getFluidState().isEmpty()) return EmbedTypes.PartResponse.BLOCK;
+		if (isFillerPart(part) && !part.state().getFluidState().isEmpty()) return EmbedTypes.PartResponse.BLOCK;
 
 		if (part.state().getBlock() instanceof LiquidBlockContainer container) {
 			return container.canPlaceLiquid(null, level, pos, part.state(), fluid) ? EmbedTypes.PartResponse.KEEP : EmbedTypes.PartResponse.BLOCK;
@@ -360,8 +359,8 @@ public final class CellPartRules {
 	}
 
 	public static boolean fits(BlockGetter level, BlockPos pos, BlockState primary, List<Embed> parts, Embed part) {
-		if (isFiller(part)) {
-			for (Embed existing : parts) if (isFiller(existing)) return false;
+		if (isFillerPart(part)) {
+			for (Embed existing : parts) if (isFillerPart(existing)) return false;
 		}
 
 		final VoxelShape shape = StepSurfaces.cut(primary, part, footprint(level, pos, part.state()).move(part.offset()));

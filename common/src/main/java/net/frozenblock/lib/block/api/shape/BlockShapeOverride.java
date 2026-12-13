@@ -17,7 +17,6 @@
 
 package net.frozenblock.lib.block.api.shape;
 
-import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,19 +24,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import net.frozenblock.lib.block.api.shape.definition.ConnectionDefinition;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.codec.RegistryCodecs;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
-import org.jetbrains.annotations.Nullable;
 
 // FIXME: we need new javadoc for the new streamlined impl
 public record BlockShapeOverride(
@@ -48,7 +43,7 @@ public record BlockShapeOverride(
 	Optional<ShapeDefinition> surfaceDefinition,
 	Optional<Boolean> randomOffset,
 	List<Case> cases,
-	List<Connection> connections
+	List<ConnectionDefinition> connections
 ) {
 	public static final String BLOCK_SET_KEY = "blocks";
 	public static final String BASE_DEFINITION_KEY = "base_shape";
@@ -57,7 +52,7 @@ public record BlockShapeOverride(
 	public static final String SURFACE_DEFINITION_KEY = "surface_shape";
 	public static final String RANDOM_OFFSET_KEY = "random_offset";
 	public static final String CASES_KEY = "cases";
-	public static final String CONNECTIONS_KEY = "connections";
+	public static final String CONNECTION_DEFINITION_KEY = "connections";
 	public static final Codec<BlockShapeOverride> CODEC = RecordCodecBuilder.<BlockShapeOverride>create(instance -> instance.group(
 		RegistryCodecs.holderSet(Registries.BLOCK).fieldOf(BLOCK_SET_KEY).forGetter(BlockShapeOverride::blocks),
 		ShapeDefinition.BASE_CODEC.optionalFieldOf(BASE_DEFINITION_KEY).forGetter(BlockShapeOverride::baseDefinition),
@@ -66,7 +61,7 @@ public record BlockShapeOverride(
 		ShapeDefinition.SHAPE_CODEC.optionalFieldOf(SURFACE_DEFINITION_KEY).forGetter(BlockShapeOverride::surfaceDefinition),
 		Codec.BOOL.optionalFieldOf(RANDOM_OFFSET_KEY).forGetter(BlockShapeOverride::randomOffset),
 		Case.SHAPE_CODEC.listOf().optionalFieldOf(CASES_KEY, List.of()).forGetter(BlockShapeOverride::cases),
-		Connection.CODEC.listOf().optionalFieldOf(CONNECTIONS_KEY, List.of()).forGetter(BlockShapeOverride::connections)
+		ConnectionDefinition.CODEC.listOf().optionalFieldOf(CONNECTION_DEFINITION_KEY, List.of()).forGetter(BlockShapeOverride::connections)
 	).apply(instance, BlockShapeOverride::new))
 		.validate(input -> {
 			if (!input.baseDefinition.isPresent()
@@ -187,8 +182,8 @@ public record BlockShapeOverride(
 		);
 	}
 
-	public BlockShapeOverride withConnection(Connection connection) {
-		final List<Connection> connections = new ArrayList<>(this.connections);
+	public BlockShapeOverride withConnection(ConnectionDefinition connection) {
+		final List<ConnectionDefinition> connections = new ArrayList<>(this.connections);
 		connections.add(connection);
 		return new BlockShapeOverride(
 			this.blocks,
@@ -228,24 +223,6 @@ public record BlockShapeOverride(
 			if (picked.isPresent() && entry.matches(state)) return picked;
 		}
 		return fallback;
-	}
-
-	public enum Turn implements StringRepresentable {
-		NONE("none"),
-		OPPOSITE("opposite"),
-		CLOCKWISE("clockwise"),
-		COUNTERCLOCKWISE("counterclockwise");
-		private static final Codec<Turn> CODEC = StringRepresentable.fromEnum(Turn::values);
-		private final String name;
-
-		Turn(String name) {
-			this.name = name;
-		}
-
-		@Override
-		public String getSerializedName() {
-			return this.name;
-		}
 	}
 
 	/**
@@ -358,71 +335,5 @@ public record BlockShapeOverride(
 		private boolean matches(BlockState state) {
 			return this.when.isEmpty() || this.when.get().matches(state);
 		}
-	}
-
-	/**
-	 * Joins the block's outline with its neighbor's in a direction, when that neighbor's override connects back.
-	 */
-	public record Connection(Optional<StatePropertiesPredicate> when, Optional<Direction> direction, Optional<String> property, Turn turn) {
-		private static final Codec<Connection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			StatePropertiesPredicate.CODEC.optionalFieldOf("when").forGetter(Connection::when),
-			Facing.DIRECTION_OR_FACING_CODEC.fieldOf("to").forGetter(Connection::target)
-		).apply(instance, Connection::new));
-
-		public Connection {
-			if (direction.isPresent() == property.isPresent()) throw new IllegalArgumentException("A connection needs either a direction or a property");
-			if (direction.isPresent() && turn != Turn.NONE) throw new IllegalArgumentException("Only property connections turn");
-		}
-
-		private Connection(Optional<StatePropertiesPredicate> when, Either<Direction, Facing> target) {
-			this(when, target.left(), target.right().map(Facing::property), target.right().map(Facing::turn).orElse(Turn.NONE));
-		}
-
-		public static Connection to(Direction direction) {
-			return new Connection(Optional.empty(), Optional.of(direction), Optional.empty(), Turn.NONE);
-		}
-
-		public static Connection to(Property<Direction> property) {
-			return new Connection(Optional.empty(), Optional.empty(), Optional.of(property.getName()), Turn.NONE);
-		}
-
-		public Connection turned(Turn turn) {
-			return new Connection(this.when, this.direction, this.property, turn);
-		}
-
-		public Connection state(StatePropertiesPredicate.Builder state) {
-			return new Connection(FormatCodecs.predicate(state), this.direction, this.property, this.turn);
-		}
-
-		public @Nullable Direction resolve(BlockState state) {
-			if (this.when.isPresent() && !this.when.get().matches(state)) return null;
-
-			Direction direction = this.direction.orElse(null);
-			if (direction == null) {
-				final Property<?> property = state.getBlock().getStateDefinition().getProperty(this.property.orElseThrow());
-				if (!(property instanceof EnumProperty<?> enumProperty) || !(state.getValue(enumProperty) instanceof Direction value)) return null;
-				direction = value;
-			}
-
-			return switch (this.turn) {
-				case NONE -> direction;
-				case OPPOSITE -> direction.getOpposite();
-				case CLOCKWISE -> direction.getAxis().isHorizontal() ? direction.getClockWise() : null;
-				case COUNTERCLOCKWISE -> direction.getAxis().isHorizontal() ? direction.getCounterClockWise() : null;
-			};
-		}
-
-		private Either<Direction, Facing> target() {
-			return this.direction.<Either<Direction, Facing>>map(Either::left)
-				.orElseGet(() -> Either.right(new Facing(this.property.orElseThrow(), this.turn)));
-		}
-	}
-
-	private record Facing(String property, Turn turn) {
-		private static final Codec<Facing> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			Codec.STRING.fieldOf("property").forGetter(Facing::property),
-			Turn.CODEC.optionalFieldOf("turn", Turn.NONE).forGetter(Facing::turn)
-		).apply(instance, Facing::new));
-		private static final Codec<Either<Direction, Facing>> DIRECTION_OR_FACING_CODEC = Codec.either(Direction.CODEC, CODEC);
 	}
 }

@@ -95,7 +95,7 @@ public abstract class BlockItemMixin {
 		)
 	)
 	private boolean frozenLib$keepFluidPlacedInto(Level level, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
-		final FluidState before = EmbeddedBlocksImpl.isFillerBlock(level.getBlockState(pos)) ? Fluids.EMPTY.defaultFluidState() : level.getFluidState(pos);
+		final FluidState before = EmbeddedBlocksImpl.isFillerState(level.getBlockState(pos)) ? Fluids.EMPTY.defaultFluidState() : level.getFluidState(pos);
 		final boolean placed = original.call(level, pos, state, flags);
 		if (placed) EmbeddedFluidsImpl.keepFluid(level, pos, before, flags);
 		return placed;

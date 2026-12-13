@@ -412,6 +412,7 @@ public final class TurnedSlides {
 
 	private static void clip(double[] move, double[] planes, int count) {
 		if (outside(move[0], move[1], move[2], planes, count)) return;
+
 		double bestX = 0D;
 		double bestY = 0D;
 		double bestZ = 0D;
@@ -422,6 +423,7 @@ public final class TurnedSlides {
 			final double outZ = planes[i * 3 + 2];
 			final double into = move[0] * outX + move[1] * outY + move[2] * outZ;
 			if (into >= 0D) continue;
+
 			final double x = move[0] - into * outX;
 			final double y = move[1] - into * outY;
 			final double z = move[2] - into * outZ;
@@ -433,6 +435,7 @@ public final class TurnedSlides {
 				best = kept;
 			}
 		}
+
 		for (int i = 0; i < count; i++) {
 			for (int j = i + 1; j < count; j++) {
 				double lineX = planes[i * 3 + 1] * planes[j * 3 + 2] - planes[i * 3 + 2] * planes[j * 3 + 1];
@@ -440,6 +443,7 @@ public final class TurnedSlides {
 				double lineZ = planes[i * 3] * planes[j * 3 + 1] - planes[i * 3 + 1] * planes[j * 3];
 				final double length = Math.sqrt(lineX * lineX + lineY * lineY + lineZ * lineZ);
 				if (length < 1.0E-9D) continue;
+
 				lineX /= length;
 				lineY /= length;
 				lineZ /= length;
@@ -456,6 +460,7 @@ public final class TurnedSlides {
 				}
 			}
 		}
+
 		move[0] = bestX;
 		move[1] = bestY;
 		move[2] = bestZ;
@@ -470,11 +475,20 @@ public final class TurnedSlides {
 	}
 
 	private static Vec3 slideMove(
-		AABB box, Vec3 movement, List<VoxelShape> colliders, Motion motion, float step, double @Nullable [] contacts, double fall, boolean slips, boolean tilted
+		AABB box,
+		Vec3 movement,
+		List<VoxelShape> colliders,
+		Motion motion,
+		float step,
+		double @Nullable [] contacts,
+		double fall,
+		boolean slips,
+		boolean tilted
 	) {
 		final double[] met = motion.met;
 		met[0] = 0D;
 		if (contacts != null) contacts[0] = 0D;
+
 		double y = movement.y < 0D ? fall : movement.y == 0D ? 0D : Shapes.collide(Direction.Axis.Y, box, colliders, movement.y);
 		AABB lifted = box.move(0D, y, 0D);
 		double slipX = 0D;
@@ -486,6 +500,7 @@ public final class TurnedSlides {
 			slipZ = down[2];
 			lifted = lifted.move(down[0], down[1], down[2]);
 		}
+
 		final Vec3 slid = slide(lifted, movement.x, movement.z, motion, met, contacts);
 		final Vec3 moved = new Vec3(slipX + slid.x, y, slipZ + slid.z);
 		if (slips || step <= 0F || across(moved) >= across(movement) - 1.0E-9D) return moved;
@@ -505,6 +520,7 @@ public final class TurnedSlides {
 				return new Vec3(stepped.x, from.minY - box.minY + up, stepped.z);
 			}
 		}
+
 		return moved;
 	}
 
@@ -529,6 +545,7 @@ public final class TurnedSlides {
 				held = true;
 				break;
 			}
+
 			final double fraction = first(box, left[0], left[1], left[2], motion, faces);
 			final double part = Double.isNaN(fraction) ? 1D : fraction;
 			final double stepX = left[0] * part;
@@ -549,6 +566,7 @@ public final class TurnedSlides {
 			count = slipAlong(planes, count, faces, box, met, contacts);
 			if (left[0] * left[0] + left[1] * left[1] + left[2] * left[2] < 1.0E-14D) break;
 		}
+
 		motion.state[1] = !held;
 		return done;
 	}
@@ -562,6 +580,7 @@ public final class TurnedSlides {
 			boolean known = false;
 			for (int j = 0; j < count && !known; j++) known = planes[j * 3] * outX + planes[j * 3 + 1] * outY + planes[j * 3 + 2] * outZ > 1D - 1.0E-9D;
 			if (known) continue;
+
 			planes[count * 3] = outX;
 			planes[count * 3 + 1] = outY;
 			planes[count * 3 + 2] = outZ;
@@ -569,6 +588,7 @@ public final class TurnedSlides {
 			record(met, SLIP, outX, outY, outZ);
 			if (contacts != null) contact(contacts, box, outX, outY, outZ, faces[at + 3] != 0D ? STEEP_FACE : ALIGNED);
 		}
+
 		return count;
 	}
 
@@ -581,29 +601,33 @@ public final class TurnedSlides {
 				final float height = (float) (coords.getDouble(j) - from.minY);
 				if (height < 0F || height <= skip) continue;
 				if (height > step) break;
+
 				count = height(heights, count, height);
 			}
 		}
+
 		for (int i = 0; i < motion.turnedCount; i++) {
 			final OrientedBox box = motion.turned[i];
 			for (int pass = 0, passes = box.isTurnedAndLevel() ? 2 : 1; pass < passes; pass++) {
 				final double rise = box.rise(from, moveX, moveZ, pass == 0);
 				if (!(rise <= step)) continue;
+
 				float height = (float) rise;
 				if (height < rise) height = Math.nextUp(height);
 				if (height > step || height <= skip) continue;
+
 				count = height(heights, count, height);
 			}
 		}
+
 		Arrays.sort(heights, 0, count);
 		return count;
 	}
 
 	private static int height(float[] heights, int count, float height) {
-		for (int i = 0; i < count; i++) {
-			if (heights[i] == height) return count;
-		}
+		for (int i = 0; i < count; i++) if (heights[i] == height) return count;
 		if (count == heights.length) return count;
+
 		heights[count] = height;
 		return count + 1;
 	}
@@ -624,12 +648,14 @@ public final class TurnedSlides {
 			final double stepX = way[0] * left;
 			final double stepZ = way[1] * left;
 			if (stepX * stepX + stepZ * stepZ < 1.0E-14D) break;
+
 			final double fraction = first(box, stepX, 0D, stepZ, motion, faces);
 			if (Double.isNaN(fraction)) {
 				doneX += stepX;
 				doneZ += stepZ;
 				break;
 			}
+
 			box = box.move(stepX * fraction, 0D, stepZ * fraction);
 			doneX += stepX * fraction;
 			doneZ += stepZ * fraction;
@@ -641,24 +667,29 @@ public final class TurnedSlides {
 				final double outZ = faces[at + 2];
 				final double length = Math.sqrt(outX * outX + outZ * outZ);
 				if (length < 1.0E-6D) continue;
+
 				final boolean turned = faces[at + 3] != 0D;
 				if (turned) motion.state[0] = true;
 				if (contacts != null) contact(contacts, box, outX, faces[at + 1], outZ, turned ? TURNED : ALIGNED);
 				if (count == PLANES || known(planes, count, outX / length, outZ / length)) continue;
+
 				planes[count * 2] = outX / length;
 				planes[count * 2 + 1] = outZ / length;
 				count++;
 				record(met, SIDE, outX / length, 0D, outZ / length);
 				added = true;
 			}
+
 			if (!added) break;
 		}
+
 		return new Vec3(doneX, 0D, doneZ);
 	}
 
 	private static void contact(double[] contacts, AABB box, double normalX, double normalY, double normalZ, int kind) {
 		final int count = (int) contacts[0];
 		if (count >= (contacts.length - 1) / CONTACT) return;
+
 		final int at = 1 + count * CONTACT;
 		contacts[at] = (box.minX + box.maxX) * 0.5D;
 		contacts[at + 1] = box.minY;
@@ -725,6 +756,7 @@ public final class TurnedSlides {
 		int kept = 0;
 		for (int i = 0; i < count && kept < FACES; i++) {
 			if ((found[i * 5] - nearest) * length > SKIN) continue;
+
 			System.arraycopy(found, i * 5 + 1, faces, 1 + kept * FACE, FACE);
 			kept++;
 		}
@@ -771,6 +803,7 @@ public final class TurnedSlides {
 				if (max - SKIN <= targetMin || min + SKIN >= targetMax) return Double.NaN;
 				continue;
 			}
+
 			final double near = (move > 0D ? targetMin - max + SKIN : targetMax - min - SKIN) / move;
 			if (near > enter) {
 				enter = near;

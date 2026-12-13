@@ -19,6 +19,7 @@ package net.frozenblock.lib.block.impl.shape;
 
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.impl.clipgroup.ClipGroupContext;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -40,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
 public final class SelectionReach {
 
 	public static boolean mayReach(ClipContext context) {
-		return BlockShapes.reach().offsets().length != 0 && ((SelectionClip) context).frozenLib$aimsAtSelections();
+		return LoadedBlockShapeFeatures.getReach().offsets().length != 0 && ((SelectionClip) context).frozenLib$aimsAtSelections();
 	}
 
 	/**
@@ -48,7 +49,7 @@ public final class SelectionReach {
 	 * @return the nearer of that and any neighboring selection reaching into the tile, credited to its own block
 	 */
 	public static @Nullable BlockHitResult clip(BlockGetter level, ClipContext context, BlockPos pos, @Nullable BlockHitResult hit) {
-		final BlockShapes.Reach reach = BlockShapes.reach();
+		final LoadedBlockShapeFeatures.Reach reach = LoadedBlockShapeFeatures.getReach();
 		final int[] offsets = reach.offsets();
 		if (offsets.length == 0 || !((SelectionClip) context).frozenLib$aimsAtSelections()) return hit;
 

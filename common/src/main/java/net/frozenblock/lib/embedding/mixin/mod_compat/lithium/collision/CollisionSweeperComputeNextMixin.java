@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.mixin.mod_compat.lithium.collision;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.world.level.block.state.BlockState;

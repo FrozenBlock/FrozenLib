@@ -20,9 +20,23 @@ package net.frozenblock.lib.block.impl.shape;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
-// TODO: is this really useful for anything?
-public interface ReachingState {
-	boolean frozenLib$reachesOut();
+public interface CustomShapeBlockStateBase {
 
-	void frozenLib$setReachesOut(boolean reachesOut);
+	// TODO: is this really useful for anything?
+	default boolean frozenLib$reachesOut() {
+		throw new AssertionError();
+	}
+
+	// TODO: is this really useful for anything?
+	default void frozenLib$setReachesOut(boolean reachesOut) {
+		throw new AssertionError();
+	}
+
+	default boolean frozenLib$hasFillerShape() {
+		throw new AssertionError();
+	}
+
+	default void frozenLib$setHasFillerShape(boolean hasFillerShape) {
+		throw new AssertionError();
+	}
 }

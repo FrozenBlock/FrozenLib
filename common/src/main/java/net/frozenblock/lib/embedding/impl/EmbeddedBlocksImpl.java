@@ -29,7 +29,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.ToIntFunction;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
-import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.api.Embed;
@@ -328,7 +327,7 @@ public final class EmbeddedBlocksImpl {
 	}
 
 	private static boolean hasFiller(List<Embed> parts) {
-		for (Embed part : parts) if (CellPartRules.isFiller(part)) return true;
+		for (Embed part : parts) if (CellPartRules.isFillerPart(part)) return true;
 		return false;
 	}
 
@@ -1225,7 +1224,7 @@ public final class EmbeddedBlocksImpl {
 
 			final VoxelShape selection = BlockShapes.cellSelection(part.state(), level, pos, aiming, part.state().getShape(level, pos, aiming));
 			final double distance = OrientedShape.distanceSqr(StepSurfaces.cut(level, pos, part, selection.move(part.offset())), local);
-			if (CellPartRules.isFiller(part)) {
+			if (CellPartRules.isFillerPart(part)) {
 				if (distance < fillerDistance) {
 					filler = i;
 					fillerDistance = distance;
@@ -1246,7 +1245,7 @@ public final class EmbeddedBlocksImpl {
 		if (!BlockShapes.hasFluidFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.getEmptyState();
 
 		for (Embed part : get(level, pos)) {
-			if (!CellPartRules.isFiller(part)) continue;
+			if (!CellPartRules.isFillerPart(part)) continue;
 
 			final FluidState fluid = part.state().getFluidState();
 			if (!fluid.isEmpty()) return fluid;
@@ -1263,7 +1262,7 @@ public final class EmbeddedBlocksImpl {
 
 	public static @Nullable BlockState filler(BlockGetter level, BlockPos pos) {
 		for (Embed part : get(level, pos)) {
-			if (CellPartRules.isFiller(part)) return part.state();
+			if (CellPartRules.isFillerPart(part)) return part.state();
 		}
 		return null;
 	}
@@ -1296,29 +1295,29 @@ public final class EmbeddedBlocksImpl {
 		return result == null && enclosed(context) ? InteractionResult.FAIL : result;
 	}
 
-	public static boolean placesIntoFiller(BlockPlaceContext context, BlockState target) {
-		if (!isFillerBlock(target) || !(context.getItemInHand().getItem() instanceof BlockItem item)) return false;
-		return CellPartRules.canShareIn(CellPartRules.dry(item.getBlock().defaultBlockState()), target);
+	public static boolean placesIntoFiller(BlockPlaceContext context, BlockState targetState) {
+		if (!isFillerState(targetState) || !(context.getItemInHand().getItem() instanceof BlockItem item)) return false;
+		return CellPartRules.canShareIn(CellPartRules.dry(item.getBlock().defaultBlockState()), targetState);
 	}
 
-	public static boolean isFillerBlock(BlockState state) {
-		return BlockShapeOverrideHelper.isFiller(state);
+	public static boolean isFillerState(BlockState state) {
+		return state.frozenLib$hasFillerShape();
 	}
 
 	/**
 	 * @return whether a filler at the tile has a face on that side, which it lacks toward a filler it merges with
 	 */
-	public static boolean fillerFaceShown(BlockGetter level, BlockPos pos, BlockState filler, Direction side) {
+	public static boolean fillerFaceShown(BlockGetter level, BlockPos pos, BlockState filler, Direction directionToNeighbour) {
 		if (level instanceof ServerLevel server && !server.getServer().isSameThread()) return true;
 
-		final BlockPos beside = pos.relative(side);
-		final BlockState neighbor = loadedState(level, beside);
-		if (neighbor == null) return true;
-		if (BlockShapeOverrideHelper.isFiller(neighbor)) return !filler.skipRendering(neighbor, side);
-		if (!EmbedRulesImpl.mayHoldContent(neighbor)) return true;
+		final BlockPos neighbourPos = pos.relative(directionToNeighbour);
+		final BlockState neighbourState = loadedState(level, neighbourPos);
+		if (neighbourState == null) return true;
+		if (isFillerState(neighbourState)) return !filler.skipRendering(neighbourState, directionToNeighbour);
+		if (!EmbedRulesImpl.mayHoldContent(neighbourState)) return true;
 
-		final BlockState around = filler(level, beside);
-		return around == null || !filler.skipRendering(around, side);
+		final BlockState around = filler(level, neighbourPos);
+		return around == null || !filler.skipRendering(around, directionToNeighbour);
 	}
 
 	public static VoxelShape shownFillerSupport(BlockGetter level, BlockPos pos, BlockState filler, VoxelShape support) {
@@ -1379,7 +1378,7 @@ public final class EmbeddedBlocksImpl {
 		final Level level = context.getLevel();
 		final BlockPos pos = context.getClickedPos();
 		final BlockState filler = level.getBlockState(pos);
-		if (!isFillerBlock(filler) || !get(level, pos).isEmpty()) return null;
+		if (!isFillerState(filler) || !get(level, pos).isEmpty()) return null;
 
 		final BlockState placed = withItemState(context, ((BlockItemAccessor) item).frozenLib$getPlacementState(context));
 		if (placed == null) return null;

@@ -441,7 +441,7 @@ public final class CellTesselator {
 
 	private static @Nullable Embed filler(List<Embed> parts) {
 		for (Embed part : parts) {
-			if (CellPartRules.isFiller(part) && part.state().getRenderShape() == RenderShape.MODEL && !part.state().isSolidRender()) return part;
+			if (CellPartRules.isFillerPart(part) && part.state().getRenderShape() == RenderShape.MODEL && !part.state().isSolidRender()) return part;
 		}
 		return null;
 	}

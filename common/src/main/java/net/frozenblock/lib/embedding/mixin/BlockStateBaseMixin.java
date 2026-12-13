@@ -83,7 +83,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) SupportType supportType
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		final boolean sturdy = original && (!BlockShapeOverrideHelper.isFiller(state) || EmbeddedBlocksImpl.fillerFaceShown(level, pos, state, direction));
+		final boolean sturdy = original && (!BlockShapeOverrideHelper.hasFillerShape(state) || EmbeddedBlocksImpl.fillerFaceShown(level, pos, state, direction));
 		return sturdy
 			|| EmbeddedBlocksImpl.supports(level, pos, state, direction, supportType)
 			|| CellPartContext.restsOn(level, pos, direction)
@@ -97,7 +97,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		return original.isEmpty() || !BlockShapeOverrideHelper.isFiller(state) ? original : EmbeddedBlocksImpl.shownFillerSupport(level, pos, state, original);
+		return original.isEmpty() || !BlockShapeOverrideHelper.hasFillerShape(state) ? original : EmbeddedBlocksImpl.shownFillerSupport(level, pos, state, original);
 	}
 
 	@WrapMethod(method = "getDrops")

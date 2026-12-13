@@ -38,28 +38,27 @@ public final class OrientedBox {
 	final double halfY;
 	final double halfZ;
 	final double[] axes;
-	@Nullable
-	final AABB limit;
+	@Nullable final AABB maxBounds;
 	private final OrientedBox base;
 	private final double shiftX;
 	private final double shiftY;
 	private final double shiftZ;
-	@Nullable
-	private volatile ConvexSolid solid;
+	@Nullable private volatile ConvexSolid solid;
 
 	private OrientedBox(
 		double centerX, double centerY, double centerZ,
 		double halfX, double halfY, double halfZ,
 		double[] axes,
-		@Nullable AABB limit) {
-		this(centerX, centerY, centerZ, halfX, halfY, halfZ, axes, limit, null, 0D, 0D, 0D);
+		@Nullable AABB maxBounds
+	) {
+		this(centerX, centerY, centerZ, halfX, halfY, halfZ, axes, maxBounds, null, 0D, 0D, 0D);
 	}
 
 	private OrientedBox(
 		double centerX, double centerY, double centerZ,
 		double halfX, double halfY, double halfZ,
 		double[] axes,
-		@Nullable AABB limit,
+		@Nullable AABB maxBounds,
 		@Nullable OrientedBox base,
 		double shiftX, double shiftY, double shiftZ
 	) {
@@ -70,14 +69,14 @@ public final class OrientedBox {
 		this.halfY = halfY;
 		this.halfZ = halfZ;
 		this.axes = axes;
-		this.limit = limit;
+		this.maxBounds = maxBounds;
 		this.base = base == null ? this : base;
 		this.shiftX = shiftX;
 		this.shiftY = shiftY;
 		this.shiftZ = shiftZ;
 	}
 
-	public static OrientedBox of(AABB box, Matrix3d rotation, double pivotX, double pivotY, double pivotZ, @Nullable AABB limit) {
+	public static OrientedBox of(AABB box, Matrix3d rotation, double pivotX, double pivotY, double pivotZ, @Nullable AABB maxBounds) {
 		final double x = (box.minX + box.maxX) * 0.5D - pivotX;
 		final double y = (box.minY + box.maxY) * 0.5D - pivotY;
 		final double z = (box.minZ + box.maxZ) * 0.5D - pivotZ;
@@ -89,12 +88,12 @@ public final class OrientedBox {
 			(box.maxY - box.minY) * 0.5D,
 			(box.maxZ - box.minZ) * 0.5D,
 			new double[]{rotation.m00, rotation.m01, rotation.m02, rotation.m10, rotation.m11, rotation.m12, rotation.m20, rotation.m21, rotation.m22},
-			limit
+			maxBounds
 		);
 	}
 
-	public static OrientedBox aligned(AABB box, @Nullable AABB limit) {
-		return of(box, new Matrix3d(), 0D, 0D, 0D, limit);
+	public static OrientedBox aligned(AABB box, @Nullable AABB maxBounds) {
+		return of(box, new Matrix3d(), 0D, 0D, 0D, maxBounds);
 	}
 
 	public OrientedBox move(double x, double y, double z) {
@@ -102,18 +101,18 @@ public final class OrientedBox {
 			this.centerX + x, this.centerY + y, this.centerZ + z,
 			this.halfX, this.halfY, this.halfZ,
 			this.axes,
-			this.limit == null ? null : this.limit.move(x, y, z),
+			this.maxBounds == null ? null : this.maxBounds.move(x, y, z),
 			this.base,
 			this.shiftX + x, this.shiftY + y, this.shiftZ + z
 		);
 	}
 
-	public OrientedBox limited(AABB limit) {
+	public OrientedBox withMaxBounds(AABB maxBounds) {
 		return new OrientedBox(
 			this.centerX, this.centerY, this.centerZ,
 			this.halfX, this.halfY, this.halfZ,
 			this.axes,
-			this.limit == null ? limit : overlap(this.limit, limit)
+			this.maxBounds == null ? maxBounds : overlap(this.maxBounds, maxBounds)
 		);
 	}
 
@@ -158,11 +157,11 @@ public final class OrientedBox {
 			maxZ = Math.max(maxZ, z);
 		}
 		final AABB bounds = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-		return this.limit == null ? bounds : overlap(bounds, this.limit);
+		return this.maxBounds == null ? bounds : overlap(bounds, this.maxBounds);
 	}
 
 	public boolean contains(double x, double y, double z) {
-		if (this.limit != null && !this.limit.contains(x, y, z)) return false;
+		if (this.maxBounds != null && !this.maxBounds.contains(x, y, z)) return false;
 
 		final double dx = x - this.centerX;
 		final double dy = y - this.centerY;
@@ -213,12 +212,12 @@ public final class OrientedBox {
 			if (enter > exit) return false;
 		}
 
-		if (this.limit != null) {
+		if (this.maxBounds != null) {
 			for (int axis = 0; axis < 3; axis++) {
 				final double start = axis == 0 ? fromX : axis == 1 ? fromY : fromZ;
 				final double step = axis == 0 ? dx : axis == 1 ? dy : dz;
-				final double min = axis == 0 ? this.limit.minX : axis == 1 ? this.limit.minY : this.limit.minZ;
-				final double max = axis == 0 ? this.limit.maxX : axis == 1 ? this.limit.maxY : this.limit.maxZ;
+				final double min = axis == 0 ? this.maxBounds.minX : axis == 1 ? this.maxBounds.minY : this.maxBounds.minZ;
+				final double max = axis == 0 ? this.maxBounds.maxX : axis == 1 ? this.maxBounds.maxY : this.maxBounds.maxZ;
 				if (Math.abs(step) < PARALLEL) {
 					if (start < min || start > max) return false;
 					continue;
@@ -266,7 +265,13 @@ public final class OrientedBox {
 	 * @return the distance the box can move
 	 */
 	double collide(int axis, AABB moving, double distance) {
-		final double fraction = this.along(moving, axis == 0 ? distance : 0D, axis == 1 ? distance : 0D, axis == 2 ? distance : 0D, null);
+		final double fraction = this.along(
+			moving,
+			axis == 0 ? distance : 0D,
+			axis == 1 ? distance : 0D,
+			axis == 2 ? distance : 0D,
+			null
+		);
 		return Double.isNaN(fraction) ? distance : distance * fraction;
 	}
 
@@ -511,7 +516,7 @@ public final class OrientedBox {
 		if (!(object instanceof OrientedBox other)) return false;
 		return this.centerX == other.centerX && this.centerY == other.centerY && this.centerZ == other.centerZ
 			&& this.halfX == other.halfX && this.halfY == other.halfY && this.halfZ == other.halfZ
-			&& Arrays.equals(this.axes, other.axes) && Objects.equals(this.limit, other.limit);
+			&& Arrays.equals(this.axes, other.axes) && Objects.equals(this.maxBounds, other.maxBounds);
 	}
 
 	@Override
@@ -523,6 +528,6 @@ public final class OrientedBox {
 		hash = 31 * hash + Double.hashCode(this.halfY);
 		hash = 31 * hash + Double.hashCode(this.halfZ);
 		hash = 31 * hash + Arrays.hashCode(this.axes);
-		return 31 * hash + Objects.hashCode(this.limit);
+		return 31 * hash + Objects.hashCode(this.maxBounds);
 	}
 }

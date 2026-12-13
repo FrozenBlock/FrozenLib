@@ -20,7 +20,6 @@ package net.frozenblock.lib.block.impl.shape.mod_compat;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,23 +36,21 @@ public final class ShapeCompat {
 	);
 	private static final @Nullable MethodHandle MOONRISE_SHAPE_CACHE = findShapeCache();
 
-	static void refresh(List<BlockState> states) {
+	public static void refresh(BlockState state) {
 		final MethodHandle pathTypes = LITHIUM_PATH_TYPES;
 		if (pathTypes == null) return;
 
-		for (BlockState state : states) {
-			try {
-				pathTypes.invoke(state);
-			} catch (Throwable throwable) {
-				FrozenLibConstants.LOGGER.warn("Could not update Lithium's path node type for {}", state, throwable);
-			}
+		try {
+			pathTypes.invoke(state);
+		} catch (Throwable throwable) {
+			FrozenLibConstants.LOGGER.warn("Could not update Lithium's path node type for {}", state, throwable);
 		}
 	}
 
 	/**
 	 * Fills Moonrise's collision caches for a shape it wouldn't fill itself.
 	 */
-	static void cache(VoxelShape shape) {
+	public static void cache(VoxelShape shape) {
 		final MethodHandle cache = MOONRISE_SHAPE_CACHE;
 		if (cache == null) return;
 

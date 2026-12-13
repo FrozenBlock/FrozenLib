@@ -35,7 +35,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClipContext.class)
 public class ClipContextMixin implements SelectionClip {
-
 	@Shadow
 	@Final
 	private ClipContext.Block block;

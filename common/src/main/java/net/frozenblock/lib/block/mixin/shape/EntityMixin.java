@@ -37,7 +37,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(value = Entity.class, priority = 1100)
 public abstract class EntityMixin implements TurnedSlides.Sliding {
-
 	@Shadow
 	public boolean verticalCollisionBelow;
 	@Unique

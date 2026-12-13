@@ -64,7 +64,7 @@ final class SolidEdges {
 	}
 
 	private static double[] planes(OrientedBox box) {
-		final double[] planes = new double[box.limit == null ? 24 : 48];
+		final double[] planes = new double[box.maxBounds == null ? 24 : 48];
 
 		for (int axis = 0; axis < 3; axis++) {
 			final double x = box.axes[axis * 3];
@@ -77,13 +77,13 @@ final class SolidEdges {
 			set(planes, axis * 2 + 1, -x / length, -y / length, -z / length, -center + half);
 		}
 
-		if (box.limit != null) {
-			set(planes, 6, 1D, 0D, 0D, box.limit.maxX);
-			set(planes, 7, -1D, 0D, 0D, -box.limit.minX);
-			set(planes, 8, 0D, 1D, 0D, box.limit.maxY);
-			set(planes, 9, 0D, -1D, 0D, -box.limit.minY);
-			set(planes, 10, 0D, 0D, 1D, box.limit.maxZ);
-			set(planes, 11, 0D, 0D, -1D, -box.limit.minZ);
+		if (box.maxBounds != null) {
+			set(planes, 6, 1D, 0D, 0D, box.maxBounds.maxX);
+			set(planes, 7, -1D, 0D, 0D, -box.maxBounds.minX);
+			set(planes, 8, 0D, 1D, 0D, box.maxBounds.maxY);
+			set(planes, 9, 0D, -1D, 0D, -box.maxBounds.minY);
+			set(planes, 10, 0D, 0D, 1D, box.maxBounds.maxZ);
+			set(planes, 11, 0D, 0D, -1D, -box.maxBounds.minZ);
 		}
 
 		return planes;

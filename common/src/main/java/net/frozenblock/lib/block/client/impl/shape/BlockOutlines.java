@@ -21,6 +21,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -42,7 +43,7 @@ public final class BlockOutlines {
 
 	// TODO: explain what i do (javadoc or better method name)
 	public static VoxelShape aimed(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
-		final VoxelShape own = BlockShapes.ownOutline(state, level, pos, context, outline);
+		final VoxelShape own = BlockShapeOverrideHelper.getBase(state, level, pos, context, outline);
 		final BlockShapes.Outline rule = BlockShapes.outline(state);
 		if (rule == null || rule.connect().length == 0) return own;
 
@@ -88,7 +89,7 @@ public final class BlockOutlines {
 					if (members.size() >= MOST_JOINED) break search;
 
 					joined.add(next.asLong());
-					final VoxelShape nextShape = BlockShapes.ownOutline(nextState, level, next, context, nextState.getShape(level, next, context));
+					final VoxelShape nextShape = BlockShapeOverrideHelper.getBase(nextState, level, next, context, nextState.getShape(level, next, context));
 					members.add(next);
 					memberStates.add(nextState);
 					rules.add(nextRule);
@@ -136,7 +137,7 @@ public final class BlockOutlines {
 			for (int i = 1; i < this.members.length; i++) {
 				final BlockPos member = this.members[i];
 				final BlockState memberState = this.memberStates[i];
-				if (BlockShapes.ownOutline(memberState, level, member, context, memberState.getShape(level, member, context)) != this.shapes[i]) return false;
+				if (BlockShapeOverrideHelper.getBase(memberState, level, member, context, memberState.getShape(level, member, context)) != this.shapes[i]) return false;
 			}
 
 			return true;

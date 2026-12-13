@@ -45,7 +45,7 @@ public abstract class MultifaceBlockMixin {
 		@Local(argsOnly = true) BlockState neighborState
 	) {
 		final Direction face = towardsNeighbor.getOpposite();
-		if (original) return !BlockShapeOverrideHelper.isFiller(neighborState) || EmbeddedBlocksImpl.fillerFaceShown(level, neighborPos, neighborState, face);
+		if (original) return !BlockShapeOverrideHelper.hasFillerShape(neighborState) || EmbeddedBlocksImpl.fillerFaceShown(level, neighborPos, neighborState, face);
 
 		return EmbeddedBlocksImpl.supports(level, neighborPos, neighborState, face, SupportType.FULL);
 	}

@@ -25,7 +25,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
-import net.frozenblock.lib.block.impl.shape.ReachingState;
+import net.frozenblock.lib.block.impl.shape.CustomShapeBlockStateBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -43,7 +43,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
-public abstract class BlockStateBaseMixin implements ReachingState {
+public abstract class BlockStateBaseMixin implements CustomShapeBlockStateBase {
 	@Shadow
 	@Nullable private BlockBehaviour.BlockStateBase.Cache cache;
 	@Shadow
@@ -54,6 +54,8 @@ public abstract class BlockStateBaseMixin implements ReachingState {
 
 	@Unique
 	private boolean frozenLib$reachesOut;
+	@Unique
+	private boolean frozenLib$hasFillerShape;
 
 	@Unique
 	@Override
@@ -65,6 +67,18 @@ public abstract class BlockStateBaseMixin implements ReachingState {
 	@Override
 	public void frozenLib$setReachesOut(boolean reachesOut) {
 		this.frozenLib$reachesOut = reachesOut;
+	}
+
+	@Unique
+	@Override
+	public boolean frozenLib$hasFillerShape() {
+		return this.frozenLib$hasFillerShape;
+	}
+
+	@Unique
+	@Override
+	public void frozenLib$setHasFillerShape(boolean hasFillerShape) {
+		this.frozenLib$hasFillerShape = hasFillerShape;
 	}
 
 	@ModifyReturnValue(

@@ -159,7 +159,7 @@ public final class OrientedShape extends VoxelShape {
 
 		final List<OrientedBox> boxes = new ArrayList<>();
 		for (AABB area : region.toAabbs()) {
-			for (OrientedBox box : oriented.boxes) boxes.add(box.limited(area));
+			for (OrientedBox box : oriented.boxes) boxes.add(box.withMaxBounds(area));
 		}
 		return of(boxes);
 	}
@@ -169,7 +169,7 @@ public final class OrientedShape extends VoxelShape {
 
 		if (shape instanceof OrientedShape oriented) {
 			final List<OrientedBox> boxes = new ArrayList<>(oriented.boxes.length);
-			for (OrientedBox box : oriented.boxes) boxes.add(box.limited(region));
+			for (OrientedBox box : oriented.boxes) boxes.add(box.withMaxBounds(region));
 			return of(boxes);
 		}
 
@@ -202,7 +202,7 @@ public final class OrientedShape extends VoxelShape {
 		final double oz = Math.max(0D, Math.abs(dx * box.axes[6] + dy * box.axes[7] + dz * box.axes[8]) - box.halfZ);
 		final double outside = (ox * ox) + (oy * oy) + (oz * oz);
 
-		return box.limit == null ? outside : Math.max(outside, box.limit.distanceToSqr(point));
+		return box.maxBounds == null ? outside : Math.max(outside, box.maxBounds.distanceToSqr(point));
 	}
 
 	/**

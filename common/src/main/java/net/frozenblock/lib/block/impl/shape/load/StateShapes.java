@@ -17,17 +17,19 @@
 
 package net.frozenblock.lib.block.impl.shape.load;
 
+import java.util.Map;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentKey;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import java.util.Map;
 
 public record StateShapes(
 	@Nullable ShapeGetter baseShape,
 	@Nullable ShapeGetter collisionShape,
 	@Nullable ShapeGetter bodyShape,
-	@Nullable ShapeGetter surfaceShape
+	@Nullable ShapeGetter surfaceShape,
+	@Nullable Direction[] connections
 ) {
 	public static final BlockAttachmentKey<Map<BlockState, StateShapes>> ATTACHMENT_KEY = BlockAttachmentKey.create(() -> "StateShapesByState (FrozenLib)");
 }

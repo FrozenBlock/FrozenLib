@@ -26,25 +26,23 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
+import net.frozenblock.lib.block.api.shape.definition.ConnectionDefinition;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
-public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateBuilder> {
+final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateBuilder> {
 	private final Map<BlockState, StateBuilder> builders = new Reference2ObjectOpenHashMap<>();
 
 	public BlockShapeMap() {}
 
 	public StateBuilder forState(BlockState state) {
 		return builders.computeIfAbsent(state, k -> new StateBuilder());
-	}
-
-	public static StateBuilder builder() {
-		return new StateBuilder();
 	}
 
 	@Override
@@ -108,32 +106,37 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 	}
 
 	public static final class StateBuilder {
-		@Nullable private Pending pendingBase;
+		// BASE SHAPE
+		@Nullable private PendingShape pendingBase;
 		@Nullable private ShapeGetter baseShape;
-
-		@Nullable private Pending pendingCollision;
+		// COLLISION SHAPE
+		@Nullable private PendingShape pendingCollision;
 		@Nullable private ShapeGetter collisionShape;
-
-		@Nullable private Pending pendingBody;
+		// BODY SHAPE
+		@Nullable private PendingShape pendingBody;
 		@Nullable private ShapeGetter bodyShape;
-
-		@Nullable private Pending pendingSurface;
+		// SURFACE SHAPE
+		@Nullable private PendingShape pendingSurface;
 		@Nullable private ShapeGetter surfaceShape;
+		// SELECTION CONNECTIONS
+		@Nullable private BlockShapeMap.PendingConnections pendingConnections;
+		@Nullable private Direction[] connections;
 
 		private StateBuilder() {}
 
+		// BASE SHAPE
 		public StateBuilder putBaseShape(
 			ResourceKey<BlockShapeOverride> key,
 			ShapeDefinition definition,
-			Function<Pending, ShapeGetter> shapeFactory,
+			Function<PendingShape, ShapeGetter> shapeFactory,
 			boolean supportsRandomOffset
 		) {
-			this.pendingBase = new Pending(key, BlockShapeOverride.BASE_DEFINITION_KEY, definition, supportsRandomOffset);
+			this.pendingBase = new PendingShape(key, BlockShapeOverride.BASE_DEFINITION_KEY, definition, supportsRandomOffset);
 			this.baseShape = shapeFactory.apply(this.pendingBase);
 			return this;
 		}
 
-		public @Nullable Pending pendingBase() {
+		public @Nullable PendingShape pendingBase() {
 			return this.pendingBase;
 		}
 
@@ -141,12 +144,13 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this.baseShape;
 		}
 
+		// COLLISION SHAPE
 		public StateBuilder putPendingCollision(
 			ResourceKey<BlockShapeOverride> key,
 			ShapeDefinition definition,
 			boolean supportsRandomOffset
 		) {
-			this.pendingCollision = new Pending(key, BlockShapeOverride.COLLISION_DEFINITION_KEY, definition, supportsRandomOffset);
+			this.pendingCollision = new PendingShape(key, BlockShapeOverride.COLLISION_DEFINITION_KEY, definition, supportsRandomOffset);
 			return this;
 		}
 
@@ -155,7 +159,7 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this;
 		}
 
-		public @Nullable Pending pendingCollision() {
+		public @Nullable PendingShape pendingCollision() {
 			return this.pendingCollision;
 		}
 
@@ -163,12 +167,13 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this.collisionShape;
 		}
 
+		// BODY SHAPE
 		public StateBuilder putPendingBody(
 			ResourceKey<BlockShapeOverride> key,
 			ShapeDefinition definition,
 			boolean supportsRandomOffset
 		) {
-			this.pendingBody = new Pending(key, BlockShapeOverride.BODY_DEFINITION_KEY, definition, supportsRandomOffset);
+			this.pendingBody = new PendingShape(key, BlockShapeOverride.BODY_DEFINITION_KEY, definition, supportsRandomOffset);
 			return this;
 		}
 
@@ -177,7 +182,7 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this;
 		}
 
-		public @Nullable Pending pendingBody() {
+		public @Nullable PendingShape pendingBody() {
 			return this.pendingBody;
 		}
 
@@ -185,12 +190,13 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this.bodyShape;
 		}
 
+		// SURFACE SHAPE
 		public StateBuilder putPendingSurface(
 			ResourceKey<BlockShapeOverride> key,
 			ShapeDefinition definition,
 			boolean supportsRandomOffset
 		) {
-			this.pendingSurface = new Pending(key, BlockShapeOverride.SURFACE_DEFINITION_KEY, definition, supportsRandomOffset);
+			this.pendingSurface = new PendingShape(key, BlockShapeOverride.SURFACE_DEFINITION_KEY, definition, supportsRandomOffset);
 			return this;
 		}
 
@@ -199,7 +205,7 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this;
 		}
 
-		public @Nullable Pending pendingSurface() {
+		public @Nullable PendingShape pendingSurface() {
 			return this.pendingSurface;
 		}
 
@@ -207,41 +213,48 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 			return this.surfaceShape;
 		}
 
-		public List<Pending> getAllPending() {
-			final List<Pending> pending = new ArrayList<>(4);
-			if (this.pendingBase != null) pending.add(this.pendingBase);
-			if (this.pendingCollision != null) pending.add(this.pendingCollision);
-			if (this.pendingBody != null) pending.add(this.pendingBody);
-			if (this.pendingSurface != null) pending.add(this.pendingSurface);
-			return pending;
+		// SELECTION CONNECTIONS
+		public StateBuilder putConnections(
+			ResourceKey<BlockShapeOverride> key,
+			List<ConnectionDefinition> definitions,
+			Function<PendingConnections, Direction[]> connectionResolver
+		) {
+			this.pendingConnections = new PendingConnections(key, BlockShapeOverride.CONNECTION_DEFINITION_KEY, definitions);
+			this.connections = connectionResolver.apply(this.pendingConnections);
+			return this;
+		}
+
+		public @Nullable BlockShapeMap.PendingConnections pendingConnections() {
+			return this.pendingConnections;
+		}
+
+		public @Nullable Direction[] connections() {
+			return this.connections;
+		}
+
+		public List<ProblemCollector> getAllProblemCollectors() {
+			final List<ProblemCollector> problemCollectors = new ArrayList<>(4);
+			if (this.pendingBase != null) problemCollectors.add(this.pendingBase);
+			if (this.pendingCollision != null) problemCollectors.add(this.pendingCollision);
+			if (this.pendingBody != null) problemCollectors.add(this.pendingBody);
+			if (this.pendingSurface != null) problemCollectors.add(this.pendingSurface);
+			if (this.pendingConnections != null) problemCollectors.add(this.pendingConnections);
+			return problemCollectors;
 		}
 
 		public StateShapes build() {
-			return new StateShapes(this.baseShape, this.collisionShape, this.bodyShape, this.surfaceShape);
+			return new StateShapes(this.baseShape, this.collisionShape, this.bodyShape, this.surfaceShape, this.connections);
 		}
 	}
 
-	public static final class Pending {
-		private final ResourceKey<BlockShapeOverride> key;
-		private final String typeKey;
+	public static final class PendingShape extends ProblemCollector {
 		private final ShapeDefinition shapeDefinition;
 		private final boolean supportsRandomOffset;
-		private final List<String> missingProperties = new ArrayList<>();
-		private boolean tooLarge = false;
 
-		private Pending(ResourceKey<BlockShapeOverride> key, String typeKey, ShapeDefinition shapeDefinition, boolean supportsRandomOffset) {
-			this.key = key;
-			this.typeKey = typeKey;
+		private PendingShape(ResourceKey<BlockShapeOverride> key, String definitionKey, ShapeDefinition shapeDefinition, boolean supportsRandomOffset) {
+			super(key, definitionKey, true);
 			this.shapeDefinition = shapeDefinition;
 			this.supportsRandomOffset = supportsRandomOffset;
-		}
-
-		public ResourceKey<BlockShapeOverride> key() {
-			return this.key;
-		}
-
-		public String typeKey() {
-			return this.typeKey;
 		}
 
 		public ShapeDefinition definition() {
@@ -251,25 +264,65 @@ public final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateB
 		public boolean supportsRandomOffset() {
 			return this.supportsRandomOffset;
 		}
+	}
 
-		public void reportMissingProperty(String missingProperty) {
+	public static final class PendingConnections extends ProblemCollector {
+		private final List<ConnectionDefinition> connectionDefinitions;
+
+		private PendingConnections(ResourceKey<BlockShapeOverride> key, String definitionKey, List<ConnectionDefinition> connectionDefinitions) {
+			super(key, definitionKey, false);
+			this.connectionDefinitions = connectionDefinitions;
+		}
+
+		public List<ConnectionDefinition> definitions() {
+			return this.connectionDefinitions;
+		}
+	}
+
+	static abstract class ProblemCollector {
+		private final ResourceKey<BlockShapeOverride> key;
+		private final String definitionKey;
+		private final List<String> missingProperties = new ArrayList<>();
+		private final boolean supportsTooLarge;
+		private boolean tooLarge = false;
+
+		ProblemCollector(ResourceKey<BlockShapeOverride> key, String definitionKey, boolean supportsTooLarge) {
+			this.key = key;
+			this.definitionKey = definitionKey;
+			this.supportsTooLarge = supportsTooLarge;
+		}
+
+		public final ResourceKey<BlockShapeOverride> key() {
+			return this.key;
+		}
+
+		public final String definitionKey() {
+			return this.definitionKey;
+		}
+
+		public final void reportMissingProperty(String missingProperty) {
 			if (!this.missingProperties.contains(missingProperty)) this.missingProperties.add(missingProperty);
 		}
 
-		public boolean missingProperties() {
+		public final boolean missingProperties() {
 			return !this.missingProperties.isEmpty();
 		}
 
-		public void forEachMissingProperty(Consumer<String> consumer) {
+		public final void forEachMissingProperty(Consumer<String> consumer) {
 			this.missingProperties.forEach(consumer);
 		}
 
-		public void markTooLarge() {
+		public final boolean supportsTooLarge() {
+			return this.supportsTooLarge;
+		}
+
+		public final void markTooLarge() {
+			if (!this.supportsTooLarge) throw new IllegalStateException(this.getClass().getSimpleName() + " does not support tooLarge");
 			this.tooLarge = true;
 		}
 
-		public boolean tooLarge() {
-			return this.tooLarge;
+		public final boolean tooLarge() {
+			return !this.supportsTooLarge ? false : this.tooLarge;
 		}
 	}
 }

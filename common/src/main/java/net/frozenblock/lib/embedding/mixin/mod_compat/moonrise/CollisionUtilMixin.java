@@ -23,7 +23,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import java.util.function.BiPredicate;
 import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
-import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;

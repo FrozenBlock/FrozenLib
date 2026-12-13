@@ -23,7 +23,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import java.util.SortedSet;
 import net.frozenblock.lib.block.client.impl.shape.BlockOutlines;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.StepSurfaces;
@@ -73,7 +73,14 @@ public abstract class LevelExtractorMixin {
 			level,
 			pos,
 			part,
-			BlockShapes.partOutline(part.state(), level, pos, context, part.state().getShape(level, pos, context)).move(part.offset())
+			// TODO: please check if i've accidentally caused a bug here
+			BlockShapeOverrideHelper.getBaseCell(
+				part.state(),
+				level,
+				pos,
+				context,
+				part.state().getShape(level, pos, context)
+			).move(part.offset())
 		);
 	}
 

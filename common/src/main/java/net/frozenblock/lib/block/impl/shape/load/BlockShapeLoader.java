@@ -21,20 +21,28 @@ import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
 import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
+import net.frozenblock.lib.block.api.shape.definition.ConnectionDefinition;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
+import net.frozenblock.lib.block.impl.shape.AnimatedSelections;
 import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapes;
-import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
-import net.frozenblock.lib.block.impl.shape.ReachingState;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
+import net.frozenblock.lib.block.impl.shape.feature.Reach;
+import net.frozenblock.lib.block.impl.shape.mod_compat.ShapeCompat;
+import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,6 +64,7 @@ import org.slf4j.LoggerFactory;
 @UtilityClass
 public final class BlockShapeLoader {
 	private static final int DIAGONALS = diagonals();
+	private static final Direction[] EMPTY_DIRECTIONS = new Direction[0];
 	public static final Logger LOGGER = LoggerFactory.getLogger("Block Shape Loader (FrozenLib)");
 
 	public static void init() {
@@ -92,14 +101,14 @@ public final class BlockShapeLoader {
 							stateBuilder.putBaseShape(
 								key,
 								baseDefinition,
-								pendingBase -> BlockShapes.shape(
+								pending -> BlockShapes.shape(
 									baseDefinition,
 									state,
 									new BlockShapes.Compile(
 										ShapeGetter.Role.BASE,
 										compiled,
-										pendingBase::reportMissingProperty,
-										pendingBase::markTooLarge,
+										pending::reportMissingProperty,
+										pending::markTooLarge,
 										null,
 										false
 									),
@@ -117,6 +126,12 @@ public final class BlockShapeLoader {
 
 						@Nullable final ShapeDefinition surfaceDefinition = override.surfaceFor(state).orElse(null);
 						if (surfaceDefinition != null) stateBuilder.putPendingSurface(key, surfaceDefinition, supportsRandomOffset);
+
+						stateBuilder.putConnections(
+							key,
+							override.connections(),
+							pending -> findValidDirectionsForConnections(pending, state)
+						);
 					}
 				}
 			}
@@ -153,14 +168,14 @@ public final class BlockShapeLoader {
 			for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> stateAndBuilder : shapeMap.entrySet()) {
 				final Block block = stateAndBuilder.getKey().getBlock();
 				final BlockShapeMap.StateBuilder stateBuilder = stateAndBuilder.getValue();
-				for (BlockShapeMap.Pending pending : stateBuilder.getAllPending()) {
-					final boolean tooLarge = pending.tooLarge();
-					if (!tooLarge && !pending.missingProperties()) continue;
+				for (BlockShapeMap.ProblemCollector problemCollector : stateBuilder.getAllProblemCollectors()) {
+					final boolean tooLarge = problemCollector.tooLarge();
+					if (!tooLarge && !problemCollector.missingProperties()) continue;
 
-					final ResourceKey<BlockShapeOverride> key = pending.key();
-					final String definitionKey = pending.typeKey();
+					final ResourceKey<BlockShapeOverride> key = problemCollector.key();
+					final String definitionKey = problemCollector.definitionKey();
 
-					pending.forEachMissingProperty(missingProperty -> {
+					problemCollector.forEachMissingProperty(missingProperty -> {
 						final List<String> missingProperties = missingPropertyTree
 							.computeIfAbsent(key, k -> new Reference2ObjectOpenHashMap<>())
 							.computeIfAbsent(block, b -> new Reference2ObjectOpenHashMap<>())
@@ -277,45 +292,101 @@ public final class BlockShapeLoader {
 	}
 
 	private static void onShapeChanged(Block block, Map<BlockState, StateShapes> shapesByState, boolean isRemove) {
-		for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-			@Nullable final StateShapes shapes = shapesByState.get(state);
-			if (shapes == null) continue;
+		for (Map.Entry<BlockState, StateShapes> entry : shapesByState.entrySet()) {
+			final BlockState state = entry.getKey();
+			if (state.getBlock() != block && ModLoader.isDevelopmentEnvironment()) {
+				throw new IllegalStateException("Foreign BlockState used in shape map for Block: " + block.builtInRegistryHolder().key().identifier());
+			}
 
-			@Nullable final ShapeGetter collisionShape = shapes.collisionShape();
-			if (collisionShape == null) continue;
+
+			final StateShapes shapes = entry.getValue();
 
 			state.initCache();
 
-			@Nullable final ShapeGetter newCollisionShape = isRemove ? null : shapes.collisionShape();
+			collisionChecks: {
+				@Nullable final ShapeGetter collisionShape = shapes.collisionShape();
+				if (collisionShape == null) break collisionChecks;
 
-			if (!LoadedBlockShapeFeatures.hasDiagonalCollisions()
-				&& newCollisionShape != null
-				&& (ShapeGetter.reach(newCollisionShape.reachBounds()) & DIAGONALS) != 0
-			) {
-				LoadedBlockShapeFeatures.setHasDiagonalCollisions(true);
+				@Nullable final ShapeGetter newCollisionShape = isRemove ? null : shapes.collisionShape();
+
+				if (!LoadedBlockShapeFeatures.hasDiagonalCollisions()
+					&& newCollisionShape != null
+					&& (ShapeGetter.reach(newCollisionShape.reachBounds()) & DIAGONALS) != 0
+				) {
+					LoadedBlockShapeFeatures.setHasDiagonalCollisions(true);
+				}
+
+				// FIXME: we've already updated the cache, and it already has access to the new collision shape. Is this actually helpful?
+				final boolean hasLargeNonVanillaShape = state.hasLargeCollisionShape() && !hasLargeCollisionShape(state);
+				state.frozenLib$setReachesOut(hasLargeNonVanillaShape);
+				if (hasLargeNonVanillaShape) LoadedBlockShapeFeatures.setHasLargeShapes(true);
 			}
 
-			// FIXME: we've already updated the cache, and it already has access to the new collision shape. Is this actually helpful?
-			final boolean hasLargeNonVanillaShape = state.hasLargeCollisionShape() && !hasLargeCollisionShape(state);
-			((ReachingState) state).frozenLib$setReachesOut(hasLargeNonVanillaShape);
-			if (hasLargeNonVanillaShape) LoadedBlockShapeFeatures.setHasLargeShapes(true);
+			bodyChecks: {
+				@Nullable final ShapeGetter bodyShape = shapes.bodyShape();
+				if (bodyShape == null) break bodyChecks;
+
+				@Nullable final VoxelShape placedBodyShape = BlockShapeOverrideHelper.getAsArtificiallyPlaced(isRemove ? null : bodyShape, state);
+				state.frozenLib$setHasFillerShape(placedBodyShape != null && placedBodyShape.isEmpty());
+			}
+
+			ShapeCompat.refresh(state);
 		}
+	}
+
+	private static LoadedBlockShapeFeatures.Reach computeReach(Map<BlockState, StateShapes> shapesByState) {
+		final int length = shapesByState.size();
+
+		// FIXME: we need docs on the significance of 27, 6, and 3 here. what do they do?
+		final double[] reached = new double[27 * 6];
+		for (int bit = 0; bit < 27; bit++) {
+			Arrays.fill(reached, bit * 6, bit * 6 + 3, Double.POSITIVE_INFINITY);
+			Arrays.fill(reached, bit * 6 + 3, bit * 6 + 6, Double.NEGATIVE_INFINITY);
+		}
+
+		final int[] masks = new int[length];
+		int union = 0;
+		for (Map.Entry<BlockState, StateShapes> entry : shapesByState.entrySet()) {
+			final BlockState state = entry.getKey();
+			final StateShapes shapes = entry.getValue();
+			@Nullable final ShapeGetter baseShape = shapes.baseShape();
+
+			if (baseShape != null) union |= Reach.reaching(masks, reached, baseShape.reachBounds());
+		}
+
+		for (BlockState state : AnimatedSelections.states()) {
+			final int index = EmbedRulesImpl.stateIndex(state);
+			final ShapeGetter animated = AnimatedSelections.getter(state);
+			if (index < length && animated != null && tableGetter(data, drawn, locks, index) == null) union |= reaching(masks, reached, index, animated.reachBounds());
+		}
+		if (union == 0) return Reach.NONE;
+
+		final int[] offsets = new int[Integer.bitCount(union)];
+		final double[] regions = new double[offsets.length * 6];
+		int next = 0;
+		for (int bits = union; bits != 0; bits &= bits - 1) {
+			final int bit = Integer.numberOfTrailingZeros(bits);
+			System.arraycopy(reached, bit * 6, regions, next * 6, 6);
+			offsets[next++] = bit;
+		}
+
+		return new Reach(masks, offsets, regions);
 	}
 
 	private static void compileGroup(
 		BlockShapeMap shapeMap,
-		Function<BlockShapeMap.StateBuilder, BlockShapeMap.Pending> pendingGetter,
+		Function<BlockShapeMap.StateBuilder, BlockShapeMap.PendingShape> pendingGetter,
 		BiConsumer<BlockShapeMap.StateBuilder, ShapeGetter> onShapeGetterCreated,
 		Map<Object, ShapeGetter> compiled,
 		boolean useBaseForRandomOffset
 	) {
 		for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> stateAndBuilder : shapeMap.entrySet()) {
 			final BlockShapeMap.StateBuilder stateBuilder = stateAndBuilder.getValue();
-			final BlockShapeMap.Pending pending = pendingGetter.apply(stateBuilder);
+			final BlockShapeMap.PendingShape pending = pendingGetter.apply(stateBuilder);
 			if (pending == null) continue;
 
 			final BlockState state = stateAndBuilder.getKey();
-			@Nullable final BlockShapeMap.Pending pendingBase = stateBuilder.pendingBase();
+			@Nullable final BlockShapeMap.PendingShape pendingBase = stateBuilder.pendingBase();
 
 			final boolean compileSupportsRandomOffset;
 			if (useBaseForRandomOffset) {
@@ -346,17 +417,23 @@ public final class BlockShapeLoader {
 		}
 	}
 
-	// FIXME: this needs a better name or docs. what is it doing? what part does what?
-	private static int diagonals() {
-		int mask = 0;
-		for (int x = -1; x <= 1; x++) {
-			for (int y = -1; y <= 1; y++) {
-				for (int z = -1; z <= 1; z++) {
-					if (Math.abs(x) + Math.abs(y) + Math.abs(z) >= 2) mask |= 1 << ShapeGetter.bit(x, y, z);
+	private static Direction[] findValidDirectionsForConnections(BlockShapeMap.PendingConnections pending, BlockState state) {
+		final Set<Direction> directions = new LinkedHashSet<>();
+
+		for (ConnectionDefinition connection : pending.definitions()) {
+			if (connection.property().isPresent()) {
+				final String propertyName = connection.property().get();
+				if (state.getBlock().getStateDefinition().getProperty(propertyName) == null) {
+					pending.reportMissingProperty(propertyName);
+					continue;
 				}
 			}
+
+			final Direction direction = connection.resolve(state);
+			if (direction != null) directions.add(direction);
 		}
-		return mask;
+
+		return directions.isEmpty() ? EMPTY_DIRECTIONS : directions.toArray(Direction[]::new);
 	}
 
 	private static boolean hasLargeCollisionShape(BlockState state) {
@@ -370,5 +447,18 @@ public final class BlockShapeLoader {
 		);
 		for (Direction.Axis axis : Direction.Axis.values()) if (shape.min(axis) < 0D || shape.max(axis) > 1D) return true;
 		return false;
+	}
+
+	// FIXME: this needs a better name or docs. what is it doing? what part does what?
+	private static int diagonals() {
+		int mask = 0;
+		for (int x = -1; x <= 1; x++) {
+			for (int y = -1; y <= 1; y++) {
+				for (int z = -1; z <= 1; z++) {
+					if (Math.abs(x) + Math.abs(y) + Math.abs(z) >= 2) mask |= 1 << ShapeGetter.bit(x, y, z);
+				}
+			}
+		}
+		return mask;
 	}
 }

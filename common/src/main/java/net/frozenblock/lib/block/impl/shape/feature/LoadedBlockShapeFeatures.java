@@ -15,9 +15,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package net.frozenblock.lib.block.impl.shape;
+package net.frozenblock.lib.block.impl.shape.feature;
 
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -25,6 +28,7 @@ import org.jetbrains.annotations.ApiStatus;
 public final class LoadedBlockShapeFeatures {
 	private static boolean HAS_LARGE_SHAPES = false;
 	private static boolean HAS_DIAGONAL_COLLISIONS = false;
+	private static Reach REACH = Reach.NONE;
 
 	public static void setHasLargeShapes(boolean hasLargeShapes) {
 		HAS_LARGE_SHAPES = hasLargeShapes;
@@ -42,8 +46,17 @@ public final class LoadedBlockShapeFeatures {
 		return HAS_DIAGONAL_COLLISIONS;
 	}
 
+	public static void setReach(Reach reach) {
+		REACH = reach;
+	}
+
+	public static Reach getReach() {
+		return REACH;
+	}
+
 	public static void resetLoadedFeatures() {
 		HAS_LARGE_SHAPES = false;
 		HAS_DIAGONAL_COLLISIONS = false;
+		REACH = Reach.NONE;
 	}
 }

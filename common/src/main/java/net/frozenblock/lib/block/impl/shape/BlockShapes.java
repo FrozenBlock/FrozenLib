@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.api.BlockList;
@@ -55,7 +54,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -72,9 +70,6 @@ public final class BlockShapes {
 	private static final Object[] NO_STATES = new Object[0];
 	private static final boolean[] NO_LOCKS = new boolean[0];
 	private static final boolean[] NO_FILLERS = new boolean[0];
-	private static final double ON_SELECTION = 1.0E-4D;
-	private static final Direction[] NO_DIRECTIONS = new Direction[0];
-
 
 	private static volatile Table<ShapeGetter> selections = Table.empty();
 	private static volatile Table<ShapeGetter> collisions = Table.empty();
@@ -84,7 +79,6 @@ public final class BlockShapes {
 	private static volatile Locks locks = Locks.NONE;
 	private static volatile Table<ShapeGetter> drawnSelections = Table.empty();
 	private static volatile Table<Outline> outlines = Table.empty();
-	private static volatile Reach reach = Reach.NONE;
 	private static volatile int generation;
 
 	/**
@@ -106,18 +100,6 @@ public final class BlockShapes {
 
 		final ShapeGetter drawn = locks.locked(state) ? null : drawnSelections.get(state);
 		return drawn != null ? drawn : AnimatedSelections.getter(state);
-	}
-
-	public static Reach reach() {
-		return reach;
-	}
-
-	public static boolean onReachingSelection(BlockGetter level, BlockPos pos, Vec3 location, CollisionContext context) {
-		final BlockState state = level.getBlockState(pos);
-		if (reach.of(state) == 0) return false;
-
-		final VoxelShape shape = getSelectionShape(state, level, pos, context, state.getShape(level, pos, context));
-		return !shape.isEmpty() && OrientedShape.distanceSqr(shape, location.subtract(pos.getX(), pos.getY(), pos.getZ())) <= ON_SELECTION * ON_SELECTION;
 	}
 
 	public static VoxelShape collision(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape own) {
@@ -151,18 +133,6 @@ public final class BlockShapes {
 
 	public static @Nullable Outline outline(BlockState state) {
 		return outlines.get(state);
-	}
-
-	public static VoxelShape ownOutline(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
-		final Outline own = outlines.get(state);
-		if (own == null || own.shape() == null) return getSelectionShape(state, level, pos, context, outline);
-		return own.shape().get(state, level, pos, context, outline);
-	}
-
-	public static VoxelShape partOutline(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape outline) {
-		final Outline own = outlines.get(state);
-		if (own == null || own.shape() == null) return cellSelection(state, level, pos, context, outline);
-		return own.shape().get(state, level, pos, context, outline);
 	}
 
 	public static int generation() {
@@ -214,51 +184,11 @@ public final class BlockShapes {
 	}
 
 	public static synchronized List<String> rebuildOutlines(List<BlockShapeData.Raw> files) {
-		final List<String> problems = new ArrayList<>();
-		final Map<Object, ShapeGetter> compiled = new HashMap<>();
-		ShapeGetter[] shapes = null;
-		ShapeGetter[] drawn = null;
-		Direction[][] connects = null;
-		int read = 0;
+
 		for (BlockShapeData.Raw raw : files) {
-			final BlockShapeOverride file = BlockShapeData.read(raw, BlockShapeOverride.OUTLINE_CODEC, problems);
-			if (file == null) continue;
-
-			read++;
-			final String where = raw.where();
-			final List<StatePropertiesPredicate> predicates = new ArrayList<>();
-			for (BlockShapeOverride.Case entry : file.cases()) entry.when().ifPresent(predicates::add);
-			for (BlockShapeOverride.Connection connection : file.connections()) connection.when().ifPresent(predicates::add);
-
 			for (Block block : blocks(where, file.blocks(), problems)) {
-				final Set<String> missing = new LinkedHashSet<>();
-				final Set<String> unshaped = new LinkedHashSet<>();
-				final Set<String> circular = new LinkedHashSet<>();
-				final Set<String> far = new LinkedHashSet<>();
 
-				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-					final int index = EmbedRulesImpl.stateIndex(state);
-					final ShapeDefinition spec = file.shapeFor(state).orElse(null);
-					final boolean offset = file.randomOffsetFor(state);
-					if (spec != null) {
-						if (shapes == null) shapes = new ShapeGetter[EmbedRulesImpl.stateCount()];
-						shapes[index] = shape(spec, state, new Compile(ShapeGetter.Role.OUTLINE, compiled, missing, far, null, false), offset);
-					}
-
-					final ShapeDefinition selection = file.baseFor(state).orElse(null);
-					if (selection != null) {
-						final ShapeDefinition source = TypedShapeDefinition.SAME.equals(selection) ? spec : selection;
-						if (source == null) {
-							unshaped.add(state.toString());
-						} else if (source.refersTo(TypedShapeDefinition.Type.SELECTION)) {
-							circular.add(state.toString());
-						} else {
-							if (drawn == null) drawn = new ShapeGetter[EmbedRulesImpl.stateCount()];
-							drawn[index] = shape(source, state, new Compile(ShapeGetter.Role.BASE, compiled, missing, far, null, false), offset);
-						}
-					}
-
-					if (covers(file.connections(), state)) {
+				if (covers(file.connections(), state)) {
 						if (connects == null) connects = new Direction[EmbedRulesImpl.stateCount()][];
 						connects[index] = directions(file.connections(), state, missing);
 					}
@@ -287,7 +217,6 @@ public final class BlockShapes {
 					);
 				}
 			}
-		}
 
 		Object[] table = NO_STATES;
 		if (shapes != null || connects != null) {
@@ -306,39 +235,7 @@ public final class BlockShapes {
 		return problems;
 	}
 
-	private static Reach reach(Table<ShapeGetter> data, Table<ShapeGetter> drawn, Locks locks) {
-		final int length = Math.max(Math.max(data.byState().length, drawn.byState().length), EmbedRulesImpl.stateCount());
-		final double[] reached = new double[27 * 6];
-		for (int bit = 0; bit < 27; bit++) {
-			Arrays.fill(reached, bit * 6, bit * 6 + 3, Double.POSITIVE_INFINITY);
-			Arrays.fill(reached, bit * 6 + 3, bit * 6 + 6, Double.NEGATIVE_INFINITY);
-		}
 
-		final int[] masks = new int[length];
-		int union = 0;
-		for (int index = 0; index < length; index++) {
-			final ShapeGetter getter = tableGetter(data, drawn, locks, index);
-			if (getter != null) union |= reaching(masks, reached, index, getter.reachBounds());
-		}
-
-		for (BlockState state : AnimatedSelections.states()) {
-			final int index = EmbedRulesImpl.stateIndex(state);
-			final ShapeGetter animated = AnimatedSelections.getter(state);
-			if (index < length && animated != null && tableGetter(data, drawn, locks, index) == null) union |= reaching(masks, reached, index, animated.reachBounds());
-		}
-		if (union == 0) return Reach.NONE;
-
-		final int[] offsets = new int[Integer.bitCount(union)];
-		final double[] regions = new double[offsets.length * 6];
-		int next = 0;
-		for (int bits = union; bits != 0; bits &= bits - 1) {
-			final int bit = Integer.numberOfTrailingZeros(bits);
-			System.arraycopy(reached, bit * 6, regions, next * 6, 6);
-			offsets[next++] = bit;
-		}
-
-		return new Reach(masks, offsets, regions);
-	}
 
 	private static @Nullable ShapeGetter tableGetter(Table<ShapeGetter> data, Table<ShapeGetter> drawn, Locks locks, int index) {
 		final ShapeGetter getter = index < data.byState().length ? (ShapeGetter) data.byState()[index] : null;
@@ -347,80 +244,11 @@ public final class BlockShapes {
 		return (ShapeGetter) drawn.byState()[index];
 	}
 
-	private static int reaching(int[] masks, double[] reached, int index, @Nullable AABB bounds) {
-		final int mask = ShapeGetter.reach(bounds);
-		if (mask == 0) return 0;
-		masks[index] = mask;
-		for (int bits = mask; bits != 0; bits &= bits - 1) {
-			final int bit = Integer.numberOfTrailingZeros(bits);
-			final int x = bit / 9 - 1;
-			final int y = bit / 3 % 3 - 1;
-			final int z = bit % 3 - 1;
-			final int at = bit * 6;
-			reached[at] = Math.min(reached[at], Math.max(bounds.minX - x, 0D));
-			reached[at + 1] = Math.min(reached[at + 1], Math.max(bounds.minY - y, 0D));
-			reached[at + 2] = Math.min(reached[at + 2], Math.max(bounds.minZ - z, 0D));
-			reached[at + 3] = Math.max(reached[at + 3], Math.min(bounds.maxX - x, 1D));
-			reached[at + 4] = Math.max(reached[at + 4], Math.min(bounds.maxY - y, 1D));
-			reached[at + 5] = Math.max(reached[at + 5], Math.min(bounds.maxZ - z, 1D));
-		}
-
-		return mask;
-	}
-
-	/**
-	 * Recomputes vanilla's cached collision data for states whose collision changed.
-	 */
-	private static void refresh(Table<ShapeGetter> before, Table<ShapeGetter> after) {
-		if (before.byState().length == 0 && after.byState().length == 0) return;
-		final List<BlockState> changed = new ArrayList<>();
-		for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
-			if (before.get(state) != null || after.get(state) != null) changed.add(state);
-		}
-
-		boolean reaching = false;
-		boolean diagonal = false;
-		for (BlockState state : changed) {
-			state.initCache();
-			final ShapeGetter getter = after.get(state);
-			if (getter != null && (ShapeGetter.reach(getter.reachBounds()) & DIAGONALS) != 0) diagonal = true;
-			final boolean reachesOut = state.hasLargeCollisionShape() && !vanillaLarge(state);
-			((ReachingState) state).frozenLib$setReachesOut(reachesOut);
-			reaching |= reachesOut;
-		}
-		ShapeCompat.refresh(changed);
-		reachingStates = reaching;
-		diagonalCollisions = diagonal;
-	}
-
 	private static boolean covers(List<BlockShapeOverride.Connection> connections, BlockState state) {
 		for (BlockShapeOverride.Connection connection : connections) {
 			if (connection.when().isEmpty() || connection.when().get().matches(state)) return true;
 		}
 		return false;
-	}
-
-	private static void whens(String where, Block block, List<StatePropertiesPredicate> whens, Set<String> missing, List<String> problems) {
-		final Set<String> values = new LinkedHashSet<>();
-		for (StatePropertiesPredicate when : whens) when(when, block, missing, values);
-		for (String value : values) problems.add(where + ": " + BuiltInRegistries.BLOCK.getKey(block) + " has no " + value);
-	}
-
-	private static void when(StatePropertiesPredicate when, Block block, Set<String> missing, Set<String> values) {
-		if (!(StatePropertiesPredicate.CODEC.encodeStart(JsonOps.INSTANCE, when).result().orElse(null) instanceof JsonObject object)) return;
-		final StateDefinition<Block, BlockState> definition = block.getStateDefinition();
-		for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
-			final Property<?> property = definition.getProperty(entry.getKey());
-			if (property == null) {
-				missing.add(entry.getKey());
-			} else if (entry.getValue() instanceof JsonPrimitive exact) {
-				value(property, entry.getKey(), exact.getAsString(), values);
-			} else if (entry.getValue() instanceof JsonObject range) {
-				for (String bound : RANGE_BOUNDS) {
-					if (range.get(bound) instanceof JsonPrimitive value) value(property, entry.getKey(), value.getAsString(), values);
-				}
-			}
-		}
 	}
 
 	private static Direction[] directions(List<BlockShapeOverride.Connection> connections, BlockState state, Set<String> missing) {
@@ -434,28 +262,6 @@ public final class BlockShapes {
 			if (direction != null) directions.add(direction);
 		}
 		return directions.isEmpty() ? NO_DIRECTIONS : directions.toArray(Direction[]::new);
-	}
-
-	private static Set<Block> blocks(String where, BlockList list, List<String> problems) {
-		final Set<Block> blocks = new LinkedHashSet<>();
-		for (ExtraCodecs.TagOrElementLocation entry : list.entries()) {
-			if (entry.tag()) {
-				final Optional<HolderSet.Named<Block>> members = BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id()));
-				if (members.isEmpty()) {
-					problems.add(where + ": unknown block tag " + entry);
-					continue;
-				}
-				for (Holder<Block> member : members.get()) blocks.add(member.value());
-			} else {
-				final Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(entry.id());
-				if (block.isEmpty()) {
-					problems.add(where + ": unknown block " + entry);
-					continue;
-				}
-				blocks.add(block.get());
-			}
-		}
-		return blocks;
 	}
 
 	public static ShapeGetter shape(ShapeDefinition shapeDefinition, BlockState state, Compile compile, boolean supportsRandomOffset) {
@@ -583,24 +389,6 @@ public final class BlockShapes {
 	 * @param shape the outline, or null to use the selection shape
 	 */
 	public record Outline(@Nullable ShapeGetter shape, Direction[] connect) {}
-
-	/**
-	 * Which neighboring blocks each block state's selection reaches into.
-	 *
-	 * @param masks per block state, the neighbors its selection may reach, as {@link ShapeGetter#bit} bits
-	 * @param offsets every neighbor any selection may reach
-	 * @param regions per offset, the box in that neighbor holding every selection that reaches it, as min and max corners
-	 */
-	public record Reach(int[] masks, int[] offsets, double[] regions) {
-		private static final Reach NONE = new Reach(new int[0], new int[0], new double[0]);
-
-		public int of(BlockState state) {
-			final int[] masks = this.masks;
-			if (masks.length == 0) return 0;
-			final int index = EmbedRulesImpl.stateIndex(state);
-			return index < masks.length ? masks[index] : 0;
-		}
-	}
 
 	private record Locks(boolean all, boolean[] states) {
 		private static final Locks NONE = new Locks(false, NO_LOCKS);

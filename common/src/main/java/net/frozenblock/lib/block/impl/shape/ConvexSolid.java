@@ -117,7 +117,7 @@ final class ConvexSolid {
 		final double length = Math.sqrt(flattest);
 		final double frameX = length < 1.0E-6D ? 1D : box.axes[level * 3] / length;
 		final double frameZ = length < 1.0E-6D ? 0D : box.axes[level * 3 + 2] / length;
-		final AABB limit = box.limit;
+		final AABB limit = box.maxBounds;
 		if (limit == null || inside(corners, limit)) {
 			final double[] directions = Arrays.copyOf(box.axes, 9);
 			return new ConvexSolid(corners, directions, directions, frameX, frameZ);

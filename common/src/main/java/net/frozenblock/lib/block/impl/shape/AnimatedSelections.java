@@ -53,8 +53,7 @@ public final class AnimatedSelections {
 	private static final ShapeGetter[] MOVED = new ShapeGetter[DIRECTIONS.length];
 	private static final ShapeGetter[] LIDS = new ShapeGetter[DIRECTIONS.length];
 	private static volatile float partialTick = 1F;
-	@Nullable
-	private static List<BlockState> states;
+	@Nullable private static List<BlockState> states;
 
 	static {
 		for (Direction direction : DIRECTIONS) {

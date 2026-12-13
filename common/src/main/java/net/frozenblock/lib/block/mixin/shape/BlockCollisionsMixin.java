@@ -18,7 +18,7 @@
 package net.frozenblock.lib.block.mixin.shape;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.frozenblock.lib.block.impl.shape.LoadedBlockShapeFeatures;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.world.level.BlockCollisions;
 import org.spongepowered.asm.mixin.Mixin;

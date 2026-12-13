@@ -108,7 +108,7 @@ public abstract class ClipContextMixin implements ClipSections {
 		if (parts.isEmpty()) return original;
 
 		final ClipGroupContext groups = (ClipGroupContext) this;
-		return EmbeddedBlocksImpl.withParts(original, parts, part -> CellPartRules.isFiller(part) && groups.frozenLib$passesThrough(part.state())
+		return EmbeddedBlocksImpl.withParts(original, parts, part -> CellPartRules.isFillerPart(part) && groups.frozenLib$passesThrough(part.state())
 			? Shapes.empty()
 			: StepSurfaces.cut(level, pos, part, this.frozenLib$memberShape(part.state(), level, pos).move(part.offset())));
 	}

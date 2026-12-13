@@ -204,6 +204,8 @@ transitive-accessible method net/minecraft/client/renderer/block/BuiltInBlockMod
 transitive-accessible field net/minecraft/world/level/block/BaseTorchBlock SHAPE Lnet/minecraft/world/phys/shapes/VoxelShape;
 transitive-accessible field net/minecraft/world/level/block/WallTorchBlock SHAPES Ljava/util/Map;
 
+transitive-inject-interface net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase net/frozenblock/lib/block/impl/shape/CustomShapeBlockStateBase
+
 # Rendering
 transitive-accessible field net/minecraft/client/color/block/BlockColors BLANK_LAYER Lnet/minecraft/client/color/block/BlockTintSource;
 

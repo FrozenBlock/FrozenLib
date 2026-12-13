@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.block.impl.shape.load.StateShapes;
 import net.frozenblock.lib.block.mixin.shape.BlockBehaviourAccessor;
 import net.minecraft.core.BlockPos;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.ApiStatus;
@@ -37,7 +39,10 @@ import org.jetbrains.annotations.Nullable;
 @UtilityClass
 @ApiStatus.Internal
 public final class BlockShapeOverrideHelper {
-	private static final Predicate<BlockState> BLOCK_STATE_REACHES_OUT = state -> ((ReachingState) state).frozenLib$reachesOut();
+	// FIXME: on selection what? is this a margin?
+	private static final double ON_SELECTION = 1.0E-4D;
+	private static final double ON_SELECTION_SQR = ON_SELECTION * ON_SELECTION;
+	private static final Predicate<BlockState> BLOCK_STATE_REACHES_OUT = CustomShapeBlockStateBase::frozenLib$reachesOut;
 
 	private static @Nullable Map<BlockState, StateShapes> tryGetStateShapes(Block block) {
 		return block.frozenLib$getAttached(StateShapes.ATTACHMENT_KEY);
@@ -63,12 +68,15 @@ public final class BlockShapeOverrideHelper {
 		BlockGetter level,
 		BlockPos pos,
 		CollisionContext context,
-		VoxelShape original
+		VoxelShape original,
+		boolean useCellShape
 	) {
 		final ShapeGetter shape = tryGetShapeGetter(state, shapeSelector);
 		if (shape == null) return original;
 
-		return shape.get(state, level, pos, context, original);
+		return useCellShape
+			? shape.cell(state, level, pos, context, original)
+			: shape.get(state, level, pos, context, original);
 	}
 
 	public static boolean hasCustomShapeForType(
@@ -81,24 +89,20 @@ public final class BlockShapeOverrideHelper {
 		return shapeSelector.apply(stateShapes) != null;
 	}
 
-	public static VoxelShape getBase(
-		BlockState state,
-		BlockGetter level,
-		BlockPos pos,
-		CollisionContext context,
-		VoxelShape original
-	) {
-		return getShapeForTypeOrOriginal(state, StateShapes::baseShape, level, pos, context, original);
+	public static VoxelShape getBase(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::baseShape, level, pos, context, original, false);
 	}
 
-	public static VoxelShape getCollision(
-		BlockState state,
-		BlockGetter level,
-		BlockPos pos,
-		CollisionContext context,
-		VoxelShape original
-	) {
-		return getShapeForTypeOrOriginal(state, StateShapes::collisionShape, level, pos, context, original);
+	public static VoxelShape getBaseCell(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::baseShape, level, pos, context, original, true);
+	}
+
+	public static VoxelShape getCollision(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::collisionShape, level, pos, context, original, false);
+	}
+
+	public static VoxelShape getCollisionCell(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::collisionShape, level, pos, context, original, true);
 	}
 
 	public static boolean hasCustomCollision(BlockState state) {
@@ -109,38 +113,27 @@ public final class BlockShapeOverrideHelper {
 		return state.hasOffsetFunction() && hasCustomCollision(state);
 	}
 
-	public static VoxelShape getBody(
-		BlockState state,
-		BlockGetter level,
-		BlockPos pos,
-		CollisionContext context,
-		VoxelShape original
-	) {
-		return getShapeForTypeOrOriginal(state, StateShapes::bodyShape, level, pos, context, original);
+	public static VoxelShape getBody(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::bodyShape, level, pos, context, original, false);
 	}
 
-	// TODO: convert to a mixined-interface for easy caching
-	public static boolean isFiller(BlockState state) {
-		@Nullable final VoxelShape artificiallyPlacedBodyShape = getAsArtificiallyPlaced(tryGetShapeGetter(state, StateShapes::bodyShape), state);
-		if (artificiallyPlacedBodyShape == null) return false;
-		return artificiallyPlacedBodyShape.isEmpty();
+	public static VoxelShape getBodyCell(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::bodyShape, level, pos, context, original, true);
 	}
 
-	public static VoxelShape getSurface(
-		BlockState state,
-		BlockGetter level,
-		BlockPos pos,
-		CollisionContext context,
-		VoxelShape original
-	) {
-		return getShapeForTypeOrOriginal(state, StateShapes::surfaceShape, level, pos, context, original);
+	public static VoxelShape getSurface(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::surfaceShape, level, pos, context, original, false);
+	}
+
+	public static VoxelShape getSurfaceCell(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
+		return getShapeForTypeOrOriginal(state, StateShapes::surfaceShape, level, pos, context, original, true);
 	}
 
 	public static VoxelShape getCollisionShapeFromVanillaMethod(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return ((BlockBehaviourAccessor) state.getBlock()).frozenLib$getCollisionShape(state, level, pos, context);
 	}
 
-	private static @Nullable VoxelShape getAsArtificiallyPlaced(@Nullable ShapeGetter getter, BlockState state) {
+	public static @Nullable VoxelShape getAsArtificiallyPlaced(@Nullable ShapeGetter getter, BlockState state) {
 		if (getter == null) return null;
 
 		final CollisionContext context = CollisionContext.empty();
@@ -157,4 +150,11 @@ public final class BlockShapeOverrideHelper {
 		return LoadedBlockShapeFeatures.hasLargeShapes() && section != null && section.getStates().maybeHas(BLOCK_STATE_REACHES_OUT);
 	}
 
+	public static boolean onReachingSelection(BlockGetter level, BlockPos pos, Vec3 location, CollisionContext context) {
+		final BlockState state = level.getBlockState(pos);
+		if (LoadedBlockShapeFeatures.getReach().of(state) == 0) return false;
+
+		final VoxelShape shape = getBase(state, level, pos, context, state.getShape(level, pos, context));
+		return !shape.isEmpty() && OrientedShape.distanceSqr(shape, location.subtract(pos.getX(), pos.getY(), pos.getZ())) <= ON_SELECTION_SQR;
+	}
 }
