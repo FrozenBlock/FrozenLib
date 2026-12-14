@@ -28,7 +28,7 @@ import org.jetbrains.annotations.ApiStatus;
 @UtilityClass
 public final class ConfigPredicateTypes {
 
-	public static void init() {
+	static {
 		final DeferredRegister<MapCodec<? extends ConfigPredicate>> register = DeferredRegister.create(
 			FrozenLibRegistries.CONFIG_PREDICATE_TYPE,
 			FrozenLibConstants.MOD_ID
@@ -54,4 +54,6 @@ public final class ConfigPredicateTypes {
 
 		register.register();
 	}
+
+	public static void init() {}
 }

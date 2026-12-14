@@ -23,6 +23,8 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
+
+import net.frozenblock.lib.embedding.api.family_old.EmbedEntry;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.util.Util;
 
@@ -31,7 +33,7 @@ import net.minecraft.util.Util;
  * Denied blocks never get the role, whatever other files grant.
  */
 public record EmbedGrant(boolean any, List<EmbedEntry> allow, List<EmbedEntry> deny) {
-	static final EmbedGrant NONE = new EmbedGrant(false, List.of(), List.of());
+	public static final EmbedGrant NONE = new EmbedGrant(false, List.of(), List.of());
 	static final EmbedGrant ANY = new EmbedGrant(true, List.of(), List.of());
 	private static final Codec<Boolean> TRUE = Codec.BOOL.validate(
 		any -> any ? DataResult.success(true) : DataResult.error(() -> "Expected true or a list of entries, not false")

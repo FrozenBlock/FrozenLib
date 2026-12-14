@@ -89,9 +89,7 @@ public final class EmbedFamilyLoader {
 		}
 	}
 
-	private static void send(ServerPlayer player) {
-		NetworkingHelper.sendToPlayer(player, new EmbedFamiliesPacket(server));
-	}
+
 
 	private static final class Listener extends SimplePreparableReloadListener<List<EmbedFamilyData.Source>> {
 		@Override

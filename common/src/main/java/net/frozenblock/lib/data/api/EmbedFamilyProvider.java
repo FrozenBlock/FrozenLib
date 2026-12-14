@@ -20,7 +20,7 @@ package net.frozenblock.lib.data.api;
 import java.util.concurrent.CompletableFuture;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
-import net.frozenblock.lib.embedding.api.family.EmbedFamilyFile;
+import net.frozenblock.lib.embedding.api.family_old.EmbedFamilyFile;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 
