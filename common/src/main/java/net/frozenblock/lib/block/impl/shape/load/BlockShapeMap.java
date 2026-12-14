@@ -29,6 +29,7 @@ import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.api.shape.definition.ConnectionDefinition;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
+import net.frozenblock.lib.block.impl.shape.feature.Reach;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.state.BlockState;
@@ -121,6 +122,8 @@ final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateBuilder>
 		// SELECTION CONNECTIONS
 		@Nullable private BlockShapeMap.PendingConnections pendingConnections;
 		@Nullable private Direction[] connections;
+		// REACH
+		private int reachMask = Reach.DEFAULT_REACH_MASK;
 
 		private StateBuilder() {}
 
@@ -232,6 +235,16 @@ final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateBuilder>
 			return this.connections;
 		}
 
+		// REACH
+		public StateBuilder putReachMask(int mask) {
+			this.reachMask = mask;
+			return this;
+		}
+
+		public int reachMask() {
+			return this.reachMask;
+		}
+
 		public List<ProblemCollector> getAllProblemCollectors() {
 			final List<ProblemCollector> problemCollectors = new ArrayList<>(4);
 			if (this.pendingBase != null) problemCollectors.add(this.pendingBase);
@@ -243,7 +256,7 @@ final class BlockShapeMap implements Map<BlockState, BlockShapeMap.StateBuilder>
 		}
 
 		public StateShapes build() {
-			return new StateShapes(this.baseShape, this.collisionShape, this.bodyShape, this.surfaceShape, this.connections);
+			return new StateShapes(this.baseShape, this.collisionShape, this.bodyShape, this.surfaceShape, this.connections, this.reachMask);
 		}
 	}
 

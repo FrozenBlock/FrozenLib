@@ -19,7 +19,7 @@ package net.frozenblock.lib.embedding.impl;
 
 import java.util.function.BiFunction;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.mixin.ClipContextAccessor;
 import net.minecraft.core.BlockPos;
@@ -182,7 +182,9 @@ public final class CellSpace {
 
 	private static VoxelShape memberShape(ClipContext.Block block, BlockState state, BlockGetter level, BlockPos pos, ClipContext context) {
 		final VoxelShape shape = block.get(state, level, pos, context.collisionContext);
-		return block == ClipContext.Block.OUTLINE ? BlockShapes.cellSelection(state, level, pos, context.collisionContext, shape) : shape;
+		return block == ClipContext.Block.OUTLINE
+			? BlockShapeOverrideHelper.getBaseCell(state, level, pos, context.collisionContext, shape)
+			: shape;
 	}
 
 	public static BlockHitResult clip(

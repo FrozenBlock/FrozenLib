@@ -19,17 +19,16 @@ package net.frozenblock.lib;
 
 import lombok.experimental.UtilityClass;
 import net.fabricmc.frozenblock.datafixer.impl.client.ClientFreezer;
-import net.frozenblock.lib.block.client.impl.shape.BlockOutlineLoader;
 import net.frozenblock.lib.cape.client.api.ClientCapeUtil;
 import net.frozenblock.lib.config.v2.ConfigSerializer;
 import net.frozenblock.lib.debug.client.gui.FrozenLibDebugScreenEntries;
 import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
 import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
-import net.frozenblock.lib.embedding.impl.view.EmbedViews;
 import net.frozenblock.lib.embedding.impl.client.BlockCulling;
 import net.frozenblock.lib.embedding.impl.client.BlockOverlays;
 import net.frozenblock.lib.embedding.impl.client.EncasedDisplays;
 import net.frozenblock.lib.embedding.impl.client.PartDisplays;
+import net.frozenblock.lib.embedding.impl.view.EmbedViews;
 import net.frozenblock.lib.entity.client.impl.spottingicon.SpottingIconHudElement;
 import net.frozenblock.lib.entity.client.impl.suffocation.ClientSuffocationState;
 import net.frozenblock.lib.entity.client.impl.suffocation.SuffocationOverlayRenderer;
@@ -83,7 +82,6 @@ public final class FrozenLibClient {
 		FileTransferEventListenerClient.init();
 		BlockOverlays.init();
 		BlockCulling.init();
-		BlockOutlineLoader.init();
 		AudioFilterLoader.init();
 		SoundBindingLoader.init();
 		BoundSoundsClient.init();

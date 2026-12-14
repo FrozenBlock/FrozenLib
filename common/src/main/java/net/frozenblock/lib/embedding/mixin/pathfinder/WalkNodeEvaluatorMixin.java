@@ -64,7 +64,7 @@ public abstract class WalkNodeEvaluatorMixin {
 	) {
 		if (!original.isEmpty() || !EmbedRulesImpl.mayHoldContent(state)) return original;
 		final FluidState logged = level.getFluidState(pos);
-		return logged.isEmpty() ? EmbeddedBlocksImpl.fillerFluid(level, pos) : logged;
+		return logged.isEmpty() ? EmbeddedBlocksImpl.getFillerFluid(level, pos) : logged;
 	}
 
 	@ModifyExpressionValue(

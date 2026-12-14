@@ -22,7 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
+import net.frozenblock.lib.block.impl.shape.load.StateShapes;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
@@ -315,6 +316,7 @@ public final class CellPartRules {
 
 	public static boolean carried(BlockState primary, List<Embed> parts, Embed part) {
 		if (!isResting(part)) return true;
+
 		final boolean stepped = StepSurfaces.stepped(primary);
 		if (stepped && part.layer() && StepSurfaces.layerAt(primary, part.offset().y) != null) return true;
 
@@ -381,7 +383,10 @@ public final class CellPartRules {
 	}
 
 	public static VoxelShape footprint(BlockGetter level, BlockPos pos, BlockState state) {
-		final VoxelShape filed = BlockShapes.body(state);
+		final VoxelShape filed = BlockShapeOverrideHelper.getAsArtificiallyPlaced(
+			BlockShapeOverrideHelper.tryGetShapeGetter(state, StateShapes::bodyShape),
+			state
+		);
 		if (filed != null) return filed;
 
 		final Optional<VoxelShape> body = EmbedRulesImpl.get(state).body();
@@ -436,8 +441,7 @@ public final class CellPartRules {
 	}
 
 	private static VoxelShape top(BlockState state) {
-		final VoxelShape surface = BlockShapes.surface(state);
-		return surface != null ? surface : shape(state);
+		return BlockShapeOverrideHelper.getSurface(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty(), shape(state));
 	}
 
 	public static boolean fillsCell(BlockState primary, @Nullable BlockState encased, List<Embed> parts) {

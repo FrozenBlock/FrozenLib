@@ -17,20 +17,26 @@
 
 package net.frozenblock.lib.block.mixin.client.shape;
 
-import net.frozenblock.lib.block.impl.shape.AnimatedSelections;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import net.frozenblock.lib.block.impl.shape.AnimationSelectionShapeHelper;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @ClientOnly
 @Mixin(Minecraft.class)
 public class MinecraftMixin {
 
-	@Inject(method = "pick(F)V", at = @At("HEAD"))
-	private void frozenLib$aimAtMovingBlocks(float partialTicks, CallbackInfo info) {
-		AnimatedSelections.updatePartialTicks(partialTicks);
+	@WrapWithCondition(
+		method = "renderFrame",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/client/Minecraft;pick(F)V"
+		)
+	)
+	private boolean frozenLib$aimAtMovingBlocks(Minecraft instance, float partialTicks) {
+		AnimationSelectionShapeHelper.updatePartialTicks(partialTicks);
+		return true;
 	}
 }

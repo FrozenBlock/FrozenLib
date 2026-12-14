@@ -319,7 +319,7 @@ public final class DividedFluids {
 
 	public static FluidState touching(BlockGetter level, BlockPos pos, FluidState fluid, @Nullable AABB box) {
 		if (box == null) return fluid;
-		if (fluid.isEmpty()) return EmbeddedBlocksImpl.fillerFluid(level, pos);
+		if (fluid.isEmpty()) return EmbeddedBlocksImpl.getFillerFluid(level, pos);
 
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return fluid;
@@ -351,7 +351,7 @@ public final class DividedFluids {
 	}
 
 	public static FluidState at(BlockGetter level, BlockPos pos, FluidState fluid, double x, double z) {
-		if (fluid.isEmpty()) return EmbeddedBlocksImpl.fillerFluid(level, pos);
+		if (fluid.isEmpty()) return EmbeddedBlocksImpl.getFillerFluid(level, pos);
 
 		final FluidState[] sides = sides(level, pos);
 		if (sides == null) return fluid;

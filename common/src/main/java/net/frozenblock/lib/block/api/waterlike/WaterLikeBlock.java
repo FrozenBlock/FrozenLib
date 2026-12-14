@@ -307,7 +307,7 @@ public interface WaterLikeBlock {
 
 	private static boolean isWaterAt(BlockGetter level, BlockPos pos) {
 		final FluidState fluid = level.getFluidState(pos);
-		return (fluid.isEmpty() ? EmbeddedBlocksImpl.fillerFluid(level, pos) : fluid).is(FluidIds.WATER);
+		return (fluid.isEmpty() ? EmbeddedBlocksImpl.getFillerFluid(level, pos) : fluid).is(FluidIds.WATER);
 	}
 
 	/**

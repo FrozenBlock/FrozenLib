@@ -29,8 +29,10 @@ import java.util.function.BooleanSupplier;
 import java.util.function.ToIntFunction;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.waterlike.WaterLikeBlock;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
+import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.embedding.impl.event.EmbedPlaceEvent;
@@ -153,6 +155,7 @@ public final class EmbeddedBlocksImpl {
 	public static boolean sectionHasParts(BlockGetter level, BlockPos pos) {
 		final ChunkAccess chunk = chunk(level, pos);
 		if (chunk == null) return false;
+
 		final int index = chunk.getSectionIndex(pos.getY());
 		return index >= 0 && index < chunk.getSectionsCount() && !CellPartStorage.of(chunk.getSection(index)).frozenLib$getParts().isEmpty();
 	}
@@ -1215,14 +1218,14 @@ public final class EmbeddedBlocksImpl {
 
 		final Vec3 local = location.subtract(pos.getX(), pos.getY(), pos.getZ());
 		int target = -1;
-		double closest = OrientedShape.distanceSqr(BlockShapes.getSelectionShape(primary, level, pos, aiming, primary.getShape(level, pos, aiming)), local);
+		double closest = OrientedShape.distanceSqr(BlockShapeOverrideHelper.getBase(primary, level, pos, aiming, primary.getShape(level, pos, aiming)), local);
 		int filler = -1;
 		double fillerDistance = Double.MAX_VALUE;
 		for (int i = 0; i < parts.size(); i++) {
 			final Embed part = parts.get(i);
 			if (CellPartRules.isMixMarker(part)) continue;
 
-			final VoxelShape selection = BlockShapes.cellSelection(part.state(), level, pos, aiming, part.state().getShape(level, pos, aiming));
+			final VoxelShape selection = BlockShapeOverrideHelper.getBaseCell(part.state(), level, pos, aiming, part.state().getShape(level, pos, aiming));
 			final double distance = OrientedShape.distanceSqr(StepSurfaces.cut(level, pos, part, selection.move(part.offset())), local);
 			if (CellPartRules.isFillerPart(part)) {
 				if (distance < fillerDistance) {
@@ -1241,8 +1244,8 @@ public final class EmbeddedBlocksImpl {
 		return filler >= 0 && fillerDistance + TIE < closest ? filler : target;
 	}
 
-	public static FluidState fillerFluid(BlockGetter level, BlockPos pos) {
-		if (!BlockShapes.hasFluidFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.getEmptyState();
+	public static FluidState getFillerFluid(BlockGetter level, BlockPos pos) {
+		if (!LoadedBlockShapeFeatures.hasFluidFillers() || !sectionHasParts(level, pos)) return LoggedFluidStorage.getEmptyState();
 
 		for (Embed part : get(level, pos)) {
 			if (!CellPartRules.isFillerPart(part)) continue;
@@ -1256,11 +1259,11 @@ public final class EmbeddedBlocksImpl {
 
 	public static BlockState waterLikeState(BlockGetter level, BlockPos pos, BlockState host) {
 		if (host.getBlock() instanceof WaterLikeBlock || !EmbedRulesImpl.mayHoldContent(host)) return host;
-		final BlockState filler = filler(level, pos);
+		final BlockState filler = getFillerPartState(level, pos);
 		return filler != null && filler.getBlock() instanceof WaterLikeBlock ? filler : host;
 	}
 
-	public static @Nullable BlockState filler(BlockGetter level, BlockPos pos) {
+	public static @Nullable BlockState getFillerPartState(BlockGetter level, BlockPos pos) {
 		for (Embed part : get(level, pos)) {
 			if (CellPartRules.isFillerPart(part)) return part.state();
 		}
@@ -1316,7 +1319,7 @@ public final class EmbeddedBlocksImpl {
 		if (isFillerState(neighbourState)) return !filler.skipRendering(neighbourState, directionToNeighbour);
 		if (!EmbedRulesImpl.mayHoldContent(neighbourState)) return true;
 
-		final BlockState around = filler(level, neighbourPos);
+		final BlockState around = getFillerPartState(level, neighbourPos);
 		return around == null || !filler.skipRendering(around, directionToNeighbour);
 	}
 

@@ -29,7 +29,8 @@ public record StateShapes(
 	@Nullable ShapeGetter collisionShape,
 	@Nullable ShapeGetter bodyShape,
 	@Nullable ShapeGetter surfaceShape,
-	@Nullable Direction[] connections
+	@Nullable Direction[] connections,
+	int reachMask
 ) {
 	public static final BlockAttachmentKey<Map<BlockState, StateShapes>> ATTACHMENT_KEY = BlockAttachmentKey.create(() -> "StateShapesByState (FrozenLib)");
 }

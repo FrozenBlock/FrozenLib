@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
 import net.frozenblock.lib.embedding.impl.EmbedTypes;
@@ -121,7 +121,7 @@ public final class LoggedFluidFlow {
 	private static VoxelShape shapedShape(BlockGetter level, BlockPos pos, BlockState state) {
 		if (state.getBlock().hasDynamicShape() || state.hasOffsetFunction()) return Shapes.or(state.getCollisionShape(level, pos), state.getShape(level, pos));
 
-		final int generation = BlockShapes.generation();
+		final int generation = BlockShapeCompilerHelper.generation();
 		if (shapedGeneration != generation) {
 			SHAPED_SHAPES.clear();
 			shapedGeneration = generation;
@@ -249,7 +249,7 @@ public final class LoggedFluidFlow {
 		private int generation = Integer.MIN_VALUE;
 
 		private Caches current() {
-			final int generation = BlockShapes.generation();
+			final int generation = BlockShapeCompilerHelper.generation();
 			if (this.generation != generation) {
 				this.openings.clear();
 				this.floors.clear();

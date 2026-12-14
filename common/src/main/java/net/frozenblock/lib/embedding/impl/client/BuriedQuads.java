@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.StepSurfaces;
 import net.mehvahdjukaar.candlelight.api.ClientOnly;
@@ -102,7 +102,7 @@ public final class BuriedQuads {
 	 * A block buries its own faces only where its occlusion is its outline, as occlusion can fill gaps its model leaves open.
 	 */
 	private static boolean occlusionIsOutline(BlockState state) {
-		final int current = BlockShapes.generation();
+		final int current = BlockShapeCompilerHelper.generation();
 		if (generation != current) {
 			OUTLINED.clear();
 			generation = current;

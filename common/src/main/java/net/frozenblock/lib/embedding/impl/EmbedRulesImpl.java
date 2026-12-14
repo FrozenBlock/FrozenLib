@@ -388,7 +388,7 @@ public final class EmbedRulesImpl {
 
 	private static Set<Block> members(Identifier family) {
 		final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
-		BuiltInRegistries.BLOCK.get(BlockEmbedFamilies.blockMembers(family)).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
+		BuiltInRegistries.BLOCK.get(FrozenLibEmbedBlockTags.bindFamily(family)).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
 
 		for (Block block : List.copyOf(blocks)) {
 			final Item item = block.asItem();

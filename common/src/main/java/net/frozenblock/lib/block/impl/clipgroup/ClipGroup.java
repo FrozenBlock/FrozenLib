@@ -67,7 +67,7 @@ public record ClipGroup(HolderSet<Block> blocks) {
 		final BlockState startState = level.getBlockState(start);
 		ClipGroup[] joined = join(registry, startState);
 		if (joined == null && EmbedRulesImpl.mayHoldContent(startState)) {
-			final BlockState filler = EmbeddedBlocksImpl.filler(level, start);
+			final BlockState filler = EmbeddedBlocksImpl.getFillerPartState(level, start);
 			if (filler != null) joined = join(registry, filler);
 		}
 

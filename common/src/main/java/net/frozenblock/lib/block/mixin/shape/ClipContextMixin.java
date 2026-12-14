@@ -19,7 +19,7 @@ package net.frozenblock.lib.block.mixin.shape;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.SelectionClip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -55,7 +55,7 @@ public class ClipContextMixin implements SelectionClip {
 		@Local(argsOnly = true) BlockGetter level,
 		@Local(argsOnly = true) BlockPos pos
 	) {
-		return this.block == ClipContext.Block.OUTLINE ? BlockShapes.cellSelection(state, level, pos, this.collisionContext, shape) : shape;
+		return this.block == ClipContext.Block.OUTLINE ? BlockShapeOverrideHelper.getBaseCell(state, level, pos, this.collisionContext, shape) : shape;
 	}
 
 	@Unique

@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,7 +57,7 @@ public final class FluidSides {
 	public static @Nullable Sides of(BlockState state) {
 		if (!EmbedRulesImpl.dividesFluids(state)) return null;
 
-		final int current = BlockShapes.generation();
+		final int current = BlockShapeCompilerHelper.generation();
 		if (generation != current) {
 			CACHE.clear();
 			generation = current;

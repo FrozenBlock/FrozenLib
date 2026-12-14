@@ -21,14 +21,14 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import net.frozenblock.lib.block.impl.clipgroup.ClipGroupContext;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.ClipSections;
-import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.frozenblock.lib.embedding.impl.StepSurfaces;
+import net.frozenblock.lib.embedding.impl.fluid.DividedFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -116,6 +116,8 @@ public abstract class ClipContextMixin implements ClipSections {
 	@Unique
 	private VoxelShape frozenLib$memberShape(BlockState state, BlockGetter level, BlockPos pos) {
 		final VoxelShape shape = this.block.get(state, level, pos, this.collisionContext);
-		return this.block == ClipContext.Block.OUTLINE ? BlockShapes.cellSelection(state, level, pos, this.collisionContext, shape) : shape;
+		return this.block == ClipContext.Block.OUTLINE
+			? BlockShapeOverrideHelper.getBaseCell(state, level, pos, this.collisionContext, shape)
+			: shape;
 	}
 }

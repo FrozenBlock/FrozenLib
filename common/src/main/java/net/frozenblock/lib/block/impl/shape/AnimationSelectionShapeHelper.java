@@ -17,12 +17,10 @@
 
 package net.frozenblock.lib.block.impl.shape;
 
-import java.util.ArrayList;
 import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -47,12 +45,12 @@ import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 @UtilityClass
-public final class AnimatedSelections {
+public final class AnimationSelectionShapeHelper {
 	private static final Vec3 BOTTOM_CENTER = Vec3.atBottomCenterOf(BlockPos.ZERO);
 	private static final Direction[] DIRECTIONS = Direction.values();
 	private static final ShapeGetter[] MOVED = new ShapeGetter[DIRECTIONS.length];
 	private static final ShapeGetter[] LIDS = new ShapeGetter[DIRECTIONS.length];
-	private static volatile float partialTick = 1F;
+	private static volatile float partialTicks = 1F;
 	@Nullable private static List<BlockState> states;
 
 	static {
@@ -75,10 +73,10 @@ public final class AnimatedSelections {
 	}
 
 	public static void updatePartialTicks(float partialTicks) {
-		AnimatedSelections.partialTick = partialTicks;
+		AnimationSelectionShapeHelper.partialTicks = partialTicks;
 	}
 
-	static @Nullable ShapeGetter getter(BlockState state) {
+	public static @Nullable ShapeGetter tryGetAnimatedShape(BlockState state) {
 		if (!state.hasBlockEntity()) return null;
 
 		final Block block = state.getBlock();
@@ -87,23 +85,10 @@ public final class AnimatedSelections {
 		return null;
 	}
 
-	static synchronized List<BlockState> states() {
-		List<BlockState> known = states;
-		if (known == null) {
-			known = new ArrayList<>();
-			for (Block block : BuiltInRegistries.BLOCK) {
-				if (block instanceof MovingPistonBlock || block instanceof ShulkerBoxBlock) known.addAll(block.getStateDefinition().getPossibleStates());
-			}
-			known = List.copyOf(known);
-			states = known;
-		}
-		return known;
-	}
-
 	static VoxelShape shape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		final BlockEntity entity = level.getBlockEntity(pos);
-		final float patrialTicks = level instanceof Level world && world.isClientSide() ? partialTick : 1F;
-		if (entity instanceof PistonMovingBlockEntity moving) return moving(moving, level, pos, context, patrialTicks);
+		final float patrialTicks = level instanceof Level world && world.isClientSide() ? partialTicks : 1F;
+		if (entity instanceof PistonMovingBlockEntity moving) return getMovingPistonShape(moving, level, pos, context, patrialTicks);
 		if (entity instanceof ShulkerBoxBlockEntity box && state.getBlock() instanceof ShulkerBoxBlock) {
 			final AABB lid = Shulker.getProgressAabb(1F, state.getValue(ShulkerBoxBlock.FACING), 0.5F * box.getProgress(patrialTicks), BOTTOM_CENTER);
 			return Shapes.create(lid);
@@ -111,23 +96,31 @@ public final class AnimatedSelections {
 		return state.getShape(level, pos, context);
 	}
 
-	private static VoxelShape moving(PistonMovingBlockEntity moving, BlockGetter level, BlockPos pos, CollisionContext context, float partialTicks) {
+	private static VoxelShape getMovingPistonShape(
+		PistonMovingBlockEntity moving,
+		BlockGetter level,
+		BlockPos pos,
+		CollisionContext context,
+		float partialTicks
+	) {
 		final float progress = moving.getProgress(partialTicks);
-		BlockState shown = moving.getMovedState();
+		BlockState movedState = moving.getMovedState();
 		VoxelShape base = Shapes.empty();
-		if (shown.is(Blocks.PISTON_HEAD)) {
-			shown = shown.setValue(PistonHeadBlock.SHORT, progress <= 0.5F);
-		} else if (moving.isSourcePiston() && !moving.isExtending() && shown.getBlock() instanceof PistonBaseBlock) {
-			final BlockState extended = shown.setValue(PistonBaseBlock.EXTENDED, true);
-			base = BlockShapes.getSelectionShape(extended, level, pos, context, extended.getShape(level, pos, context));
-			shown = Blocks.PISTON_HEAD.defaultBlockState()
-				.setValue(PistonHeadBlock.TYPE, shown.is(Blocks.STICKY_PISTON) ? PistonType.STICKY : PistonType.DEFAULT)
-				.setValue(PistonHeadBlock.FACING, shown.getValue(PistonBaseBlock.FACING))
+
+		if (movedState.is(Blocks.PISTON_HEAD)) {
+			movedState = movedState.setValue(PistonHeadBlock.SHORT, progress <= 0.5F);
+		} else if (moving.isSourcePiston() && !moving.isExtending() && movedState.getBlock() instanceof PistonBaseBlock) {
+			final BlockState extended = movedState.setValue(PistonBaseBlock.EXTENDED, true);
+			base = BlockShapeOverrideHelper.getBase(extended, level, pos, context, extended.getShape(level, pos, context));
+			movedState = Blocks.PISTON_HEAD.defaultBlockState()
+				.setValue(PistonHeadBlock.TYPE, movedState.is(Blocks.STICKY_PISTON) ? PistonType.STICKY : PistonType.DEFAULT)
+				.setValue(PistonHeadBlock.FACING, movedState.getValue(PistonBaseBlock.FACING))
 				.setValue(PistonHeadBlock.SHORT, progress >= 0.5F);
 		}
-		if (shown.isAir()) return base;
 
-		final VoxelShape own = BlockShapes.getSelectionShape(shown, level, pos, context, shown.getShape(level, pos, context));
+		if (movedState.isAir()) return base;
+
+		final VoxelShape own = BlockShapeOverrideHelper.getBase(movedState, level, pos, context, movedState.getShape(level, pos, context));
 		final VoxelShape moved = own.move(moving.getXOff(partialTicks), moving.getYOff(partialTicks), moving.getZOff(partialTicks));
 		return base.isEmpty() ? moved : OrientedShape.or(base, moved);
 	}

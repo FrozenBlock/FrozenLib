@@ -24,8 +24,10 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.block.impl.shape.OrientedShape;
+import net.frozenblock.lib.block.impl.shape.load.StateShapes;
 import net.frozenblock.lib.embedding.api.Embed;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -72,7 +74,7 @@ public final class StepSurfaces {
 	}
 
 	private static Surface surfaceOf(BlockState host) {
-		final int current = BlockShapes.generation();
+		final int current = BlockShapeCompilerHelper.generation();
 		if (generation != current) {
 			STATES.clear();
 			BY_SHAPE.clear();
@@ -239,7 +241,10 @@ public final class StepSurfaces {
 	}
 
 	public static VoxelShape surface(BlockState host) {
-		final VoxelShape filed = BlockShapes.surface(host);
+		final VoxelShape filed = BlockShapeOverrideHelper.getAsArtificiallyPlaced(
+			BlockShapeOverrideHelper.tryGetShapeGetter(host, StateShapes::surfaceShape),
+			host
+		);
 		if (filed != null) return filed;
 
 		final VoxelShape collision = host.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);

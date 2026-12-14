@@ -19,7 +19,7 @@ package net.frozenblock.lib.block.mixin.shape;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.phys.BlockHitResult;
@@ -46,7 +46,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 		Vec3 distance,
 		@Local(name = "blockHit") BlockHitResult blockHit
 	) {
-		return BlockShapes.onReachingSelection(this.player.level(), blockHit.getBlockPos(), blockHit.getLocation(), CollisionContext.of(this.player))
+		return BlockShapeOverrideHelper.onReachingSelection(this.player.level(), blockHit.getBlockPos(), blockHit.getLocation(), CollisionContext.of(this.player))
 			? Vec3.ZERO
 			: distance;
 	}

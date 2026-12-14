@@ -24,7 +24,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.frozenblock.lib.registry.FrozenLibBuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,7 +65,7 @@ public interface ShapeDefinition {
 		return false;
 	}
 
-	default ShapeGetter compileSpecialCase(BlockState state, BlockShapes.Compile compile) {
+	default ShapeGetter compileSpecialCase(BlockState state, BlockShapeCompilerHelper.Compile compile) {
 		throw new IllegalStateException("Attempted to compile special case for: [" + state + ", " + this + ", role[" + compile.role().name() + "]");
 	}
 }

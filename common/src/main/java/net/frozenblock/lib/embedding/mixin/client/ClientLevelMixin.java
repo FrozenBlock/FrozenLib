@@ -93,7 +93,7 @@ public abstract class ClientLevelMixin {
 		FluidState fluid,
 		@Local(argsOnly = true) BlockPos.MutableBlockPos pos
 	) {
-		return fluid.isEmpty() ? EmbeddedBlocksImpl.fillerFluid(ClientLevel.class.cast(this), pos) : fluid;
+		return fluid.isEmpty() ? EmbeddedBlocksImpl.getFillerFluid(ClientLevel.class.cast(this), pos) : fluid;
 	}
 
 	@Inject(method = "doAddParticle", at = @At("HEAD"))

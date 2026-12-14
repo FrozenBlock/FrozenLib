@@ -22,7 +22,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
@@ -83,14 +84,7 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 			);
 		}
 
-		if (role == ShapeGetter.Role.OUTLINE) {
-			return getFromCacheOrCreate.apply(
-				new Key(this.shape, role),
-				() -> vanilla(this.shape)
-			);
-		}
-
-		return vanilla(this.shape, role, state, BlockShapes.horizontalOffset(state), BlockShapes.downwardOffset(state));
+		return vanilla(this.shape, role, state, BlockShapeCompilerHelper.horizontalOffset(state), BlockShapeCompilerHelper.downwardOffset(state));
 	}
 
 	@Override
@@ -104,7 +98,7 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 	}
 
 	@Override
-	public ShapeGetter compileSpecialCase(BlockState state, BlockShapes.Compile compile) {
+	public ShapeGetter compileSpecialCase(BlockState state, BlockShapeCompilerHelper.Compile compile) {
 		if (this.shape != Type.SELECTION || compile.role() != ShapeGetter.Role.COLLISION) {
 			throw new IllegalStateException(
 				"Trying to compile typed shape definition as special case, but isn't a special case: "
@@ -115,22 +109,22 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 		return getShapeGetterForSelectionTypeCollision(state, compile);
 	}
 
-	public static ShapeGetter getShapeGetterForSelectionTypeCollision(BlockState state, BlockShapes.Compile compile) {
+	public static ShapeGetter getShapeGetterForSelectionTypeCollision(BlockState state, BlockShapeCompilerHelper.Compile compile) {
 		final ShapeDefinition selectionShapeDefinition = compile.selection() == null
 			? OUTLINE
 			: compile.selection();
 
-		final ShapeGetter shapeGetter = BlockShapes.compile(
+		final ShapeGetter shapeGetter = BlockShapeCompilerHelper.compile(
 			selectionShapeDefinition,
 			state,
-			new BlockShapes.Compile(compile.role(), compile.compiled(), compile.reportMissingProblem(), compile.onReachesTooFar(), null, false)
+			new BlockShapeCompilerHelper.Compile(compile.role(), compile.compiled(), compile.reportMissingProblem(), compile.onReachesTooFar(), null, false)
 		);
 
-		return BlockShapes.moving(shapeGetter, state, compile.supportsRandomOffset(), compile.compiled());
+		return BlockShapeCompilerHelper.maybeWrapForOffset(shapeGetter, state, compile.supportsRandomOffset(), compile.compiled());
 	}
 
 	static ShapeGetter vanilla(Type type) {
-		return new ShapeGetter(getModeFor(type, ShapeGetter.Role.OUTLINE), ShapeGetter.Role.OUTLINE, null, ShapeGetter.NO_PARTS, null, false);
+		return new ShapeGetter(getModeFor(type, ShapeGetter.Role.BASE), ShapeGetter.Role.BASE, null, ShapeGetter.NO_PARTS, null, false);
 	}
 
 	/**
@@ -147,10 +141,10 @@ public record TypedShapeDefinition(Type shape) implements ShapeDefinition {
 		if (state.getBlock().hasDynamicShape()) return ShapeGetter.BLOCK_SHAPE_MAXIMUM_BOUNDS;
 
 		final VoxelShape shape = switch (mode) {
-			case COLLISION -> BlockShapes.vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
+			case COLLISION -> BlockShapeOverrideHelper.getCollisionShapeFromVanillaMethod(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			case INTERACTION -> state.getInteractionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			case OWN -> role == ShapeGetter.Role.COLLISION
-				? BlockShapes.vanillaCollision(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())
+				?  BlockShapeOverrideHelper.getCollisionShapeFromVanillaMethod(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())
 				: state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			default -> state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 		};

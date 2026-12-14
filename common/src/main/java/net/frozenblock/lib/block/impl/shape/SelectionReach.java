@@ -20,6 +20,7 @@ package net.frozenblock.lib.block.impl.shape;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.impl.clipgroup.ClipGroupContext;
 import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
+import net.frozenblock.lib.block.impl.shape.feature.Reach;
 import net.frozenblock.lib.embedding.impl.EmbeddedBlocksImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -49,7 +50,7 @@ public final class SelectionReach {
 	 * @return the nearer of that and any neighboring selection reaching into the tile, credited to its own block
 	 */
 	public static @Nullable BlockHitResult clip(BlockGetter level, ClipContext context, BlockPos pos, @Nullable BlockHitResult hit) {
-		final LoadedBlockShapeFeatures.Reach reach = LoadedBlockShapeFeatures.getReach();
+		final Reach reach = LoadedBlockShapeFeatures.getReach();
 		final int[] offsets = reach.offsets();
 		if (offsets.length == 0 || !((SelectionClip) context).frozenLib$aimsAtSelections()) return hit;
 
@@ -135,9 +136,9 @@ public final class SelectionReach {
 			}
 
 			final BlockState state = chunk.getBlockState(owner);
-			if ((reach.of(state) & 1 << bit) == 0 || ((ClipGroupContext) context).frozenLib$passesThrough(state)) continue;
+			if ((reach.of(state) & 1 << bit) == Reach.DEFAULT_REACH_MASK || ((ClipGroupContext) context).frozenLib$passesThrough(state)) continue;
 
-			final ShapeGetter getter = BlockShapes.selectionGetter(state);
+			final ShapeGetter getter = BlockShapeOverrideHelper.getBaseOrAnimatedSelection(state);
 			final AABB bounds = getter == null ? null : getter.reachBounds();
 			if (bounds == null) continue;
 

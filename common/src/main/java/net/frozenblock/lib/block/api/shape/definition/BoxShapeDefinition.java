@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -146,7 +146,7 @@ public record BoxShapeDefinition(
 		final double zAngle = Angle.tryResolve(this.zAngle, state, onBlockStatePropertyMissing);
 		return getFromCacheOrCreate.apply(
 			new Key(this, xAngle, yAngle, zAngle, role),
-			() -> ShapeGetter.fixed(BlockShapes.getVoxelShapeFromBoxDefinition(this, xAngle, yAngle, zAngle), role, false)
+			() -> ShapeGetter.fixed(BlockShapeCompilerHelper.getVoxelShapeFromBoxDefinition(this, xAngle, yAngle, zAngle), role, false)
 		);
 	}
 

@@ -34,14 +34,13 @@ import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
 import net.frozenblock.lib.block.api.shape.BlockShapeOverride;
 import net.frozenblock.lib.block.api.shape.definition.ConnectionDefinition;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
-import net.frozenblock.lib.block.impl.shape.AnimatedSelections;
+import net.frozenblock.lib.block.impl.shape.AnimationSelectionShapeHelper;
 import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
-import net.frozenblock.lib.block.impl.shape.BlockShapes;
+import net.frozenblock.lib.block.impl.shape.BlockShapeCompilerHelper;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
 import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
 import net.frozenblock.lib.block.impl.shape.feature.Reach;
 import net.frozenblock.lib.block.impl.shape.mod_compat.ShapeCompat;
-import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.BlockPos;
@@ -101,10 +100,10 @@ public final class BlockShapeLoader {
 							stateBuilder.putBaseShape(
 								key,
 								baseDefinition,
-								pending -> BlockShapes.shape(
+								pending -> BlockShapeCompilerHelper.compileAndMaybeWrapShape(
 									baseDefinition,
 									state,
-									new BlockShapes.Compile(
+									new BlockShapeCompilerHelper.Compile(
 										ShapeGetter.Role.BASE,
 										compiled,
 										pending::reportMissingProperty,
@@ -261,6 +260,9 @@ public final class BlockShapeLoader {
 				});
 			}
 
+			// TODO: is this the right spot for it?
+			LoadedBlockShapeFeatures.setReach(computeReachInfoAndSet(shapeMap));
+
 			final Map<Block, Map<BlockState, StateShapes>> blockStateShapesByBlock = new Reference2ObjectOpenHashMap<>();
 			for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> stateAndBuilder : shapeMap.entrySet()) {
 				final BlockState state = stateAndBuilder.getKey();
@@ -311,7 +313,7 @@ public final class BlockShapeLoader {
 
 				if (!LoadedBlockShapeFeatures.hasDiagonalCollisions()
 					&& newCollisionShape != null
-					&& (ShapeGetter.reach(newCollisionShape.reachBounds()) & DIAGONALS) != 0
+					&& (ShapeGetter.computeReachMask(newCollisionShape.reachBounds()) & DIAGONALS) != Reach.DEFAULT_REACH_MASK
 				) {
 					LoadedBlockShapeFeatures.setHasDiagonalCollisions(true);
 				}
@@ -327,50 +329,48 @@ public final class BlockShapeLoader {
 				if (bodyShape == null) break bodyChecks;
 
 				@Nullable final VoxelShape placedBodyShape = BlockShapeOverrideHelper.getAsArtificiallyPlaced(isRemove ? null : bodyShape, state);
-				state.frozenLib$setHasFillerShape(placedBodyShape != null && placedBodyShape.isEmpty());
+				final boolean isFiller = placedBodyShape != null && placedBodyShape.isEmpty();
+				state.frozenLib$setHasFillerShape(isFiller);
+				if (isFiller && !state.getFluidState().isEmpty()) LoadedBlockShapeFeatures.setHasFluidFillers(true);
 			}
 
 			ShapeCompat.refresh(state);
 		}
 	}
 
-	private static LoadedBlockShapeFeatures.Reach computeReach(Map<BlockState, StateShapes> shapesByState) {
-		final int length = shapesByState.size();
-
-		// FIXME: we need docs on the significance of 27, 6, and 3 here. what do they do?
+	private static Reach computeReachInfoAndSet(BlockShapeMap shapeMap) {
+		// TODO: we need docs or a comment on the significance of 27, 6, and 3 here. what do they do?
 		final double[] reached = new double[27 * 6];
 		for (int bit = 0; bit < 27; bit++) {
 			Arrays.fill(reached, bit * 6, bit * 6 + 3, Double.POSITIVE_INFINITY);
 			Arrays.fill(reached, bit * 6 + 3, bit * 6 + 6, Double.NEGATIVE_INFINITY);
 		}
 
-		final int[] masks = new int[length];
 		int union = 0;
-		for (Map.Entry<BlockState, StateShapes> entry : shapesByState.entrySet()) {
-			final BlockState state = entry.getKey();
-			final StateShapes shapes = entry.getValue();
-			@Nullable final ShapeGetter baseShape = shapes.baseShape();
-
-			if (baseShape != null) union |= Reach.reaching(masks, reached, baseShape.reachBounds());
+		for (Map.Entry<BlockState, BlockShapeMap.StateBuilder> entry : shapeMap.entrySet()) {
+			final BlockShapeMap.StateBuilder stateBuilder = entry.getValue();
+			@Nullable final ShapeGetter baseShape = stateBuilder.baseShape();
+			if (baseShape != null) {
+				union |= Reach.computeReachMaskAndUpdatedReached(stateBuilder::putReachMask, reached, baseShape.reachBounds());
+			} else {
+				@Nullable final ShapeGetter animatedShape = AnimationSelectionShapeHelper.tryGetAnimatedShape(entry.getKey());
+				if (animatedShape != null) union |= Reach.computeReachMaskAndUpdatedReached(stateBuilder::putReachMask, reached, animatedShape.reachBounds());
+			}
 		}
 
-		for (BlockState state : AnimatedSelections.states()) {
-			final int index = EmbedRulesImpl.stateIndex(state);
-			final ShapeGetter animated = AnimatedSelections.getter(state);
-			if (index < length && animated != null && tableGetter(data, drawn, locks, index) == null) union |= reaching(masks, reached, index, animated.reachBounds());
-		}
 		if (union == 0) return Reach.NONE;
 
 		final int[] offsets = new int[Integer.bitCount(union)];
 		final double[] regions = new double[offsets.length * 6];
 		int next = 0;
+		// TODO: please comment on what's going on
 		for (int bits = union; bits != 0; bits &= bits - 1) {
 			final int bit = Integer.numberOfTrailingZeros(bits);
 			System.arraycopy(reached, bit * 6, regions, next * 6, 6);
 			offsets[next++] = bit;
 		}
 
-		return new Reach(masks, offsets, regions);
+		return new Reach(offsets, regions);
 	}
 
 	private static void compileGroup(
@@ -396,7 +396,7 @@ public final class BlockShapeLoader {
 				compileSupportsRandomOffset = pending.supportsRandomOffset();
 			}
 
-			final BlockShapes.Compile compile = new BlockShapes.Compile(
+			final BlockShapeCompilerHelper.Compile compile = new BlockShapeCompilerHelper.Compile(
 				ShapeGetter.Role.COLLISION,
 				compiled,
 				pending::reportMissingProperty,
@@ -407,7 +407,7 @@ public final class BlockShapeLoader {
 
 			onShapeGetterCreated.accept(
 				stateBuilder,
-				BlockShapes.shape(
+				BlockShapeCompilerHelper.compileAndMaybeWrapShape(
 					pending.definition(),
 					state,
 					compile,

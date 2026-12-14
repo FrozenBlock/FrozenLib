@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibEarlyConstants;
-import net.frozenblock.lib.block.impl.shape.BlockShapePacket;
+
 import net.frozenblock.lib.cape.api.CapeUtil;
 import net.frozenblock.lib.cape.impl.networking.CapeCustomizePacket;
 import net.frozenblock.lib.cape.impl.networking.LoadCapeRepoPacket;
@@ -107,7 +107,6 @@ public final class FrozenLibNetworking {
 		NetworkingHelper.registerS2CPayloadType(WindAccessPacket.PACKET_TYPE, WindAccessPacket.CODEC);
 
 		NetworkingHelper.registerS2CPayloadType(EmbedFamiliesPacket.PACKET_TYPE, EmbedFamiliesPacket.STREAM_CODEC);
-		NetworkingHelper.registerS2CPayloadType(BlockShapePacket.PACKET_TYPE, BlockShapePacket.STREAM_CODEC);
 		NetworkingHelper.registerS2CPayloadType(LoggedFluidsChunkPacket.PACKET_TYPE, LoggedFluidsChunkPacket.STREAM_CODEC);
 		NetworkingHelper.registerS2CPayloadType(LoggedFluidsUpdatePacket.PACKET_TYPE, LoggedFluidsUpdatePacket.STREAM_CODEC);
 		NetworkingHelper.registerS2CPayloadType(CellContentsChunkPacket.PACKET_TYPE, CellContentsChunkPacket.STREAM_CODEC);

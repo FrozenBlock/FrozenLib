@@ -145,7 +145,7 @@ public final class ShapeGetter {
 	/**
 	 * @return the neighbors a shape within the bounds reaches, as {@link #bit} bits
 	 */
-	public static int reach(@Nullable AABB bounds) {
+	public static int computeReachMask(@Nullable AABB bounds) {
 		return bounds == null ? 0 : mask(bounds);
 	}
 
@@ -171,19 +171,19 @@ public final class ShapeGetter {
 	}
 
 	/**
-	 * @param own vanilla's shape of the getter's kind: the outline for outlines and selections, the collision for collisions
+	 * @param original vanilla's shape of the getter's kind: the outline for outlines and selections, the collision for collisions
 	 */
-	public VoxelShape get(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape own) {
+	public VoxelShape get(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
 		return switch (this.mode) {
 			case FIXED -> this.fixed;
-			case OWN -> this.reached(own);
+			case OWN -> this.reached(original);
 			case OUTLINE -> this.reached(state.getShape(level, pos, context));
-			case COLLISION -> this.reached(BlockShapes.vanillaCollision(state, level, pos, context));
+			case COLLISION -> this.reached( BlockShapeOverrideHelper.getCollisionShapeFromVanillaMethod(state, level, pos, context));
 			case INTERACTION -> this.reached(state.getInteractionShape(level, pos));
-			case SELECTION -> BlockShapes.getSelectionShape(state, level, pos, context, own);
-			case UNION -> this.union(state, level, pos, context, own);
+			case SELECTION -> BlockShapeOverrideHelper.getBase(state, level, pos, context, original);
+			case UNION -> this.union(state, level, pos, context, original);
 			case OFFSET -> this.moved(state.getOffset(pos)).full;
-			case ANIMATED -> this.reached(AnimatedSelections.shape(state, level, pos, context));
+			case ANIMATED -> this.reached(AnimationSelectionShapeHelper.shape(state, level, pos, context));
 		};
 	}
 

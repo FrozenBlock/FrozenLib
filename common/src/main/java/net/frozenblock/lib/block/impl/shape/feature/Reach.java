@@ -17,8 +17,10 @@
 
 package net.frozenblock.lib.block.impl.shape.feature;
 
+import java.util.function.Consumer;
+import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.block.impl.shape.ShapeGetter;
-import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.block.impl.shape.load.StateShapes;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -30,24 +32,23 @@ import org.jetbrains.annotations.Nullable;
  * @param offsets every neighbor any selection may reach
  * @param regions per offset, the box in that neighbor holding every selection that reaches it, as min and max corners
  */
-public record Reach(int[] masks, int[] offsets, double[] regions) {
-	private static final Reach NONE = new Reach(new int[0], new int[0], new double[0]);
+public record Reach(int[] offsets, double[] regions) {
+	public static final int DEFAULT_REACH_MASK = 0;
+	public static final Reach NONE = new Reach(new int[0], new double[0]);
 
 	public int of(BlockState state) {
-		final int[] masks = this.masks;
-		if (masks.length == 0) return 0;
-		final int index = EmbedRulesImpl.stateIndex(state);
-		return index < masks.length ? masks[index] : 0;
+		@Nullable final StateShapes stateShapes = BlockShapeOverrideHelper.tryGetStateShapes(state);
+		if (stateShapes == null) return DEFAULT_REACH_MASK;
+		return stateShapes.reachMask();
 	}
 
-	// FIXME: what does this do? could we have docs or a better name?
-	// FIXME: break away from indices, perhaps use a block attachment
-	public static int reaching(int[] masks, double[] reached, int index, @Nullable AABB bounds) {
-		final int mask = ShapeGetter.reach(bounds);
-		if (mask == 0) return 0;
+	// FIXME: could we have docs or a better name?
+	public static int computeReachMaskAndUpdatedReached(Consumer<Integer> onReachMaskComputed, double[] reached, @Nullable AABB bounds) {
+		final int mask = ShapeGetter.computeReachMask(bounds);
+		onReachMaskComputed.accept(mask);
+		if (mask == DEFAULT_REACH_MASK) return DEFAULT_REACH_MASK;
 
-		masks[index] = mask;
-		for (int bits = mask; bits != 0; bits &= bits - 1) {
+		for (int bits = mask; bits != DEFAULT_REACH_MASK; bits &= bits - 1) {
 			final int bit = Integer.numberOfTrailingZeros(bits);
 			final int x = bit / 9 - 1;
 			final int y = bit / 3 % 3 - 1;

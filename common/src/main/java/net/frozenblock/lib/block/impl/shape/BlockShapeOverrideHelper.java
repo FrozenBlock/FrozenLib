@@ -22,6 +22,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.impl.shape.feature.LoadedBlockShapeFeatures;
+import net.frozenblock.lib.block.impl.shape.feature.Reach;
 import net.frozenblock.lib.block.impl.shape.load.StateShapes;
 import net.frozenblock.lib.block.mixin.shape.BlockBehaviourAccessor;
 import net.minecraft.core.BlockPos;
@@ -48,14 +49,14 @@ public final class BlockShapeOverrideHelper {
 		return block.frozenLib$getAttached(StateShapes.ATTACHMENT_KEY);
 	}
 
-	private static @Nullable StateShapes tryGetStateShapes(BlockState state) {
+	public static @Nullable StateShapes tryGetStateShapes(BlockState state) {
 		final Map<BlockState, StateShapes> stateShapes = tryGetStateShapes(state.getBlock());
 		if (stateShapes == null) return null;
 
 		return stateShapes.get(state);
 	}
 
-	private static @Nullable ShapeGetter tryGetShapeGetter(BlockState state, Function<StateShapes, ShapeGetter> shapeSelector) {
+	public static @Nullable ShapeGetter tryGetShapeGetter(BlockState state, Function<StateShapes, ShapeGetter> shapeSelector) {
 		final StateShapes stateShapes = tryGetStateShapes(state);
 		if (stateShapes == null) return null;
 
@@ -95,6 +96,11 @@ public final class BlockShapeOverrideHelper {
 
 	public static VoxelShape getBaseCell(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
 		return getShapeForTypeOrOriginal(state, StateShapes::baseShape, level, pos, context, original, true);
+	}
+
+	static @Nullable ShapeGetter getBaseOrAnimatedSelection(BlockState state) {
+		final ShapeGetter getter = BlockShapeOverrideHelper.tryGetShapeGetter(state, StateShapes::baseShape);
+		return getter != null ? getter : AnimationSelectionShapeHelper.tryGetAnimatedShape(state);
 	}
 
 	public static VoxelShape getCollision(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape original) {
@@ -152,7 +158,8 @@ public final class BlockShapeOverrideHelper {
 
 	public static boolean onReachingSelection(BlockGetter level, BlockPos pos, Vec3 location, CollisionContext context) {
 		final BlockState state = level.getBlockState(pos);
-		if (LoadedBlockShapeFeatures.getReach().of(state) == 0) return false;
+		@Nullable final StateShapes stateShapes = tryGetStateShapes(state);
+		if (stateShapes == null || stateShapes.reachMask() == Reach.DEFAULT_REACH_MASK) return false;
 
 		final VoxelShape shape = getBase(state, level, pos, context, state.getShape(level, pos, context));
 		return !shape.isEmpty() && OrientedShape.distanceSqr(shape, location.subtract(pos.getX(), pos.getY(), pos.getZ())) <= ON_SELECTION_SQR;

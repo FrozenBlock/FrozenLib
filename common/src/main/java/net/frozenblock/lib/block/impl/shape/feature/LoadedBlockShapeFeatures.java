@@ -18,9 +18,6 @@
 package net.frozenblock.lib.block.impl.shape.feature;
 
 import lombok.experimental.UtilityClass;
-import net.frozenblock.lib.block.impl.shape.ShapeGetter;
-import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -28,6 +25,7 @@ import org.jetbrains.annotations.ApiStatus;
 public final class LoadedBlockShapeFeatures {
 	private static boolean HAS_LARGE_SHAPES = false;
 	private static boolean HAS_DIAGONAL_COLLISIONS = false;
+	private static boolean HAS_FLUID_FILLERS = false;
 	private static Reach REACH = Reach.NONE;
 
 	public static void setHasLargeShapes(boolean hasLargeShapes) {
@@ -46,6 +44,14 @@ public final class LoadedBlockShapeFeatures {
 		return HAS_DIAGONAL_COLLISIONS;
 	}
 
+	public static void setHasFluidFillers(boolean hasFluidFillers) {
+		HAS_FLUID_FILLERS = hasFluidFillers;
+	}
+
+	public static boolean hasFluidFillers() {
+		return HAS_FLUID_FILLERS;
+	}
+
 	public static void setReach(Reach reach) {
 		REACH = reach;
 	}
@@ -57,6 +63,7 @@ public final class LoadedBlockShapeFeatures {
 	public static void resetLoadedFeatures() {
 		HAS_LARGE_SHAPES = false;
 		HAS_DIAGONAL_COLLISIONS = false;
+		HAS_FLUID_FILLERS = false;
 		REACH = Reach.NONE;
 	}
 }
