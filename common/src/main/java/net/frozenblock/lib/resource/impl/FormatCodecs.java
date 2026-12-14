@@ -53,16 +53,6 @@ public final class FormatCodecs {
 		};
 	}
 
-	public static <A, B extends A> Codec<A> upcast(Codec<B> codec, Class<B> type) {
-		return codec.xmap(Function.identity(), type::cast);
-	}
-
-	public static <A> Codec<List<A>> listOrSingle(Codec<A> codec) {
-		final Codec<List<A>> list = codec.listOf();
-		final Codec<List<A>> single = codec.xmap(List::of, List::getFirst);
-		return byInput(input -> input.asStreamOpt().isSuccess() ? list : single, value -> list);
-	}
-
 	public static <A> Codec<A> checked(Codec<A> codec, Function<A, DataResult<A>> check) {
 		return checked(codec, check, Function.identity());
 	}

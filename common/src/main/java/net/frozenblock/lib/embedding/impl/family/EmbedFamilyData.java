@@ -129,11 +129,11 @@ public final class EmbedFamilyData {
 			case EmbedFamilyFile.Block block -> {
 				for (EmbedGrant grant : block.embeds().values()) {
 					entries.addAll(grant.allow());
-					entries.addAll(grant.deny());
+					entries.addAll(grant.deniedBlocks());
 				}
 				for (EmbedGrant grant : block.hosts().values()) {
 					entries.addAll(grant.allow());
-					entries.addAll(grant.deny());
+					entries.addAll(grant.deniedBlocks());
 				}
 			}
 			case EmbedFamilyFile.Fluid fluid -> {

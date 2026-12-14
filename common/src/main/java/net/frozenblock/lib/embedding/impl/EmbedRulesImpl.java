@@ -203,10 +203,6 @@ public final class EmbedRulesImpl {
 		return ids;
 	}
 
-	public static Optional<EmbedFamilyData.Family<EmbedFamilyFile.Block>> blockFamily(Identifier id) {
-		return Optional.ofNullable(table.familyData().blocks().get(id));
-	}
-
 	public static List<String> problems() {
 		return table.problems();
 	}
@@ -260,14 +256,14 @@ public final class EmbedRulesImpl {
 		for (CompiledBlockFamily family : current.familiesOf(embed.getBlock())) {
 			final CompiledGrant grant = family.embeds().get(role);
 			if (grant == null) continue;
-			if (grant.deny().test(host)) return "denied by " + family.id() + " embeds." + role.getSerializedName() + ".deny";
+			if (grant.deny().test(host)) return "denied by " + family.id() + " embeds." + role.getSerializedName() + ".deniedBlocks";
 			if (grant.allow().test(host)) grants.add(family.id() + " embeds." + role.getSerializedName());
 		}
 
 		for (CompiledBlockFamily family : current.familiesOf(host.getBlock())) {
 			final CompiledGrant grant = family.hosts().get(role);
 			if (grant == null) continue;
-			if (grant.deny().test(embed)) return "denied by " + family.id() + " hosts." + role.getSerializedName() + ".deny";
+			if (grant.deny().test(embed)) return "denied by " + family.id() + " hosts." + role.getSerializedName() + ".deniedBlocks";
 			if (grant.allow().test(embed)) grants.add(family.id() + " hosts." + role.getSerializedName());
 		}
 
@@ -418,7 +414,7 @@ public final class EmbedRulesImpl {
 		final Map<EmbedRole, CompiledGrant> compiled = new EnumMap<>(EmbedRole.class);
 		grants.forEach((role, grant) -> compiled.put(role, new CompiledGrant(
 			grant.any() ? CompiledSet.ANY : compile(grant.allow(), members),
-			compile(grant.deny(), members)
+			compile(grant.deniedBlocks(), members)
 		)));
 		return compiled;
 	}

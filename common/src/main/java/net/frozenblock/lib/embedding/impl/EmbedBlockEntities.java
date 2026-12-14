@@ -122,8 +122,10 @@ public final class EmbedBlockEntities {
 	public static @Nullable BlockEntity inFrame(Level level, BlockPos pos, @Nullable BlockEntity original) {
 		final CellPartContext.Frame frame = CellPartContext.owner(level, pos);
 		if (frame == null) return original;
+
 		final Embed part = frame.part();
 		if (part == null) return frame.state().hasBlockEntity() ? original : null;
+
 		return part.state().hasBlockEntity() ? get(level, pos, part) : null;
 	}
 

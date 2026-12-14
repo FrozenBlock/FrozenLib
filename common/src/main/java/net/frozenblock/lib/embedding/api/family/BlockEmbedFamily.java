@@ -33,9 +33,10 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
-import net.frozenblock.lib.embedding.api.family_old.EmbedEntry;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
+import net.minecraft.core.HolderSet;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.Block;
 
 public record BlockEmbedFamily(
 	boolean replace,
@@ -118,7 +119,7 @@ public record BlockEmbedFamily(
 	}
 
 	public BlockEmbedFamily embedsInAnything(EmbedRole role) {
-		return this.withEmbeds(role, EmbedGrant.ANY);
+		return this.withEmbeds(role, EmbedGrant.ALLOWS_ANY);
 	}
 
 	/**
@@ -136,11 +137,11 @@ public record BlockEmbedFamily(
 	}
 
 	public BlockEmbedFamily hostsAnything(EmbedRole role) {
-		return this.withHosts(role, EmbedGrant.ANY);
+		return this.withHosts(role, EmbedGrant.ALLOWS_ANY);
 	}
 
-	public BlockEmbedFamily neverHosts(EmbedRole role, EmbedEntry... embeds) {
-		return this.withHosts(role, new EmbedGrant(false, List.of(), List.of(embeds)));
+	public BlockEmbedFamily neverHosts(EmbedRole role, HolderSet<Block> embeds) {
+		return this.withHosts(role, new EmbedGrant(false, HolderSet.empty(), embeds));
 	}
 
 	public BlockEmbedFamily whenEncased(WhenEncased value) {
