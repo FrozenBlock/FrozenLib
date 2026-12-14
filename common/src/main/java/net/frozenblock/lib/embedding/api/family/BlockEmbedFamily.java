@@ -31,11 +31,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
-import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicate;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.embedding.api.family_old.EmbedEntry;
-import net.frozenblock.lib.embedding.api.family_old.EmbedFamilyFile;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.util.StringRepresentable;
 

@@ -24,17 +24,20 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 
+import net.frozenblock.lib.embedding.api.entry.EmbedEntry;
 import net.frozenblock.lib.embedding.api.family_old.EmbedEntry;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.util.Util;
 
 /**
  * The blocks an embed family grants one role: {@code true} for any block, a list of entries, or {@code {"allow": ..., "deny": ...}}.
  * Denied blocks never get the role, whatever other files grant.
  */
-public record EmbedGrant(boolean any, List<EmbedEntry> allow, List<EmbedEntry> deny) {
-	public static final EmbedGrant NONE = new EmbedGrant(false, List.of(), List.of());
-	static final EmbedGrant ANY = new EmbedGrant(true, List.of(), List.of());
+public record EmbedGrant(boolean any, Optional<HolderSet<EmbedEntry>> allow, Optional<HolderSet<EmbedEntry>> deny) {
+	public static final EmbedGrant NONE = new EmbedGrant(false, Optional.empty(), Optional.empty());
+	static final EmbedGrant ANY = new EmbedGrant(true, Optional.empty(), Optional.empty());
 	private static final Codec<Boolean> TRUE = Codec.BOOL.validate(
 		any -> any ? DataResult.success(true) : DataResult.error(() -> "Expected true or a list of entries, not false")
 	);
@@ -45,19 +48,10 @@ public record EmbedGrant(boolean any, List<EmbedEntry> allow, List<EmbedEntry> d
 		grant -> grant.deny.isEmpty() ? ALLOW : OBJECT
 	);
 
-	public EmbedGrant {
-		allow = List.copyOf(allow);
-		deny = List.copyOf(deny);
-	}
-
-	public EmbedGrant and(EmbedGrant other) {
-		return new EmbedGrant(this.any || other.any, Util.join(this.allow, other.allow), Util.join(this.deny, other.deny));
-	}
-
 	static Codec<EmbedGrant> object(String allowKey, Codec<Boolean> any) {
-		final Codec<Pair<Optional<EmbedGrant>, Optional<List<EmbedEntry>>>> fields = RecordCodecBuilder.create(instance -> instance.group(
+		final Codec<Pair<Optional<EmbedGrant>, Optional<HolderSet<EmbedEntry>>>> fields = RecordCodecBuilder.create(instance -> instance.group(
 			allow(any).optionalFieldOf(allowKey).forGetter(Pair::getFirst),
-			EmbedEntry.LIST.optionalFieldOf("deny").forGetter(Pair::getSecond)
+			EmbedEntry.HOLDER_SET_CODEC.optionalFieldOf("deny").forGetter(Pair::getSecond)
 		).apply(instance, Pair::of));
 		return FormatCodecs.checked(fields, found -> found.getFirst().isPresent() || found.getSecond().isPresent()
 			? DataResult.success(found)
@@ -65,18 +59,19 @@ public record EmbedGrant(boolean any, List<EmbedEntry> allow, List<EmbedEntry> d
 		).xmap(
 			found -> {
 				final EmbedGrant allowed = found.getFirst().orElse(NONE);
-				return new EmbedGrant(allowed.any, allowed.allow, found.getSecond().orElse(List.of()));
+				return new EmbedGrant(allowed.any, allowed.allow, found.getSecond());
 			},
 			grant -> Pair.of(
-				grant.any || !grant.allow.isEmpty() ? Optional.of(new EmbedGrant(grant.any, grant.allow, List.of())) : Optional.empty(),
-				grant.deny.isEmpty() ? Optional.empty() : Optional.of(grant.deny)
+				Optional.of(new EmbedGrant(grant.any, grant.allow, Optional.empty())),
+				grant.deny
 			)
 		);
 	}
 
 	private static Codec<EmbedGrant> allow(Codec<Boolean> any) {
 		final Codec<EmbedGrant> all = any.xmap(value -> value ? ANY : NONE, EmbedGrant::any);
-		final Codec<EmbedGrant> entries = EmbedEntry.LIST.xmap(allowed -> new EmbedGrant(false, allowed, List.of()), EmbedGrant::allow);
+		final Codec<EmbedGrant> entries = EmbedEntry.HOLDER_SET_CODEC
+			.xmap(allowed -> new EmbedGrant(false, Optional.of(allowed), Optional.empty()), EmbedGrant::allow);
 		return FormatCodecs.checked(
 			FormatCodecs.byInput(input -> input.asBoolean().isSuccess() ? all : entries, grant -> grant.any ? all : entries),
 			grant -> grant.any && !grant.allow.isEmpty()

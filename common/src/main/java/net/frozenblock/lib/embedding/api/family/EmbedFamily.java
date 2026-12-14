@@ -29,10 +29,12 @@ public interface EmbedFamily {
 	Codec<EmbedFamily> DIRECT_CODEC = FrozenLibBuiltInRegistries.EMBED_FAMILY_TYPE.byNameCodec().dispatch(EmbedFamily::codec, Function.identity());
 	Codec<Holder<EmbedFamily>> HOLDER_CODEC = RegistryCodecs.holder(FrozenLibRegistries.EMBED_FAMILY);
 
+	// TODO: add builders
 	static BlockEmbedFamily emptyBlock() {
 		return BlockEmbedFamily.EMPTY;
 	}
 
+	// TODO: add builders
 	static FluidEmbedFamily emptyFluid() {
 		return FluidEmbedFamily.EMPTY;
 	}

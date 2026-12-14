@@ -35,7 +35,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
-import net.frozenblock.lib.embedding.api.BlockEmbedFamilies;
+import net.frozenblock.lib.embedding.api.reference.EmbedFamilyIds;
 import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.EmbedSelectors;
 import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidRules;
@@ -402,7 +402,7 @@ public final class EmbedRulesImpl {
 
 	private static Set<Fluid> fluidMembers(Identifier family) {
 		final Set<Fluid> fluids = Collections.newSetFromMap(new IdentityHashMap<>());
-		BuiltInRegistries.FLUID.get(BlockEmbedFamilies.fluidMembers(family)).ifPresent(tag -> tag.forEach(holder -> fluids.add(holder.value())));
+		BuiltInRegistries.FLUID.get(EmbedFamilyIds.fluidMembers(family)).ifPresent(tag -> tag.forEach(holder -> fluids.add(holder.value())));
 		return fluids;
 	}
 

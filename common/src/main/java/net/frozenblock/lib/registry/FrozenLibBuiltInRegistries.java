@@ -24,6 +24,7 @@ import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.block.api.shape.definition.ShapeDefinition;
 import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicate;
+import net.frozenblock.lib.embedding.api.entry.EmbedEntry;
 import net.frozenblock.lib.embedding.api.family.EmbedFamily;
 import net.frozenblock.lib.integration.api.ModIntegration;
 import net.frozenblock.lib.integration.api.ModIntegrationSupplier;
@@ -95,6 +96,10 @@ public final class FrozenLibBuiltInRegistries {
 	);
 	public static final MappedRegistry<MapCodec<? extends EmbedFamily>> EMBED_FAMILY_TYPE = RegistryHelper.createSimple(
 		FrozenLibRegistries.EMBED_FAMILY_TYPE,
+		Lifecycle.stable()
+	);
+	public static final MappedRegistry<MapCodec<? extends EmbedEntry>> EMBED_ENTRY_TYPE = RegistryHelper.createSimple(
+		FrozenLibRegistries.EMBED_ENTRY_TYPE,
 		Lifecycle.stable()
 	);
 

@@ -28,6 +28,7 @@ import net.frozenblock.lib.block.impl.fire.FireType;
 import net.frozenblock.lib.block.impl.sound.BlockSoundSetOverride;
 import net.frozenblock.lib.block.impl.waterlike.WaterLikeType;
 import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicate;
+import net.frozenblock.lib.embedding.api.entry.EmbedEntry;
 import net.frozenblock.lib.embedding.api.family.EmbedFamily;
 import net.frozenblock.lib.entity.api.variant.VariantSpawnInjection;
 import net.frozenblock.lib.entity.impl.suffocation.SuffocationType;
@@ -60,10 +61,12 @@ public final class FrozenLibRegistries {
 	public static final ResourceKey<Registry<Predicate<Entity>>> BOUND_SOUND_CONDITION = createRegistryKey("bound_sound_condition");
 	public static final ResourceKey<Registry<MapCodec<? extends ShapeDefinition>>> SHAPE_DEFINITION_TYPE = createRegistryKey("shape_definition_type");
 	public static final ResourceKey<Registry<MapCodec<? extends EmbedFamily>>> EMBED_FAMILY_TYPE = createRegistryKey("embed_family_type");
+	public static final ResourceKey<Registry<MapCodec<? extends EmbedEntry>>> EMBED_ENTRY_TYPE = createRegistryKey("embed_entry_type");
 
 	// DYNAMIC REGISTRIES
 	public static final ResourceKey<Registry<ConfigPredicate>> CONFIG_PREDICATE = createRegistryKey("config_predicate");
 	public static final ResourceKey<Registry<EmbedFamily>> EMBED_FAMILY = createRegistryKey("embed_family");
+	public static final ResourceKey<Registry<EmbedEntry>> EMBED_ENTRY = createRegistryKey("embed_entry");
 	public static final ResourceKey<Registry<BlockSoundSetOverride>> BLOCK_SOUND_SET_OVERRIDE = createRegistryKey("block_sound_set_override");
 	public static final ResourceKey<Registry<BlockShapeOverride>> BLOCK_SHAPE_OVERRIDE = createRegistryKey("block_shape_override");
 	public static final ResourceKey<Registry<PitchProvider>> MUSIC_PITCH_PROVIDER = createRegistryKey("music_pitch_provider");
@@ -88,6 +91,7 @@ public final class FrozenLibRegistries {
 	public static void setup() {
 		RegistryHelper.registerSyncedDynamicRegistry(CONFIG_PREDICATE, ConfigPredicate.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(EMBED_FAMILY, EmbedFamily.DIRECT_CODEC);
+		RegistryHelper.registerSyncedDynamicRegistry(EMBED_ENTRY, EmbedEntry.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SOUND_SET_OVERRIDE, BlockSoundSetOverride.DIRECT_CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(BLOCK_SHAPE_OVERRIDE, BlockShapeOverride.CODEC);
 		RegistryHelper.registerSyncedDynamicRegistry(MUSIC_PITCH_PROVIDER, PitchProvider.DIRECT_CODEC);
