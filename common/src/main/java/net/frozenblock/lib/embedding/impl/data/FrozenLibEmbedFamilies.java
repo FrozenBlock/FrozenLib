@@ -149,7 +149,7 @@ public final class FrozenLibEmbedFamilies {
 		context.register(
 			family,
 			EmbedFamily.createBlock(blocks.getOrThrow(familyTag))
-				.embeds(EmbedRole.INSIDE, blocks.getOrThrow(FrozenLibEmbedBlockTags.TORCHES))
+				.embeds(EmbedRole.INSIDE, blocks.getOrThrow(FrozenLibEmbedBlockTags.TORCH_FAMILIES))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(BlockItemTags.SLABS.block()))
 				.embeds(EmbedRole.ON_SIDE, blocks.getOrThrow(FrozenLibEmbedBlockTags.SUPPORTS_TORCH_ON_SIDE))
 		);

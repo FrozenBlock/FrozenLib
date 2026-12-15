@@ -22,6 +22,7 @@ import net.frozenblock.lib.FrozenLibConstants;
 import net.frozenblock.lib.embedding.api.family.EmbedFamily;
 import net.frozenblock.lib.embedding.api.reference.EmbedFamilyIds;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -50,7 +51,6 @@ public final class FrozenLibEmbedBlockTags {
 	public static final TagKey<Block> DIVIDES_FLUIDS = bind("divides_fluids");
 	public static final TagKey<Block> SNOWLOGGABLE = bind("snowloggable");
 	public static final TagKey<Block> SNOW_SITS_ATOP = bind("snow_sits_atop");
-	public static final TagKey<Block> TORCHES = bind("torches");
 	public static final TagKey<Block> SUPPORTS_TORCH_ON_SIDE = bind("supports_torch_on_side");
 	public static final TagKey<Block> SUPPORTS_BUTTON_ON_SIDE = bind("supports_button_on_side");
 	public static final TagKey<Block> SUPPORTS_LEVER_ON_SIDE = bind("supports_lever_on_side");
@@ -76,6 +76,7 @@ public final class FrozenLibEmbedBlockTags {
 	// FAMILY
 	public static final TagKey<Block> SNOW_LAYER_FAMILY = family(EmbedFamilyIds.SNOW_LAYER);
 	public static final TagKey<Block> SLAB_FAMILY = family(EmbedFamilyIds.SLAB);
+	public static final TagKey<Block> TORCH_FAMILIES = family(FrozenLibConstants.id("torch_families"));
 	public static final TagKey<Block> TORCH_FAMILY = family(EmbedFamilyIds.TORCH);
 	public static final TagKey<Block> REDSTONE_TORCH_FAMILY = family(EmbedFamilyIds.REDSTONE_TORCH);
 	public static final TagKey<Block> LANTERN_FAMILY = family(EmbedFamilyIds.LANTERN);
@@ -90,5 +91,9 @@ public final class FrozenLibEmbedBlockTags {
 
 	public static TagKey<Block> family(ResourceKey<EmbedFamily> family) {
 		return TagKey.create(Registries.BLOCK, family.identifier().withPrefix("embed_family/"));
+	}
+
+	public static TagKey<Block> family(Identifier id) {
+		return TagKey.create(Registries.BLOCK, id.withPrefix("embed_family/"));
 	}
 }

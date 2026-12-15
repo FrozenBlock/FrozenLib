@@ -83,7 +83,7 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 			.forceAddTag(BlockItemTags.FENCES.block())
 			.forceAddTag(BlockItemTags.WALLS.block());
 
-		this.builder(FrozenLibEmbedBlockTags.TORCHES)
+		this.builder(FrozenLibEmbedBlockTags.TORCH_FAMILIES)
 			.addTag(FrozenLibEmbedBlockTags.TORCH_FAMILY)
 			.addTag(FrozenLibEmbedBlockTags.REDSTONE_TORCH_FAMILY);
 
