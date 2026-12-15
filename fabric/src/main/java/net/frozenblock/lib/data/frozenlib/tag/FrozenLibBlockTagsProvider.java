@@ -104,7 +104,8 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 			.forceAddTag(BlockItemTags.WALLS.block());
 
 		this.builder(FrozenLibEmbedBlockTags.CARPET_SITS_ATOP)
-			.forceAddTag(BlockItemTags.SLABS.block());
+			.forceAddTag(BlockItemTags.SLABS.block())
+			.forceAddTag(BlockItemTags.STAIRS.block());
 
 		this.builder(FrozenLibEmbedBlockTags.CANDLE_SITS_ATOP)
 			.forceAddTag(BlockItemTags.SLABS.block())
