@@ -20,10 +20,15 @@ package net.frozenblock.lib.data.frozenlib.tag;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
-import net.frozenblock.lib.embedding.api.reference.EmbedFamilyIds;
+import net.frozenblock.lib.tag.api.FrozenLibEmbedFluidTags;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
+import org.jetbrains.annotations.ApiStatus;
 
+@ApiStatus.Internal
 public final class FrozenLibFluidTagsProvider extends FabricTagsProvider.FluidTagsProvider {
 
 	public FrozenLibFluidTagsProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -32,10 +37,13 @@ public final class FrozenLibFluidTagsProvider extends FabricTagsProvider.FluidTa
 
 	@Override
 	protected void addTags(HolderLookup.Provider registries) {
-		this.tag(EmbedFamilyIds.WATER_MEMBERS)
+		this.tag(FrozenLibEmbedFluidTags.WATER_FAMILY)
 			.forceAddTag(FluidTags.WATER);
 
-		this.tag(EmbedFamilyIds.LAVA_MEMBERS)
+		this.tag(FrozenLibEmbedFluidTags.LAVA_FAMILY)
 			.forceAddTag(FluidTags.LAVA);
+
+		this.tag(FrozenLibEmbedFluidTags.ICHOR_FAMILY)
+			.addOptionalTag(TagKey.create(Registries.FLUID, Identifier.withDefaultNamespace("ichor")));
 	}
 }

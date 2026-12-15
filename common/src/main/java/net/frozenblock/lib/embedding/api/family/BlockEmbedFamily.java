@@ -27,7 +27,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -37,6 +36,7 @@ import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.HolderSet;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 public record BlockEmbedFamily(
 	boolean replace,
@@ -114,8 +114,8 @@ public record BlockEmbedFamily(
 		);
 	}
 
-	public BlockEmbedFamily embeds(EmbedRole role, EmbedEntry... hosts) {
-		return this.withEmbeds(role, new EmbedGrant(false, List.of(hosts), List.of()));
+	public BlockEmbedFamily embeds(EmbedRole role, HolderSet<Block> blocks) {
+		return this.withEmbeds(role, new EmbedGrant(false, Optional.of(blocks), Optional.empty()));
 	}
 
 	public BlockEmbedFamily embedsInAnything(EmbedRole role) {
@@ -125,23 +125,23 @@ public record BlockEmbedFamily(
 	/**
 	 * The members never embed in this role into these hosts, whatever other files grant.
 	 */
-	public BlockEmbedFamily neverEmbeds(EmbedRole role, EmbedEntry... hosts) {
-		return this.withEmbeds(role, new EmbedGrant(false, List.of(), List.of(hosts)));
+	public BlockEmbedFamily neverEmbeds(EmbedRole role, HolderSet<Block> blocks) {
+		return this.withEmbeds(role, new EmbedGrant(false, Optional.empty(), Optional.of(blocks)));
 	}
 
 	/**
 	 * The members take embeds of this role from these blocks, even when those blocks' families don't name them.
 	 */
-	public BlockEmbedFamily hosts(EmbedRole role, EmbedEntry... embeds) {
-		return this.withHosts(role, new EmbedGrant(false, List.of(embeds), List.of()));
+	public BlockEmbedFamily hosts(EmbedRole role, HolderSet<Block> blocks) {
+		return this.withHosts(role, new EmbedGrant(false, Optional.of(blocks), Optional.empty()));
 	}
 
 	public BlockEmbedFamily hostsAnything(EmbedRole role) {
 		return this.withHosts(role, EmbedGrant.ALLOWS_ANY);
 	}
 
-	public BlockEmbedFamily neverHosts(EmbedRole role, HolderSet<Block> embeds) {
-		return this.withHosts(role, new EmbedGrant(false, HolderSet.empty(), embeds));
+	public BlockEmbedFamily neverHosts(EmbedRole role, HolderSet<Block> blocks) {
+		return this.withHosts(role, new EmbedGrant(false, Optional.empty(), Optional.of(blocks)));
 	}
 
 	public BlockEmbedFamily whenEncased(WhenEncased value) {
@@ -173,7 +173,7 @@ public record BlockEmbedFamily(
 	/**
 	 * The members share one tile, counted by this property of the tile's block.
 	 */
-	public BlockEmbedFamily mixes(Property<Integer> count) {
+	public BlockEmbedFamily mixes(IntegerProperty count) {
 		final Optional<String> mixCount = Optional.of(count.getName());
 		return new BlockEmbedFamily(
 			this.replace, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, mixCount, this.openTopLayers
@@ -191,7 +191,7 @@ public record BlockEmbedFamily(
 
 	private BlockEmbedFamily withEmbeds(EmbedRole role, EmbedGrant grant) {
 		final Map<EmbedRole, EmbedGrant> embeds = copy(this.embeds);
-		embeds.merge(role, grant, EmbedGrant::and);
+		embeds.put(role, grant);
 		return new BlockEmbedFamily(
 			this.replace, embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
 		);
@@ -199,7 +199,7 @@ public record BlockEmbedFamily(
 
 	private BlockEmbedFamily withHosts(EmbedRole role, EmbedGrant grant) {
 		final Map<EmbedRole, EmbedGrant> hosts = copy(this.hosts);
-		hosts.merge(role, grant, EmbedGrant::and);
+		hosts.put(role, grant);
 		return new BlockEmbedFamily(
 			this.replace, this.embeds, hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
 		);

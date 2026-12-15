@@ -19,8 +19,10 @@ package net.frozenblock.lib.tag.api;
 
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.embedding.api.family.EmbedFamily;
+import net.frozenblock.lib.embedding.api.reference.EmbedFamilyIds;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.ApiStatus;
@@ -37,7 +39,26 @@ public final class FrozenLibEmbedBlockTags {
 	 * Lava flows through the block as if it were empty. Wins over {@link #EMBEDS_LAVA}.
 	 */
 	public static final TagKey<Block> LAVA_FLOWS_THROUGH = bind("lava_flows_through");
+	public static final TagKey<Block> EMBEDS_ICHOR = bind("embeds_ichor");
+	/**
+	 * Ichor flows through the block as if it were empty. Wins over {@link #EMBEDS_ICHOR}.
+	 */
+	public static final TagKey<Block> ICHOR_FLOWS_THROUGH = bind("ichor_flows_through");
+	/**
+	 * Blocks that split their tile into sides that each hold their own fluid.
+	 */
+	public static final TagKey<Block> DIVIDES_FLUIDS = bind("divides_fluids");
 	public static final TagKey<Block> SNOWLOGGABLE = bind("snowloggable");
+	public static final TagKey<Block> SNOW_SITS_ATOP = bind("snow_sits_atop");
+	public static final TagKey<Block> TORCHES = bind("torches");
+	public static final TagKey<Block> SUPPORTS_TORCH_ON_SIDE = bind("supports_torch_on_side");
+	public static final TagKey<Block> SUPPORTS_BUTTON_ON_SIDE = bind("supports_button_on_side");
+	public static final TagKey<Block> SUPPORTS_LEVER_ON_SIDE = bind("supports_lever_on_side");
+	public static final TagKey<Block> CARPET_LAYERS_ATOP = bind("carpet_layers_atop");
+	public static final TagKey<Block> CARPET_SITS_ATOP = bind("carpet_sits_atop");
+	public static final TagKey<Block> CANDLE_SITS_ATOP = bind("candle_sits_atop");
+	public static final TagKey<Block> SKULL_SITS_ATOP = bind("skull_sits_atop");
+
 	/**
 	 * Blocks that are never embedded, never host embeds and never hold an embedded fluid.
 	 */
@@ -46,37 +67,28 @@ public final class FrozenLibEmbedBlockTags {
 	 * Blocks that see through a neighboring casing to the block inside it.
 	 */
 	public static final TagKey<Block> SEES_THROUGH_CASING = bind("sees_through_casing");
-	/**
-	 * Blocks that split their tile into sides that each hold their own fluid.
-	 */
-	public static final TagKey<Block> DIVIDES_FLUIDS = bind("divides_fluids");
 
 	@ApiStatus.Internal
-	private static TagKey<Block> bind(String path) {
-		return TagKey.create(Registries.BLOCK, FrozenLibConstants.id("embed/" + path));
+	private static TagKey<Block> bind(String name) {
+		return TagKey.create(Registries.BLOCK, FrozenLibConstants.id("embed/" + name));
 	}
 
 	// FAMILY
-	public static final TagKey<Block> SNOW_LAYER_FAMILY = bindFamily("snow_layer");
-	public static final TagKey<Block> SLAB_FAMILY = bindFamily("slab");
-	public static final TagKey<Block> TORCH_FAMILY = bindFamily("torch");
-	public static final TagKey<Block> REDSTONE_TORCH_FAMILY = bindFamily("redstone_torch");
-	public static final TagKey<Block> LANTERN_FAMILY = bindFamily("lantern");
-	public static final TagKey<Block> CANDLE_FAMILY = bindFamily("candle");
-	public static final TagKey<Block> CARPET_FAMILY = bindFamily("carpet");
-	public static final TagKey<Block> BUTTON_FAMILY = bindFamily("button");
-	public static final TagKey<Block> LEVER_FAMILY = bindFamily("layer");
-	public static final TagKey<Block> PRESSURE_PLATE_FAMILY = bindFamily("pressure_plate");
-	public static final TagKey<Block> REDSTONE_WIRE_FAMILY = bindFamily("redstone_wire");
-	public static final TagKey<Block> RAIL_FAMILY = bindFamily("rail");
-	public static final TagKey<Block> SKULL_FAMILY = bindFamily("skull");
+	public static final TagKey<Block> SNOW_LAYER_FAMILY = family(EmbedFamilyIds.SNOW_LAYER);
+	public static final TagKey<Block> SLAB_FAMILY = family(EmbedFamilyIds.SLAB);
+	public static final TagKey<Block> TORCH_FAMILY = family(EmbedFamilyIds.TORCH);
+	public static final TagKey<Block> REDSTONE_TORCH_FAMILY = family(EmbedFamilyIds.REDSTONE_TORCH);
+	public static final TagKey<Block> LANTERN_FAMILY = family(EmbedFamilyIds.LANTERN);
+	public static final TagKey<Block> CANDLE_FAMILY = family(EmbedFamilyIds.CANDLE);
+	public static final TagKey<Block> CARPET_FAMILY = family(EmbedFamilyIds.CARPET);
+	public static final TagKey<Block> BUTTON_FAMILY = family(EmbedFamilyIds.BUTTON);
+	public static final TagKey<Block> LEVER_FAMILY = family(EmbedFamilyIds.LEVER);
+	public static final TagKey<Block> PRESSURE_PLATE_FAMILY = family(EmbedFamilyIds.PRESSURE_PLATE);
+	public static final TagKey<Block> REDSTONE_DUST_FAMILY = family(EmbedFamilyIds.REDSTONE_DUST);
+	public static final TagKey<Block> RAIL_FAMILY = family(EmbedFamilyIds.RAIL);
+	public static final TagKey<Block> SKULL_FAMILY = family(EmbedFamilyIds.SKULL);
 
-	public static TagKey<Block> bindFamily(Identifier id) {
-		return TagKey.create(Registries.BLOCK, id.withPrefix("embed_family/"));
-	}
-
-	@ApiStatus.Internal
-	private static TagKey<Block> bindFamily(String name) {
-		return bindFamily(FrozenLibConstants.id(name));
+	public static TagKey<Block> family(ResourceKey<EmbedFamily> family) {
+		return TagKey.create(Registries.BLOCK, family.identifier().withPrefix("embed_family/"));
 	}
 }

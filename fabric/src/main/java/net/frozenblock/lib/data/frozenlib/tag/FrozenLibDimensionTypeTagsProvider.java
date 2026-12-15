@@ -23,6 +23,8 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.frozenblock.lib.tag.api.FrozenLibDimensionTypeTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.jetbrains.annotations.ApiStatus;
@@ -43,7 +45,8 @@ public final class FrozenLibDimensionTypeTagsProvider extends FabricTagsProvider
 		this.tag(FrozenLibDimensionTypeTags.THE_NETHER)
 			.add(BuiltinDimensionTypes.NETHER);
 
-		this.tag(FrozenLibDimensionTypeTags.THE_SIFT);
+		this.tag(FrozenLibDimensionTypeTags.THE_SIFT)
+			.addOptional(ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.withDefaultNamespace("the_sift")));
 
 		this.tag(FrozenLibDimensionTypeTags.THE_END)
 			.add(BuiltinDimensionTypes.END);

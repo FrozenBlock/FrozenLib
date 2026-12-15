@@ -33,6 +33,7 @@ import org.jetbrains.annotations.ApiStatus;
 public final class EmbedFamilyIds {
 	public static final ResourceKey<EmbedFamily> WATER = createKey("water");
 	public static final ResourceKey<EmbedFamily> LAVA = createKey("lava");
+	public static final ResourceKey<EmbedFamily> ICHOR = createKey("ichor");
 	public static final ResourceKey<EmbedFamily> SNOW_LAYER = createKey("snow_layer");
 	public static final ResourceKey<EmbedFamily> SLAB = createKey("slab");
 	public static final ResourceKey<EmbedFamily> TORCH = createKey("torch");
@@ -43,7 +44,7 @@ public final class EmbedFamilyIds {
 	public static final ResourceKey<EmbedFamily> BUTTON = createKey("button");
 	public static final ResourceKey<EmbedFamily> LEVER = createKey("lever");
 	public static final ResourceKey<EmbedFamily> PRESSURE_PLATE = createKey("pressure_plate");
-	public static final ResourceKey<EmbedFamily> REDSTONE_WIRE = createKey("redstone_wire");
+	public static final ResourceKey<EmbedFamily> REDSTONE_DUST = createKey("redstone_dust");
 	public static final ResourceKey<EmbedFamily> RAIL = createKey("rail");
 	public static final ResourceKey<EmbedFamily> SKULL = createKey("skull");
 

@@ -37,6 +37,8 @@ final class FrozenLibRegistryProvider extends FabricDynamicRegistryProvider {
 	protected void configure(HolderLookup.Provider registries, Entries entries) {
 		entries.addAll(asLookup(entries.getLookup(Registries.MATERIAL_CONDITION)));
 		entries.addAll(asLookup(entries.getLookup(FrozenLibRegistries.CONFIG_PREDICATE)));
+		entries.addAll(asLookup(entries.getLookup(FrozenLibRegistries.EMBED_FAMILY)));
+		entries.addAll(asLookup(entries.getLookup(FrozenLibRegistries.BLOCK_SHAPE_OVERRIDE)));
 		entries.addAll(asLookup(entries.getLookup(FrozenLibRegistries.FIRE_TYPE)));
 		entries.addAll(asLookup(entries.getLookup(FrozenLibRegistries.VARIANT_SPAWN_INJECTION)));
 		entries.addAll(asLookup(entries.getLookup(FrozenLibRegistries.SUFFOCATION_TYPE)));

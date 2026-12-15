@@ -19,24 +19,26 @@ package net.frozenblock.lib.tag.api;
 
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.FrozenLibConstants;
+import net.frozenblock.lib.embedding.api.family.EmbedFamily;
+import net.frozenblock.lib.embedding.api.reference.EmbedFamilyIds;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.ApiStatus;
 
 @UtilityClass
 public final class FrozenLibEmbedFluidTags {
-	public static final TagKey<Fluid> WATER_FAMILY = bindFamily("water");
-	public static final TagKey<Fluid> LAVA_FAMILY = bindFamily("lava");
-	public static final TagKey<Fluid> ICHOR_FAMILY = bindFamily("ichor");
+	public static final TagKey<Fluid> WATER_FAMILY = family(EmbedFamilyIds.WATER);
+	public static final TagKey<Fluid> LAVA_FAMILY = family(EmbedFamilyIds.LAVA);
+	public static final TagKey<Fluid> ICHOR_FAMILY = family(EmbedFamilyIds.ICHOR);
 
-	public static TagKey<Fluid> bindFamily(Identifier id) {
-		return TagKey.create(Registries.FLUID, id.withPrefix("embed_family/"));
+	public static TagKey<Fluid> family(ResourceKey<EmbedFamily> family) {
+		return TagKey.create(Registries.FLUID, family.identifier().withPrefix("embed_family/"));
 	}
 
 	@ApiStatus.Internal
-	private static TagKey<Fluid> bindFamily(String name) {
-		return bindFamily(FrozenLibConstants.id(name));
+	private static TagKey<Fluid> bind(String name) {
+		return TagKey.create(Registries.FLUID, FrozenLibConstants.id("embed/" + name));
 	}
 }

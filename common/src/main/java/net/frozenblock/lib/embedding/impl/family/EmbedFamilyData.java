@@ -187,27 +187,6 @@ public final class EmbedFamilyData {
 		return merged;
 	}
 
-	public record Source(Identifier id, String pack, String json) {
-		public static final StreamCodec<ByteBuf, Source> STREAM_CODEC = StreamCodec.composite(
-			Identifier.STREAM_CODEC, Source::id,
-			ByteBufCodecs.STRING_UTF8, Source::pack,
-			ByteBufCodecs.stringUtf8(Integer.MAX_VALUE), Source::json,
-			Source::new
-		);
-
-		public String describe() {
-			return this.pack + " data/" + this.id.getNamespace() + "/frozenlib/embed_family/" + this.id.getPath() + ".json";
-		}
-	}
-
-	public record Family<F extends EmbedFamilyFile>(Identifier id, F definition, List<String> files) {}
-
-	public record Families(Map<Identifier, Family<EmbedFamilyFile.Block>> blocks, Map<Identifier, Family<EmbedFamilyFile.Fluid>> fluids) {
-		public static final Families EMPTY = new Families(Map.of(), Map.of());
-	}
-
-	private record Read(Source source, EmbedFamilyFile family) {}
-
 	@FunctionalInterface
 	public interface ResolveCheck {
 		boolean test(EmbedEntry entry, Set<Identifier> blockFamilies);

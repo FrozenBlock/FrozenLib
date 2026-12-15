@@ -33,7 +33,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.sounds.BlockSoundCollection;
+import org.jetbrains.annotations.ApiStatus;
 
+@ApiStatus.Internal
 public final class FrozenLibSoundEventTagsProvider extends FabricTagsProvider<SoundEvent> {
 
 	public FrozenLibSoundEventTagsProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {

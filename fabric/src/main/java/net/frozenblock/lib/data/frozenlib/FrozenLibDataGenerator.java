@@ -28,6 +28,7 @@ import net.frozenblock.lib.data.frozenlib.tag.FrozenLibEntityTypeTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibFireTypeTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibFluidTagsProvider;
 import net.frozenblock.lib.data.frozenlib.tag.FrozenLibSoundEventTagsProvider;
+import net.frozenblock.lib.embedding.impl.data.FrozenLibEmbedFamilies;
 import net.frozenblock.lib.entity.api.suffocation.SuffocationTypes;
 import net.frozenblock.lib.levelgen.biome.api.modifications.data.selector.FrozenLibBiomeSelectors;
 import net.frozenblock.lib.levelgen.material.api.FrozenLibMaterialConditions;
@@ -51,7 +52,6 @@ public final class FrozenLibDataGenerator implements DataGeneratorEntrypoint {
 		pack.addProvider(FrozenLibFireTypeTagsProvider::new);
 		pack.addProvider(FrozenLibSoundEventTagsProvider::new);
 		pack.addProvider(FrozenLibSoundBindingProvider::new);
-		pack.addProvider(FrozenLibEmbedFamilyProvider::new);
 		pack.addProvider(FrozenLibBlockCullingProvider::new);
 	}
 
@@ -59,6 +59,7 @@ public final class FrozenLibDataGenerator implements DataGeneratorEntrypoint {
 	public void buildRegistry(RegistrySetBuilder builder) {
 		builder.add(Registries.MATERIAL_CONDITION, FrozenLibMaterialConditions::bootstrap);
 		builder.add(FrozenLibRegistries.CONFIG_PREDICATE, FrozenLibConfigPredicates::bootstrap);
+		builder.add(FrozenLibRegistries.EMBED_FAMILY, FrozenLibEmbedFamilies::bootstrap);
 		builder.add(FrozenLibRegistries.FIRE_TYPE, FireTypes::bootstrap);
 		builder.add(FrozenLibRegistries.SUFFOCATION_TYPE, SuffocationTypes::bootstrap);
 		builder.add(FrozenLibRegistries.BIOME_SELECTOR, FrozenLibBiomeSelectors::bootstrap);
