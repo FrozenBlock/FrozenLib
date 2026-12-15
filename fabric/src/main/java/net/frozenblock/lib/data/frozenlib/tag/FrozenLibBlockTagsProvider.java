@@ -145,10 +145,12 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 
 		// TODO: is this correct?
 		this.builder(FrozenLibEmbedBlockTags.TORCH_FAMILY)
-			.add(BlockItemIds.TORCH, BlockItemIds.COPPER_TORCH, BlockItemIds.SOUL_TORCH);
+			.add(BlockItemIds.TORCH, BlockItemIds.COPPER_TORCH, BlockItemIds.SOUL_TORCH)
+			.add(BlockIds.WALL_TORCH, BlockIds.COPPER_WALL_TORCH, BlockIds.SOUL_WALL_TORCH);
 
 		this.builder(FrozenLibEmbedBlockTags.REDSTONE_TORCH_FAMILY)
-			.add(BlockItemIds.REDSTONE_TORCH);
+			.add(BlockItemIds.REDSTONE_TORCH)
+			.add(BlockIds.REDSTONE_WALL_TORCH);
 
 		this.builder(FrozenLibEmbedBlockTags.LANTERN_FAMILY)
 			.forceAddTag(BlockItemTags.LANTERNS.block());

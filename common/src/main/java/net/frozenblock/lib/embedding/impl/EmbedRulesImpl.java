@@ -151,9 +151,10 @@ public final class EmbedRulesImpl {
 		final List<EmbedFamilyLoader.CompiledBlockFamily> families = getBlockFamilies(state);
 		if (state.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING)) lines.add("  in #" + FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING.location() + ": takes no part");
 
-		lines.add("  families: " + (families.isEmpty() ? "none" : families.toString()));
-		for (EmbedFamilyLoader.CompiledBlockFamily family : families) {
-			lines.add("    " + family.key().identifier());
+		if (families.isEmpty()) {
+			lines.add("  Families: none");
+		} else {
+			lines.add("  Families: " + String.join(", ", families.stream().map(family -> family.key().identifier().toString()).toList()));
 		}
 
 		final ResolvedEmbedRules rules = getRules(state);
@@ -171,10 +172,8 @@ public final class EmbedRulesImpl {
 		if (rules.acceptsAttached()) hosts.add("on_side");
 		if (rules.acceptsHanging()) hosts.add("under");
 
-		lines.add(
-			"  can embed as: " + (roles.isEmpty() ? "nothing" : String.join(", ", roles))
-			+ "; can host: " + (hosts.isEmpty() ? "nothing" : String.join(", ", hosts))
-		);
+		lines.add("  Can embed as: " + (roles.isEmpty() ? "none" : String.join(", ", roles)));
+		lines.add("  Can host: " + (hosts.isEmpty() ? "none" : String.join(", ", hosts)));
 
 		final List<String> fluids = new ArrayList<>();
 		for (ResolvedEmbedRules.ResolvedFluid fluid : rules.fluids()) {
@@ -183,7 +182,7 @@ public final class EmbedRulesImpl {
 				+ (fluid.log() == EmbedTypes.LogMode.PASSABLE ? " flows through" : " held around its shape")
 			);
 		}
-		if (!fluids.isEmpty()) lines.add("  fluids: " + String.join(", ", fluids));
+		if (!fluids.isEmpty()) lines.add("  Fluids: " + String.join(", ", fluids));
 
 		return lines;
 	}
@@ -196,9 +195,9 @@ public final class EmbedRulesImpl {
 			if (grant == null) continue;
 
 			if (!grant.test(host)) {
-				return "denied by " + family.key() + " embeds." + role.getSerializedName() + ".deniedBlocks";
+				return "denied by " + family.key().identifier() + " embeds." + role.getSerializedName() + ".deniedBlocks";
 			} else {
-				grants.add(family.key() + " embeds." + role.getSerializedName());
+				grants.add(family.key().identifier() + " embeds." + role.getSerializedName());
 			}
 		}
 
@@ -207,9 +206,9 @@ public final class EmbedRulesImpl {
 			if (grant == null) continue;
 
 			if (!grant.test(host)) {
-				return "denied by " + family.key() + " hosts." + role.getSerializedName() + ".deniedBlocks";
+				return "denied by " + family.key().identifier() + " hosts." + role.getSerializedName() + ".deniedBlocks";
 			} else {
-				grants.add(family.key() + " hosts." + role.getSerializedName());
+				grants.add(family.key().identifier() + " hosts." + role.getSerializedName());
 			}
 		}
 
