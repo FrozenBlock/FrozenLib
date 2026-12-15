@@ -64,27 +64,27 @@ public final class CellPartRules {
 	private static final Map<Contents, Boolean> FILLED = new ConcurrentHashMap<>();
 
 	public static boolean isStackable(BlockState state) {
-		return EmbedRulesImpl.has(state, ResolvedEmbedRules.STACK);
+		return EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_STACK);
 	}
 
 	public static boolean isHost(BlockState state) {
-		return EmbedRulesImpl.has(state, ResolvedEmbedRules.HOST);
+		return EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_HOST);
 	}
 
 	public static boolean canShare(BlockState state) {
-		return EmbedRulesImpl.has(state, ResolvedEmbedRules.SHARE);
+		return EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_SHARE);
 	}
 
 	public static boolean canAttach(BlockState state) {
-		return EmbedRulesImpl.has(state, ResolvedEmbedRules.ATTACH);
+		return EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_ATTACH);
 	}
 
 	public static boolean canAttachTo(BlockState host) {
-		return EmbedRulesImpl.has(host, ResolvedEmbedRules.ACCEPTS_ATTACHED);
+		return EmbedRulesImpl.hasFlag(host, ResolvedEmbedRules.FLAG_ACCEPTS_ATTACHED);
 	}
 
 	public static boolean isPartCandidate(Block block) {
-		return EmbedRulesImpl.has(block.defaultBlockState(), ResolvedEmbedRules.PART_CANDIDATE);
+		return EmbedRulesImpl.hasFlag(block.defaultBlockState(), ResolvedEmbedRules.FLAG_PART_CANDIDATE);
 	}
 
 	public static boolean isFillerPart(Embed part) {
@@ -119,14 +119,14 @@ public final class CellPartRules {
 		if (!StepSurfaces.stepped(host)) return withinCell(part);
 
 		return StepSurfaces.coversTile(host) || !part.state().hasProperty(BlockStateProperties.LAYERS)
-			|| part.state().getValue(BlockStateProperties.LAYERS) <= EmbedRulesImpl.get(part.state()).openTopLayers();
+			|| part.state().getValue(BlockStateProperties.LAYERS) <= EmbedRulesImpl.getRules(part.state()).openTopLayers();
 	}
 
 	public static Embed withinOpenTop(BlockState host, Embed part) {
 		if (!part.layer() || !part.state().hasProperty(BlockStateProperties.LAYERS) || !StepSurfaces.stepped(host) || StepSurfaces.coversTile(host)) return part;
 		if (StepSurfaces.layerAt(host, part.offset().y) == null) return part;
 
-		final int limit = EmbedRulesImpl.get(part.state()).openTopLayers();
+		final int limit = EmbedRulesImpl.getRules(part.state()).openTopLayers();
 		return part.state().getValue(BlockStateProperties.LAYERS) <= limit ? part : part.withState(part.state().setValue(BlockStateProperties.LAYERS, limit));
 	}
 
@@ -192,16 +192,16 @@ public final class CellPartRules {
 	}
 
 	public static boolean canRestOn(BlockState host, BlockState block) {
-		return EmbedRulesImpl.has(host, ResolvedEmbedRules.ACCEPTS_RESTING) && EmbedRulesImpl.has(block, ResolvedEmbedRules.REST)
+		return EmbedRulesImpl.hasFlag(host, ResolvedEmbedRules.FLAG_ACCEPTS_RESTING) && EmbedRulesImpl.hasFlag(block, ResolvedEmbedRules.FLAG_REST)
 			&& EmbedRulesImpl.allows(block, host, EmbedRole.ON_TOP);
 	}
 
 	public static boolean canHangFrom(BlockState host) {
-		return EmbedRulesImpl.has(host, ResolvedEmbedRules.ACCEPTS_HANGING);
+		return EmbedRulesImpl.hasFlag(host, ResolvedEmbedRules.FLAG_ACCEPTS_HANGING);
 	}
 
 	public static boolean canHangUnder(BlockState host, BlockState block) {
-		return canHangFrom(host) && EmbedRulesImpl.has(block, ResolvedEmbedRules.HANG) && EmbedRulesImpl.allows(block, host, EmbedRole.UNDER);
+		return canHangFrom(host) && EmbedRulesImpl.hasFlag(block, ResolvedEmbedRules.FLAG_HANG) && EmbedRulesImpl.allows(block, host, EmbedRole.UNDER);
 	}
 
 	public static boolean hangsUnder(BlockState host, Embed part) {
@@ -389,7 +389,7 @@ public final class CellPartRules {
 		);
 		if (filed != null) return filed;
 
-		final Optional<VoxelShape> body = EmbedRulesImpl.get(state).body();
+		final Optional<VoxelShape> body = EmbedRulesImpl.getRules(state).body();
 		if (body.isPresent()) return body.get();
 		if (!(state.getBlock() instanceof RedstoneWireBlock)) return state.getShape(level, pos);
 

@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,23 +30,41 @@ import java.util.Set;
 import java.util.function.Function;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.block.api.attachment.BlockAttachmentEvents;
+import net.frozenblock.lib.block.api.attachment.BlockAttachmentKey;
 import net.frozenblock.lib.embedding.api.EmbedRole;
+import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.embedding.api.family.BlockEmbedFamily;
 import net.frozenblock.lib.embedding.api.family.EmbedFamily;
 import net.frozenblock.lib.embedding.api.family.EmbedGrant;
+import net.frozenblock.lib.embedding.api.family.FluidEmbedFamily;
+import net.frozenblock.lib.embedding.impl.CellPartRules;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
+import net.frozenblock.lib.embedding.impl.EmbedTypes;
+import net.frozenblock.lib.embedding.impl.StepSurfaces;
+import net.frozenblock.lib.embedding.impl.fluid.LoggedFluidRules;
+import net.frozenblock.lib.platform.ModLoader;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.BaseTorchBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,23 +74,21 @@ import org.slf4j.LoggerFactory;
 public final class EmbedFamilyLoader {
 	public static final Logger LOGGER = LoggerFactory.getLogger("Embed Family Loader (FrozenLib)");
 
-	private record CompiledBlockFamily(
+	public record CompiledBlockFamily(
 		ResourceKey<EmbedFamily> key,
 		Map<EmbedRole, EmbedGrant> embeds,
 		Map<EmbedRole, EmbedGrant> hosts,
 		BlockEmbedFamily definition
-	) {}
+	) {
+		public static final BlockAttachmentKey<List<CompiledBlockFamily>> ATTACHMENT_KEY = BlockAttachmentKey.create(() -> "Compiled Block Family (FrozenLib)");
+	}
 
-	private record CompiledFluidFamily(
+	public record CompiledFluidFamily(
 		ResourceKey<EmbedFamily> key,
 		HolderSet<Fluid> members,
 		// FIXME: what does "in" mean
-		HolderSet<Block> in,
-		HolderSet<Block> flowsThrough,
-		HolderSet<Block> deny,
-		// FIXME: what does "native" mean
-		HolderSet<Block> encasesNative,
-		HolderSet<Block> encasesDeny
+		FluidEmbedFamily.Embeds embeds,
+		EmbedGrant encases
 	) {}
 
 	public static void init() {
@@ -142,34 +159,241 @@ public final class EmbedFamilyLoader {
 			warnConflicts(byBlock);
 
 			// SETUP COMPILED FLUID FAMILIES
-			final List<CompiledFluidFamily> fluidFamilies = new ArrayList<>();
-			final Map<Identifier, CompiledFluidFamily> fluidById = new HashMap<>();
-			for (EmbedFamilyData.Family<EmbedFamilyFile.Fluid> family : sorted(families.fluids())) {
-				final EmbedFamilyFile.Fluid definition = family.definition();
-				final EmbedRulesImpl.CompiledFluidFamily compiled = new EmbedRulesImpl.CompiledFluidFamily(
-					family.id(),
-					definition.embedsLike(),
-					fluidMembers(family.id()),
-					compile(definition.embeds().in(), members),
-					compile(definition.embeds().flowsThrough(), members),
-					compile(definition.embeds().deny(), members),
-					definition.encases().any() ? CompiledSet.ANY : compile(definition.encases().allow(), members),
-					compile(definition.encases().deny(), members)
+			final Map<ResourceKey<EmbedFamily>, CompiledFluidFamily> fluidFamilies = new Reference2ObjectOpenHashMap<>();
+			for (Holder<EmbedFamily> family : families) {
+				if (!(family.value() instanceof FluidEmbedFamily fluidFamily)) continue;
+
+				final ResourceKey<EmbedFamily> familyKey = family.unwrapKey().orElseThrow();
+
+				final CompiledFluidFamily compiled = new CompiledFluidFamily(
+					familyKey,
+					fluidFamily.members(),
+					fluidFamily.embeds(),
+					fluidFamily.encases()
 				);
-				fluidFamilies.add(compiled);
-				fluidById.put(family.id(), compiled);
+				fluidFamilies.put(familyKey, compiled);
 			}
 			final List<Fluid> fluids = BuiltInRegistries.FLUID.stream().filter(fluid -> !fluid.defaultFluidState().isEmpty()).toList();
 
+			// ATTACH RESOLVED FAMILIES
+			final List<ResourceKey<EmbedFamily>> visited = new ArrayList<>();
+			// This is used to effectively clear-out duplicated rules, so we won't have loads of rogue instances.
+			final Map<ResolvedEmbedRules, ResolvedEmbedRules> interned = new HashMap<>(Map.of(ResolvedEmbedRules.DEFAULT, ResolvedEmbedRules.DEFAULT));
+			for (Block block : BuiltInRegistries.BLOCK) {
+				final List<BlockState> states = block.getStateDefinition().getPossibleStates();
+				final List<CompiledBlockFamily> familiesForBlock = byBlock.computeIfAbsent(block, key -> List.of());
+				final Map<BlockState, ResolvedEmbedRules> resolvedEmbedRules = new Reference2ObjectOpenHashMap<>();
+				int capabilities = 0;
+
+				for (BlockState state : states) {
+					final ResolvedEmbedRules resolved = resolveInitial(
+						state,
+						familiesForBlock,
+						embedGrants,
+						hostGrants,
+						fluidFamilies.values().stream().toList(),
+						fluids,
+						visited
+					);
+					resolvedEmbedRules.put(state, resolved);
+					capabilities |= resolved.flags() & ResolvedEmbedRules.CAPABILITIES;
+				}
+
+				for (BlockState state : states) {
+					final ResolvedEmbedRules originalRules = resolvedEmbedRules.get(state);
+					ResolvedEmbedRules mutatedRules = capabilities == 0
+						? originalRules
+						: originalRules.withFlags(originalRules.flags() | ResolvedEmbedRules.FLAG_PART_CANDIDATE);
+					if (state.is(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS)) mutatedRules = mutatedRules.withDividesFluids(true);
+					resolvedEmbedRules.put(state, interned.computeIfAbsent(mutatedRules, Function.identity()));
+				}
+
+				block.frozenLib$setAttached(ResolvedEmbedRules.ATTACHMENT_KEY, resolvedEmbedRules);
+				block.frozenLib$setAttached(CompiledBlockFamily.ATTACHMENT_KEY, familiesForBlock);
+			}
+
+			EmbedRulesImpl.markMayHoldContent(Blocks.MOVING_PISTON.defaultBlockState());
+
+			if (ModLoader.isClient()) {
+				Minecraft.getInstance().levelExtractor.allChanged();
+			}
 		}));
+	}
 
-		BlockAttachmentEvents.ON_SET.register(((block, key, value) -> {
+	private static ResolvedEmbedRules resolveInitial(
+		BlockState state,
+		List<CompiledBlockFamily> families,
+		Map<EmbedRole, List<EmbedGrant>> embedGrants,
+		Map<EmbedRole, List<EmbedGrant>> hostGrants,
+		List<CompiledFluidFamily> fluidFamilies,
+		List<Fluid> fluids,
+		List<ResourceKey<EmbedFamily>> visited
+	) {
+		if (state.isAir() || state.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING)) return ResolvedEmbedRules.DEFAULT;
 
-		}));
+		final boolean blockEntity = state.hasBlockEntity();
+		final boolean dry = state.getFluidState().isEmpty();
+		final boolean inside = asEmbed(state, families, hostGrants, EmbedRole.INSIDE);
+		final boolean layer = asEmbed(state, families, hostGrants, EmbedRole.LAYER);
+		int flags = 0;
 
-		BlockAttachmentEvents.ON_REMOVE.register(((block, key, value) -> {
+		if (inside && !layer) flags |= ResolvedEmbedRules.FLAG_SHARE;
 
-		}));
+		if (layer && !blockEntity) flags |= ResolvedEmbedRules.FLAG_STACK;
+
+		if (dry && (asHost(state, families, embedGrants, EmbedRole.INSIDE) || asHost(state, families, embedGrants, EmbedRole.LAYER))) flags |= ResolvedEmbedRules.FLAG_HOST;
+
+		if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) && asEmbed(state, families, hostGrants, EmbedRole.ON_SIDE)) flags |= ResolvedEmbedRules.FLAG_ATTACH;
+
+		if (asEmbed(state, families, hostGrants, EmbedRole.ON_TOP)) flags |= ResolvedEmbedRules.FLAG_REST;
+
+		if (CellPartRules.isPost(state) && asHost(state, families, embedGrants, EmbedRole.ON_SIDE)) flags |= ResolvedEmbedRules.FLAG_ACCEPTS_ATTACHED;
+
+		if (asHost(state, families, embedGrants, EmbedRole.ON_TOP) && (layer || !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty())
+			&& (CellPartRules.hasSurface(state) || StepSurfaces.stepped(state))) {
+			flags |= ResolvedEmbedRules.FLAG_ACCEPTS_RESTING;
+		}
+
+		if (CellPartRules.hangs(state) && asEmbed(state, families, hostGrants, EmbedRole.UNDER)) flags |= ResolvedEmbedRules.FLAG_HANG;
+
+		if (asHost(state, families, embedGrants, EmbedRole.UNDER) && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty() && CellPartRules.hasUnderside(state)) {
+			flags |= ResolvedEmbedRules.FLAG_ACCEPTS_HANGING;
+		}
+
+		List<ResolvedEmbedRules.ResolvedFluid> resolvedFluids = List.of();
+		boolean passable = false;
+		boolean shaped = false;
+		for (final Fluid fluid : fluids) {
+			final EmbedTypes.LogMode mode = fluidMode(state, fluid, fluidFamilies, visited);
+			if (mode == EmbedTypes.LogMode.NONE) continue;
+			if (resolvedFluids.isEmpty()) resolvedFluids = new ArrayList<>(2);
+			resolvedFluids.add(new ResolvedEmbedRules.ResolvedFluid(fluid, mode));
+			passable |= mode == EmbedTypes.LogMode.PASSABLE;
+			shaped |= mode == EmbedTypes.LogMode.SHAPED;
+		}
+
+		final boolean full = shaped && LoggedFluidRules.isFull(state);
+		if (passable || shaped) flags |= ResolvedEmbedRules.FLAG_FLUID_RULE;
+		if (full) flags |= ResolvedEmbedRules.FLAG_FLUID_FULL;
+		if (dry && (passable || shaped && !full)) flags |= ResolvedEmbedRules.FLAG_LOGGABLE;
+
+		final boolean holdsNatively = state.hasProperty(BlockStateProperties.WATERLOGGED) || state.getBlock() instanceof LiquidBlockContainer;
+		Set<Holder<Fluid>> nativeConversions = null;
+		Set<Holder<Fluid>> deniedConversions = null;
+		for (CompiledFluidFamily family : fluidFamilies) {
+			if (!family.encases.test(state)) {
+				if (deniedConversions == null) deniedConversions = new LinkedHashSet<>();
+				for (Holder<Fluid> holder : family.members()) deniedConversions.add(holder);
+			}
+
+			// FIXME: what is encasesNative()?
+			//if (holdsNatively && family.encasesNative().test(state)) {
+			if (holdsNatively && family.encases.test(state)) {
+				if (nativeConversions == null) nativeConversions = new LinkedHashSet<>();
+				for (Holder<Fluid> holder : family.members()) nativeConversions.add(holder);
+			}
+		}
+
+		if (nativeConversions != null && deniedConversions != null) nativeConversions.removeAll(deniedConversions);
+
+		Optional<BlockEmbedFamily.WhenEncased> encased = Optional.empty();
+		Optional<BlockEmbedFamily.WhenUnsupported> unsupported = Optional.empty();
+		Optional<BlockEmbedFamily.EncasedRendering> draw = Optional.empty();
+		Optional<Boolean> shows = Optional.empty();
+		Optional<ResolvedEmbedRules.Mix> mix = Optional.empty();
+		Optional<Integer> openTopLayers = Optional.empty();
+
+		for (CompiledBlockFamily family : families) {
+			if (openTopLayers.isEmpty()) openTopLayers = family.definition().openTopLayers();
+			if (encased.isEmpty()) encased = family.definition().whenEncased();
+			if (unsupported.isEmpty()) unsupported = family.definition().whenUnsupported();
+			if (draw.isEmpty()) draw = family.definition().rendering().whenEncased();
+			if (shows.isEmpty()) shows = family.definition().rendering().showsContents();
+			if (mix.isEmpty()
+				&& family.definition().mixCount().isPresent()
+				&& state.getBlock().getStateDefinition().getProperty(family.definition().mixCount().get()) instanceof IntegerProperty count
+			) {
+				mix = Optional.of(new ResolvedEmbedRules.Mix(family.key, count));
+			}
+		}
+
+		return new ResolvedEmbedRules(
+			flags,
+			false,
+			List.copyOf(resolvedFluids),
+			nativeConversions == null ? HolderSet.empty() : HolderSet.direct(nativeConversions.stream().toList()),
+			deniedConversions == null ? HolderSet.empty() : HolderSet.direct(deniedConversions.stream().toList()),
+			encased.orElse(BlockEmbedFamily.WhenEncased.KEEP) == BlockEmbedFamily.WhenEncased.BREAK,
+			unsupported.map(value -> value == BlockEmbedFamily.WhenUnsupported.KEEP),
+			draw.map(value -> value == BlockEmbedFamily.EncasedRendering.THROUGH_CASING ? EmbedTypes.EncasedRender.OVER : EmbedTypes.EncasedRender.UNDER),
+			shows,
+			state.is(FrozenLibEmbedBlockTags.SEES_THROUGH_CASING),
+			tryGetBodyShape(state),
+			mix,
+			openTopLayers.orElse(ResolvedEmbedRules.MAX_LAYERS)
+		);
+	}
+
+	private static boolean asEmbed(BlockState state, List<CompiledBlockFamily> families, Map<EmbedRole, List<EmbedGrant>> hostGrants, EmbedRole role) {
+		for (CompiledBlockFamily family : families) if (family.embeds().containsKey(role)) return true;
+
+		final List<EmbedGrant> grants = hostGrants.get(role);
+		for (EmbedGrant grant : grants) if (grant.test(state)) return true;
+
+		return false;
+	}
+
+	private static boolean asHost(BlockState state, List<CompiledBlockFamily> families, Map<EmbedRole, List<EmbedGrant>> embedGrants, EmbedRole role) {
+		for (CompiledBlockFamily family : families) if (family.hosts().containsKey(role)) return true;
+
+		final List<EmbedGrant> grants = embedGrants.get(role);
+		for (EmbedGrant grant : grants) if (grant.test(state)) return true;
+
+		return false;
+	}
+
+	private static EmbedTypes.LogMode fluidMode(
+		BlockState state,
+		Fluid fluid,
+		List<CompiledFluidFamily> families,
+		List<ResourceKey<EmbedFamily>> visited
+	) {
+		EmbedTypes.LogMode mode = EmbedTypes.LogMode.NONE;
+		for (final CompiledFluidFamily family : families) {
+			if (!family.members().contains(fluid.builtInRegistryHolder())) continue;
+
+			if (state.is(family.embeds.deniedBlocks())) return EmbedTypes.LogMode.NONE;
+
+			visited.clear();
+			mode = strongest(mode, computeFluidFamilyMode(state, family, visited));
+		}
+
+		return mode;
+	}
+
+	private static EmbedTypes.LogMode computeFluidFamilyMode(
+		BlockState state,
+		CompiledFluidFamily family,
+		List<ResourceKey<EmbedFamily>> visited
+	) {
+		if (visited.contains(family.key)) return EmbedTypes.LogMode.NONE;
+
+		visited.add(family.key);
+		if (!family.encases.test(state)) return EmbedTypes.LogMode.NONE;
+		if (state.is(family.embeds.flowsThrough())) return EmbedTypes.LogMode.PASSABLE;
+
+		return state.is(family.embeds.in()) ? EmbedTypes.LogMode.SHAPED : EmbedTypes.LogMode.NONE;
+	}
+
+	// TODO: could the significance of this please be explained?
+	private static Optional<VoxelShape> tryGetBodyShape(BlockState state) {
+		if (!(state.getBlock() instanceof BaseTorchBlock)) return Optional.empty();
+		if (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return Optional.of(TorchBlock.SHAPE);
+		return Optional.of(WallTorchBlock.SHAPES.get(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+	}
+
+	private static EmbedTypes.LogMode strongest(EmbedTypes.LogMode first, EmbedTypes.LogMode second) {
+		return first.ordinal() >= second.ordinal() ? first : second;
 	}
 
 	private static void warnConflicts(Map<Block, List<CompiledBlockFamily>> byBlock) {

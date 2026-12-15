@@ -1,16 +1,13 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "layer": [
-      "#frozenlib:embed/snowloggable"
-    ],
-    "on_top": [
-      "#minecraft:slabs",
-      "#minecraft:stairs",
-      "#minecraft:fences",
-      "#minecraft:fence_gates",
-      "#minecraft:walls"
-    ]
+    "layer": {
+      "allowed_blocks": "#frozenlib:embed/snowloggable"
+    },
+    "on_top": {
+      "allowed_blocks": "#frozenlib:embed/snow_sits_atop"
+    }
   },
+  "members": "#frozenlib:embed_family/snow_layer",
   "open_top_layers": 1
 }

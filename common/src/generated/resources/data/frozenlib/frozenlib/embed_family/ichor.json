@@ -1,0 +1,8 @@
+{
+  "type": "frozenlib:fluid",
+  "embeds": {
+    "flows_through": "#frozenlib:embed/ichor_flows_through",
+    "in": "#frozenlib:embed/embeds_ichor"
+  },
+  "members": "#frozenlib:embed_family/ichor"
+}

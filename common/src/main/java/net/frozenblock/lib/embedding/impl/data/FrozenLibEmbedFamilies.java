@@ -25,6 +25,7 @@ import net.frozenblock.lib.embedding.api.family.EmbedGrant;
 import net.frozenblock.lib.embedding.api.family.FluidEmbedFamily;
 import net.frozenblock.lib.embedding.api.reference.EmbedFamilyIds;
 import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
+import net.frozenblock.lib.tag.api.FrozenLibEmbedFluidTags;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
@@ -45,9 +46,9 @@ public final class FrozenLibEmbedFamilies {
 		final HolderGetter<Block> blocks = context.lookup(Registries.BLOCK);
 		final HolderGetter<Fluid> fluids = context.lookup(Registries.FLUID);
 
-		registerFluid(context, EmbedFamilyIds.WATER, FrozenLibEmbedBlockTags.EMBEDS_WATER, FrozenLibEmbedBlockTags.WATER_FLOWS_THROUGH);
-		registerFluid(context, EmbedFamilyIds.LAVA, FrozenLibEmbedBlockTags.EMBEDS_LAVA, FrozenLibEmbedBlockTags.LAVA_FLOWS_THROUGH);
-		registerFluid(context, EmbedFamilyIds.ICHOR, FrozenLibEmbedBlockTags.EMBEDS_ICHOR, FrozenLibEmbedBlockTags.ICHOR_FLOWS_THROUGH);
+		registerFluid(context, EmbedFamilyIds.WATER, FrozenLibEmbedFluidTags.WATER_FAMILY, FrozenLibEmbedBlockTags.EMBEDS_WATER, FrozenLibEmbedBlockTags.WATER_FLOWS_THROUGH);
+		registerFluid(context, EmbedFamilyIds.LAVA, FrozenLibEmbedFluidTags.LAVA_FAMILY, FrozenLibEmbedBlockTags.EMBEDS_LAVA, FrozenLibEmbedBlockTags.LAVA_FLOWS_THROUGH);
+		registerFluid(context, EmbedFamilyIds.ICHOR, FrozenLibEmbedFluidTags.ICHOR_FAMILY, FrozenLibEmbedBlockTags.EMBEDS_ICHOR, FrozenLibEmbedBlockTags.ICHOR_FLOWS_THROUGH);
 
 		context.register(
 			EmbedFamilyIds.SNOW_LAYER,
@@ -114,13 +115,20 @@ public final class FrozenLibEmbedFamilies {
 		);
 	}
 
-	private static void registerFluid(BootstrapContext<EmbedFamily> context, ResourceKey<EmbedFamily> family, TagKey<Block> embeds, TagKey<Block> flowsThrough) {
+	private static void registerFluid(
+		BootstrapContext<EmbedFamily> context,
+		ResourceKey<EmbedFamily> family,
+		TagKey<Fluid> members,
+		TagKey<Block> embeds,
+		TagKey<Block> flowsThrough
+	) {
 		final HolderGetter<Block> blocks = context.lookup(Registries.BLOCK);
+		final HolderGetter<Fluid> fluids = context.lookup(Registries.FLUID);
 
 		context.register(
 			family,
 			new FluidEmbedFamily(
-				false,
+				fluids.getOrThrow(members),
 				new FluidEmbedFamily.Embeds(
 					blocks.getOrThrow(embeds),
 					blocks.getOrThrow(flowsThrough),

@@ -1,12 +1,12 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "layer": [
-      "#minecraft:fences",
-      "#minecraft:walls"
-    ],
-    "on_top": [
-      "#minecraft:slabs"
-    ]
-  }
+    "layer": {
+      "allowed_blocks": "#frozenlib:embed/carpet_layers_atop"
+    },
+    "on_top": {
+      "allowed_blocks": "#frozenlib:embed/carpet_sits_atop"
+    }
+  },
+  "members": "#frozenlib:embed_family/carpet"
 }

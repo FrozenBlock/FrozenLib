@@ -22,7 +22,6 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
-import net.frozenblock.lib.block.impl.shape.BlockShapeOverrideHelper;
 import net.frozenblock.lib.embedding.impl.CellBehaviourState;
 import net.frozenblock.lib.embedding.impl.CellPartContext;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
@@ -61,8 +60,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin implements CellBehaviourState {
 	@Unique
-	private int frozenLib$cellIndex;
-	@Unique
 	private volatile boolean frozenLib$mayHoldContent;
 
 	@Shadow
@@ -83,7 +80,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) SupportType supportType
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		final boolean sturdy = original && (!BlockShapeOverrideHelper.hasFillerShape(state) || EmbeddedBlocksImpl.fillerFaceShown(level, pos, state, direction));
+		final boolean sturdy = original && (!state.frozenLib$hasFillerShape() || EmbeddedBlocksImpl.fillerFaceShown(level, pos, state, direction));
 		return sturdy
 			|| EmbeddedBlocksImpl.supports(level, pos, state, direction, supportType)
 			|| CellPartContext.restsOn(level, pos, direction)
@@ -97,7 +94,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		return original.isEmpty() || !BlockShapeOverrideHelper.hasFillerShape(state) ? original : EmbeddedBlocksImpl.shownFillerSupport(level, pos, state, original);
+		return original.isEmpty() || !state.frozenLib$hasFillerShape() ? original : EmbeddedBlocksImpl.shownFillerSupport(level, pos, state, original);
 	}
 
 	@WrapMethod(method = "getDrops")
@@ -113,14 +110,14 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) LevelReader level,
 		@Local(argsOnly = true, ordinal = 1) BlockPos neighborPos
 	) {
-		if (!EmbedRulesImpl.get(BlockState.class.cast(this)).seesEncased()) return neighborState;
+		if (!EmbedRulesImpl.getRules(BlockState.class.cast(this)).seesEncased()) return neighborState;
 		EncasedView.open();
 		return EmbeddedBlocksImpl.throughCasing(level, neighborPos, neighborState);
 	}
 
 	@ModifyVariable(method = "canSurvive", at = @At("HEAD"), argsOnly = true)
 	private LevelReader frozenLib$openEncasedView(LevelReader level) {
-		if (EmbedRulesImpl.get(BlockState.class.cast(this)).seesEncased()) EncasedView.open();
+		if (EmbedRulesImpl.getRules(BlockState.class.cast(this)).seesEncased()) EncasedView.open();
 		return level;
 	}
 
@@ -131,7 +128,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) BlockPos pos
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		if (EmbedRulesImpl.get(state).seesEncased()) EncasedView.close();
+		if (EmbedRulesImpl.getRules(state).seesEncased()) EncasedView.close();
 		return original
 			|| CellPartContext.heldByHost(level, pos, state)
 			|| EmbeddedBlocksImpl.survivesOnContents(level, pos, state);
@@ -149,7 +146,7 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		@Local(argsOnly = true) RandomSource random
 	) {
 		final BlockState state = BlockState.class.cast(this);
-		if (EmbedRulesImpl.get(state).seesEncased()) EncasedView.close();
+		if (EmbedRulesImpl.getRules(state).seesEncased()) EncasedView.close();
 		final LevelChunkSection section = this.frozenLib$mayHoldContent ? EmbeddedBlocksImpl.section(level, pos) : null;
 		final BlockState result = EmbeddedBlocksImpl.updateShapes(
 			level,
@@ -189,18 +186,6 @@ public abstract class BlockStateBaseMixin implements CellBehaviourState {
 		if (this.frozenLib$mayHoldContent && level instanceof ServerLevel serverLevel) {
 			EmbeddedBlocksImpl.neighbourChanged(serverLevel, pos, block, orientation, movedByPiston);
 		}
-	}
-
-	@Unique
-	@Override
-	public int frozenLib$getCellIndex() {
-		return this.frozenLib$cellIndex;
-	}
-
-	@Unique
-	@Override
-	public void frozenLib$setCellIndex(int index) {
-		this.frozenLib$cellIndex = index;
 	}
 
 	@Unique

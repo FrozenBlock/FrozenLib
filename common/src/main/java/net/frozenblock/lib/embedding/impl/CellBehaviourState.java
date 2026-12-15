@@ -21,10 +21,6 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 public interface CellBehaviourState {
-	int frozenLib$getCellIndex();
-
-	void frozenLib$setCellIndex(int index);
-
 	boolean frozenLib$mayHoldContent();
 
 	void frozenLib$markMayHoldContent();

@@ -1,11 +1,12 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "on_top": [
-      "#minecraft:slabs"
-    ],
-    "under": [
-      "#minecraft:slabs"
-    ]
-  }
+    "on_top": {
+      "allowed_blocks": "#minecraft:slabs"
+    },
+    "under": {
+      "allowed_blocks": "#minecraft:slabs"
+    }
+  },
+  "members": "#frozenlib:embed_family/lantern"
 }

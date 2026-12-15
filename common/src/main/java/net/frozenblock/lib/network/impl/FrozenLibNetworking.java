@@ -38,7 +38,6 @@ import net.frozenblock.lib.embedding.impl.network.CellPartEventPacket;
 import net.frozenblock.lib.embedding.impl.network.CellPartTargetPacket;
 import net.frozenblock.lib.embedding.impl.network.EmbedBlockEntityPacket;
 import net.frozenblock.lib.embedding.impl.network.EmbedBlockEventPacket;
-import net.frozenblock.lib.embedding.impl.network.EmbedFamiliesPacket;
 import net.frozenblock.lib.embedding.impl.network.LoggedFluidsChunkPacket;
 import net.frozenblock.lib.embedding.impl.network.LoggedFluidsUpdatePacket;
 import net.frozenblock.lib.event.api.events.ServerPlayerEvents;
@@ -106,7 +105,7 @@ public final class FrozenLibNetworking {
 		// WIND
 		NetworkingHelper.registerS2CPayloadType(WindAccessPacket.PACKET_TYPE, WindAccessPacket.CODEC);
 
-		NetworkingHelper.registerS2CPayloadType(EmbedFamiliesPacket.PACKET_TYPE, EmbedFamiliesPacket.STREAM_CODEC);
+		// EMBEDS
 		NetworkingHelper.registerS2CPayloadType(LoggedFluidsChunkPacket.PACKET_TYPE, LoggedFluidsChunkPacket.STREAM_CODEC);
 		NetworkingHelper.registerS2CPayloadType(LoggedFluidsUpdatePacket.PACKET_TYPE, LoggedFluidsUpdatePacket.STREAM_CODEC);
 		NetworkingHelper.registerS2CPayloadType(CellContentsChunkPacket.PACKET_TYPE, CellContentsChunkPacket.STREAM_CODEC);

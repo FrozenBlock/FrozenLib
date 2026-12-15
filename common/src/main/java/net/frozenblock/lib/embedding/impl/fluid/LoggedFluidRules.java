@@ -42,13 +42,13 @@ public final class LoggedFluidRules {
 		if (!state.getFluidState().isEmpty()) return false;
 		return switch (mode(state, fluid)) {
 			case PASSABLE -> true;
-			case SHAPED -> !EmbedRulesImpl.has(state, ResolvedEmbedRules.FLUID_FULL);
+			case SHAPED -> !EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_FLUID_FULL);
 			case NONE -> false;
 		};
 	}
 
 	public static boolean isLoggable(BlockState state) {
-		return EmbedRulesImpl.has(state, ResolvedEmbedRules.LOGGABLE);
+		return EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_LOGGABLE);
 	}
 
 	public static boolean isFull(BlockState state) {

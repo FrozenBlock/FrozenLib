@@ -1,11 +1,8 @@
 {
-  "type": "fluid",
+  "type": "frozenlib:fluid",
   "embeds": {
-    "flows_through": [
-      "#frozenlib:embed/lava_flows_through"
-    ],
-    "in": [
-      "#frozenlib:embed/embeds_lava"
-    ]
-  }
+    "flows_through": "#frozenlib:embed/lava_flows_through",
+    "in": "#frozenlib:embed/embeds_lava"
+  },
+  "members": "#frozenlib:embed_family/lava"
 }

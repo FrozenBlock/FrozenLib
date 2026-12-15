@@ -235,7 +235,7 @@ Put the changelog BELOW the dashes. ANYTHING ABOVE IS IGNORED.
   - An embed whose shape has an empty body fills the rest of its block, so blocks like Mesoglea from `Wilder Wild` can hold other blocks the way water does.
   - Snow settles on each step of a stair, and snow on fences and walls is one piece that sits at each part's own height. Block families can limit how many layers an open top holds with `open_top_layers`.
   - Resource packs can paint blocks with overlays (`assets/<namespace>/frozenlib/overlays`) and define which see-through blocks hide each other's faces (`assets/<namespace>/frozenlib/culling`).
-  - Added the `/frozenlib embed explain` and `/frozenlib embed problems` Commands.
+  - Added the `/frozenlib embed explain` Command.
   - Works with Sodium, Iris, Lithium, ScalableLux, Moonrise, C2ME, Bobby, Distant Horizons and Voxy.
 - Added block shape files: data packs can change a block's selection, collision and interaction shapes (`data/<namespace>/frozenlib/block_shape`), and resource packs can change its outline (`assets/<namespace>/frozenlib/block_outline`).
 - Added datagen providers for embed families, block shapes, outlines, overlays, culling, audio filters, sound bindings and SubPacks folders.

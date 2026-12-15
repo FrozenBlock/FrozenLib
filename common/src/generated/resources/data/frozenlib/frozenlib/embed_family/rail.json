@@ -1,8 +1,9 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "on_top": [
-      "#minecraft:slabs"
-    ]
-  }
+    "on_top": {
+      "allowed_blocks": "#minecraft:slabs"
+    }
+  },
+  "members": "#frozenlib:embed_family/rail"
 }

@@ -1,12 +1,12 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "on_side": [
-      "#minecraft:fences",
-      "#minecraft:walls"
-    ],
-    "on_top": [
-      "#minecraft:slabs"
-    ]
-  }
+    "on_side": {
+      "allowed_blocks": "#frozenlib:embed/supports_button_on_side"
+    },
+    "on_top": {
+      "allowed_blocks": "#minecraft:slabs"
+    }
+  },
+  "members": "#frozenlib:embed_family/button"
 }

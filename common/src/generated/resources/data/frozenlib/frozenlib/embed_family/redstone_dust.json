@@ -1,0 +1,9 @@
+{
+  "type": "frozenlib:block",
+  "embeds": {
+    "on_top": {
+      "allowed_blocks": "#minecraft:slabs"
+    }
+  },
+  "members": "#frozenlib:embed_family/redstone_dust"
+}

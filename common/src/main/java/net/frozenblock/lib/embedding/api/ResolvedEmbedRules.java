@@ -18,9 +18,14 @@
 package net.frozenblock.lib.embedding.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import net.frozenblock.lib.block.api.attachment.BlockAttachmentKey;
+import net.frozenblock.lib.embedding.api.family.EmbedFamily;
 import net.frozenblock.lib.embedding.impl.EmbedTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.HolderSet;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -41,9 +46,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public record ResolvedEmbedRules(
 	int flags,
+	boolean dividesFluids,
 	List<ResolvedFluid> fluids,
-	List<Fluid> nativeConversions,
-	List<Fluid> deniedConversions,
+	HolderSet<Fluid> nativeConversions,
+	HolderSet<Fluid> deniedConversions,
 	boolean breaksWhenEncased,
 	Optional<Boolean> keepsWhenUnsupported,
 	Optional<EmbedTypes.EncasedRender> encasedRender,
@@ -53,27 +59,29 @@ public record ResolvedEmbedRules(
 	Optional<Mix> mix,
 	int openTopLayers
 ) {
-	public static final int SHARE = 1;
-	public static final int STACK = 1 << 1;
-	public static final int HOST = 1 << 2;
-	public static final int ATTACH = 1 << 3;
-	public static final int REST = 1 << 4;
-	public static final int ACCEPTS_ATTACHED = 1 << 5;
-	public static final int ACCEPTS_RESTING = 1 << 6;
-	public static final int PART_CANDIDATE = 1 << 7;
-	public static final int FLUID_RULE = 1 << 8;
-	public static final int LOGGABLE = 1 << 9;
-	public static final int FLUID_FULL = 1 << 10;
-	public static final int HANG = 1 << 11;
-	public static final int ACCEPTS_HANGING = 1 << 12;
-	public static final int CAPABILITIES = SHARE | STACK | HOST | ATTACH | REST | HANG;
-	public static final int HOLDS_CONTENT = HOST | ACCEPTS_ATTACHED | ACCEPTS_RESTING | ACCEPTS_HANGING | LOGGABLE;
+	public static final int FLAG_SHARE = 1;
+	public static final int FLAG_STACK = 1 << 1;
+	public static final int FLAG_HOST = 1 << 2;
+	public static final int FLAG_ATTACH = 1 << 3;
+	public static final int FLAG_REST = 1 << 4;
+	public static final int FLAG_ACCEPTS_ATTACHED = 1 << 5;
+	public static final int FLAG_ACCEPTS_RESTING = 1 << 6;
+	public static final int FLAG_PART_CANDIDATE = 1 << 7;
+	public static final int FLAG_FLUID_RULE = 1 << 8;
+	public static final int FLAG_LOGGABLE = 1 << 9;
+	public static final int FLAG_FLUID_FULL = 1 << 10;
+	public static final int FLAG_HANG = 1 << 11;
+	public static final int FLAG_ACCEPTS_HANGING = 1 << 12;
+	public static final int CAPABILITIES = FLAG_SHARE | FLAG_STACK | FLAG_HOST | FLAG_ATTACH | FLAG_REST | FLAG_HANG;
+	public static final int HOLDS_CONTENT = FLAG_HOST | FLAG_ACCEPTS_ATTACHED | FLAG_ACCEPTS_RESTING | FLAG_ACCEPTS_HANGING | FLAG_LOGGABLE;
 	public static final int MAX_LAYERS = 8;
+	public static final BlockAttachmentKey<Map<BlockState, ResolvedEmbedRules>> ATTACHMENT_KEY = BlockAttachmentKey.create(() -> "Resolved Embed Rules (FrozenLib)");
 	public static final ResolvedEmbedRules DEFAULT = new ResolvedEmbedRules(
 		0,
+		false,
 		List.of(),
-		List.of(),
-		List.of(),
+		HolderSet.empty(),
+		HolderSet.empty(),
 		false,
 		Optional.empty(),
 		Optional.empty(),
@@ -84,13 +92,32 @@ public record ResolvedEmbedRules(
 		MAX_LAYERS
 	);
 
-	public boolean has(int flag) {
+	public boolean hasFlag(int flag) {
 		return (this.flags & flag) != 0;
 	}
 
 	public ResolvedEmbedRules withFlags(int flags) {
 		return new ResolvedEmbedRules(
 			flags,
+			this.dividesFluids,
+			this.fluids,
+			this.nativeConversions,
+			this.deniedConversions,
+			this.breaksWhenEncased,
+			this.keepsWhenUnsupported,
+			this.encasedRender,
+			this.showsContents,
+			this.seesEncased,
+			this.body,
+			this.mix,
+			this.openTopLayers
+		);
+	}
+
+	public ResolvedEmbedRules withDividesFluids(boolean dividesFluids) {
+		return new ResolvedEmbedRules(
+			this.flags,
+			dividesFluids,
 			this.fluids,
 			this.nativeConversions,
 			this.deniedConversions,
@@ -106,39 +133,39 @@ public record ResolvedEmbedRules(
 	}
 
 	public boolean canShare() {
-		return this.has(SHARE);
+		return this.hasFlag(FLAG_SHARE);
 	}
 
 	public boolean canStack() {
-		return this.has(STACK);
+		return this.hasFlag(FLAG_STACK);
 	}
 
 	public boolean canHost() {
-		return this.has(HOST);
+		return this.hasFlag(FLAG_HOST);
 	}
 
 	public boolean canAttach() {
-		return this.has(ATTACH);
+		return this.hasFlag(FLAG_ATTACH);
 	}
 
 	public boolean canRest() {
-		return this.has(REST);
+		return this.hasFlag(FLAG_REST);
 	}
 
 	public boolean canHang() {
-		return this.has(HANG);
+		return this.hasFlag(FLAG_HANG);
 	}
 
 	public boolean acceptsAttached() {
-		return this.has(ACCEPTS_ATTACHED);
+		return this.hasFlag(FLAG_ACCEPTS_ATTACHED);
 	}
 
 	public boolean acceptsResting() {
-		return this.has(ACCEPTS_RESTING);
+		return this.hasFlag(FLAG_ACCEPTS_RESTING);
 	}
 
 	public boolean acceptsHanging() {
-		return this.has(ACCEPTS_HANGING);
+		return this.hasFlag(FLAG_ACCEPTS_HANGING);
 	}
 
 	/**
@@ -146,12 +173,12 @@ public record ResolvedEmbedRules(
 	 * @return whether the conversion encases this state
 	 */
 	public boolean converts(Fluid fluid, boolean isNative) {
-		if (this.deniedConversions.contains(fluid)) return false;
-		return !isNative || this.nativeConversions.contains(fluid);
+		if (this.deniedConversions.contains(fluid.builtInRegistryHolder())) return false;
+		return !isNative || this.nativeConversions.contains(fluid.builtInRegistryHolder());
 	}
 
 	public boolean isLoggable() {
-		return this.has(LOGGABLE);
+		return this.hasFlag(FLAG_LOGGABLE);
 	}
 
 	public EmbedTypes.LogMode log(Fluid fluid) {
@@ -161,5 +188,5 @@ public record ResolvedEmbedRules(
 
 	public record ResolvedFluid(Fluid fluid, EmbedTypes.LogMode log) {}
 
-	public record Mix(Identifier family, IntegerProperty count) {}
+	public record Mix(ResourceKey<EmbedFamily> family, IntegerProperty count) {}
 }

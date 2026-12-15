@@ -1,8 +1,9 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "inside": [
-      "@frozenlib:slab"
-    ]
-  }
+    "inside": {
+      "allowed_blocks": "#frozenlib:embed_family/slab"
+    }
+  },
+  "members": "#frozenlib:embed_family/slab"
 }

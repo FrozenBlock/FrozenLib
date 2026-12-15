@@ -1,11 +1,11 @@
 {
-  "type": "block",
+  "type": "frozenlib:block",
   "embeds": {
-    "on_top": [
-      "#minecraft:slabs",
-      "@frozenlib:skull"
-    ]
+    "on_top": {
+      "allowed_blocks": "#frozenlib:embed/candle_sits_atop"
+    }
   },
+  "members": "#frozenlib:embed_family/candle",
   "mixes": {
     "count": "candles"
   },

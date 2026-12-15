@@ -25,6 +25,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
 import java.util.function.Function;
 
 public interface EmbedFamily {
@@ -37,8 +38,8 @@ public interface EmbedFamily {
 	}
 
 	// TODO: add builders
-	static FluidEmbedFamily emptyFluid() {
-		return FluidEmbedFamily.EMPTY;
+	static FluidEmbedFamily createFluid(HolderSet<Fluid> members) {
+		return FluidEmbedFamily.createWithMembers(members);
 	}
 
 	MapCodec<? extends EmbedFamily> codec();

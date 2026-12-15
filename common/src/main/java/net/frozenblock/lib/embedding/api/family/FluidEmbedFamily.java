@@ -24,15 +24,15 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
 
 public record FluidEmbedFamily(
-	boolean replace,
+	HolderSet<Fluid> members,
 	Embeds embeds,
 	EmbedGrant encases
 ) implements EmbedFamily {
-	static final FluidEmbedFamily EMPTY = new FluidEmbedFamily(false, Embeds.EMPTY, EmbedGrant.ALLOWS_NONE);
 	public static final MapCodec<FluidEmbedFamily> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-		Codec.BOOL.optionalFieldOf("replace", false).forGetter(FluidEmbedFamily::replace),
+		RegistryCodecs.holderSet(Registries.FLUID).fieldOf("members").forGetter(FluidEmbedFamily::members),
 		Embeds.CODEC.optionalFieldOf("embeds", Embeds.EMPTY).forGetter(FluidEmbedFamily::embeds),
 		EmbedGrant.CODEC.optionalFieldOf("encases", EmbedGrant.ALLOWS_NONE).forGetter(FluidEmbedFamily::encases)
 	).apply(instance, FluidEmbedFamily::new));
@@ -42,11 +42,13 @@ public record FluidEmbedFamily(
 		return MAP_CODEC;
 	}
 
-	/**
-	 * Drops what lower packs' files give this family.
-	 */
-	public FluidEmbedFamily replacing() {
-		return new FluidEmbedFamily(true, this.embeds, this.encases);
+	// TODO: add a builder
+	public static FluidEmbedFamily createWithMembers(HolderSet<Fluid> members) {
+		return new FluidEmbedFamily(
+			members,
+			Embeds.EMPTY,
+			EmbedGrant.ALLOWS_NONE
+		);
 	}
 
 	/**
@@ -57,11 +59,11 @@ public record FluidEmbedFamily(
 	}
 
 	private FluidEmbedFamily withEmbeds(Embeds embeds) {
-		return new FluidEmbedFamily(this.replace, embeds, this.encases);
+		return new FluidEmbedFamily(this.members, embeds, this.encases);
 	}
 
 	private FluidEmbedFamily withEncases(EmbedGrant grant) {
-		return new FluidEmbedFamily(this.replace, this.embeds, grant);
+		return new FluidEmbedFamily(this.members, this.embeds, grant);
 	}
 
 	public record Embeds(HolderSet<Block> in, HolderSet<Block> flowsThrough, HolderSet<Block> deniedBlocks) {

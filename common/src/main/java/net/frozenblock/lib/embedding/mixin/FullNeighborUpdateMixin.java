@@ -53,7 +53,7 @@ public abstract class FullNeighborUpdateMixin {
 		@Nullable Orientation orientation,
 		boolean movedByPiston
 	) {
-		if (!(level instanceof ServerLevel server) || !EmbedRulesImpl.has(state, ResolvedEmbedRules.PART_CANDIDATE)) return true;
+		if (!(level instanceof ServerLevel server) || !EmbedRulesImpl.hasFlag(state, ResolvedEmbedRules.FLAG_PART_CANDIDATE)) return true;
 
 		final Embed part = EmbeddedBlocksImpl.asPart(server, pos, state);
 		if (part == null) return true;

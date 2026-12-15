@@ -40,15 +40,14 @@ import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 @UtilityClass
+// FIXME: i have no translation strings!
 public final class EmbedCommand {
-	private static final int SHOWN_PROBLEMS = 20;
 
 	public static LiteralArgumentBuilder<CommandSourceStack> buildSubCommand() {
 		return Commands.literal("embed")
 			.then(Commands.literal("explain")
 				.then(Commands.argument("pos", BlockPosArgument.blockPos())
-					.executes(context -> explain(context.getSource(), BlockPosArgument.getLoadedBlockPos(context, "pos")))))
-			.then(Commands.literal("problems").executes(context -> problems(context.getSource())));
+					.executes(context -> explain(context.getSource(), BlockPosArgument.getLoadedBlockPos(context, "pos")))));
 	}
 
 	private static int explain(CommandSourceStack source, BlockPos pos) {
@@ -87,21 +86,6 @@ public final class EmbedCommand {
 
 		for (String line : lines) source.sendSuccess(() -> Component.literal(line), false);
 		return parts.size() + 1;
-	}
-
-	private static int problems(CommandSourceStack source) {
-		final List<String> problems = EmbedRulesImpl.problems();
-		if (problems.isEmpty()) {
-			source.sendSuccess(() -> Component.literal("Embed families loaded with no problems"), false);
-			return 0;
-		}
-		source.sendSuccess(() -> Component.literal("Embed families: " + problems.size() + " problem(s)"), false);
-		for (int i = 0; i < Math.min(SHOWN_PROBLEMS, problems.size()); i++) {
-			final String problem = problems.get(i);
-			source.sendSuccess(() -> Component.literal("- " + problem), false);
-		}
-		if (problems.size() > SHOWN_PROBLEMS) source.sendSuccess(() -> Component.literal("(the rest are in the server log)"), false);
-		return problems.size();
 	}
 
 	private static EmbedRole role(Embed part) {

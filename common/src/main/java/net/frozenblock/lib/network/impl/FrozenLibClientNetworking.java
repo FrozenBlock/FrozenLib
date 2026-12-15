@@ -31,17 +31,14 @@ import net.frozenblock.lib.config.v2.entry.ConfigEntry;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncPacket;
 import net.frozenblock.lib.config.v2.impl.network.ConfigEntrySyncUtil;
 import net.frozenblock.lib.config.v2.registry.ConfigV2Registry;
-import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.client.CellPartsClient;
 import net.frozenblock.lib.embedding.impl.client.LoggedFluidsClient;
-import net.frozenblock.lib.embedding.impl.family.EmbedFamilyLoader;
 import net.frozenblock.lib.embedding.impl.network.CellContentsChunkPacket;
 import net.frozenblock.lib.embedding.impl.network.CellContentsUpdatePacket;
 import net.frozenblock.lib.embedding.impl.network.CellPartBreakingPacket;
 import net.frozenblock.lib.embedding.impl.network.CellPartEventPacket;
 import net.frozenblock.lib.embedding.impl.network.EmbedBlockEntityPacket;
 import net.frozenblock.lib.embedding.impl.network.EmbedBlockEventPacket;
-import net.frozenblock.lib.embedding.impl.network.EmbedFamiliesPacket;
 import net.frozenblock.lib.embedding.impl.network.LoggedFluidsChunkPacket;
 import net.frozenblock.lib.embedding.impl.network.LoggedFluidsUpdatePacket;
 import net.frozenblock.lib.event.api.events.client.ClientConnectionEvents;
@@ -102,14 +99,6 @@ public final class FrozenLibClientNetworking {
 	}
 
 	private static void receiveEmbeddingPackets() {
-		ClientConnectionEvents.DISCONNECT.register((handler, client) -> {
-			EmbedFamilyLoader.forgetSynced();
-		});
-		ClientNetworkingHelper.registerGlobalClientReceiver(EmbedFamiliesPacket.PACKET_TYPE, (packet, minecraft, player) -> {
-			if (minecraft.getConnection() == null) return;
-			EmbedRulesImpl.receive(packet.sources(), minecraft.getConnection().registryAccess());
-			if (minecraft.level != null) minecraft.levelExtractor.allChanged();
-		});
 		ClientNetworkingHelper.registerGlobalClientReceiver(LoggedFluidsChunkPacket.PACKET_TYPE, (packet, minecraft, player) ->
 			LoggedFluidsClient.applyChunk(minecraft, packet)
 		);

@@ -17,12 +17,9 @@
 
 package net.frozenblock.lib.embedding.api;
 
-import java.util.List;
 import lombok.experimental.UtilityClass;
 import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -32,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class EmbedRules {
 
 	public static ResolvedEmbedRules get(BlockState state) {
-		return EmbedRulesImpl.get(state);
+		return EmbedRulesImpl.getRules(state);
 	}
 
 	/**
@@ -42,12 +39,5 @@ public final class EmbedRules {
 		return !embed.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING)
 			&& !host.is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING)
 			&& EmbedRulesImpl.allows(embed, host, role);
-	}
-
-	/**
-	 * @return the ids of the block families the block belongs to, in id order
-	 */
-	public static List<Identifier> familiesOf(Block block) {
-		return EmbedRulesImpl.familiesOf(block);
 	}
 }

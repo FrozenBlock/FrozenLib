@@ -36,10 +36,10 @@ import net.frozenblock.lib.config.v1.registry.BasicConfigRegistry;
 import net.frozenblock.lib.config.v2.entry.predicates.ConfigPredicateTypes;
 import net.frozenblock.lib.config.v2.impl.ConfigPackSettings;
 import net.frozenblock.lib.embedding.impl.EmbedBlockEntities;
-import net.frozenblock.lib.embedding.impl.EmbedRulesImpl;
 import net.frozenblock.lib.embedding.impl.EmbedThreadLocal;
 import net.frozenblock.lib.embedding.impl.EmptyTile;
 import net.frozenblock.lib.embedding.impl.family.EmbedFamilyTypes;
+import net.frozenblock.lib.embedding.impl.load.EmbedFamilyLoader;
 import net.frozenblock.lib.embedding.impl.view.EmbedViews;
 import net.frozenblock.lib.entity.api.cubemob.sulfurcube.SulfurCubeEvents;
 import net.frozenblock.lib.entity.api.spottingicon.SpottingIcons;
@@ -93,7 +93,7 @@ public final class FrozenLibMain {
 	public static void preQuiltInit() {
 		FrozenLibBuiltInRegistries.init();
 		BlockAttachmentEvents.init();
-		EmbedRulesImpl.init();
+		EmbedFamilyLoader.init();
 		BlockShapeLoader.init();
 		EmbedThreadLocal.init();
 		EmbedViews.init();
