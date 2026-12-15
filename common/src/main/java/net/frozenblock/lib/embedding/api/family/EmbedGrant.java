@@ -25,6 +25,7 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 public record EmbedGrant(boolean any, Optional<HolderSet<Block>> allowedBlocks, Optional<HolderSet<Block>> deniedBlocks) {
 	public static final EmbedGrant ALLOWS_NONE = new EmbedGrant(false, Optional.empty(), Optional.empty());
@@ -45,4 +46,10 @@ public record EmbedGrant(boolean any, Optional<HolderSet<Block>> allowedBlocks, 
 
 			return DataResult.success(embedGrant);
 		});
+
+	public boolean test(BlockState state) {
+		if (this.any) return true;
+		return (this.allowedBlocks.isPresent() && state.is(this.allowedBlocks.get()))
+			&& !(this.deniedBlocks.isPresent() && state.is(this.deniedBlocks.get()));
+	}
 }

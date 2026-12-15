@@ -51,7 +51,7 @@ public final class FrozenLibEmbedFamilies {
 
 		context.register(
 			EmbedFamilyIds.SNOW_LAYER,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(FrozenLibEmbedBlockTags.SNOW_LAYER_FAMILY))
 				.embeds(EmbedRole.LAYER, blocks.getOrThrow(FrozenLibEmbedBlockTags.SNOWLOGGABLE))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(FrozenLibEmbedBlockTags.SNOW_SITS_ATOP))
 				.openTopLayers(1)
@@ -59,45 +59,57 @@ public final class FrozenLibEmbedFamilies {
 
 		context.register(
 			EmbedFamilyIds.SLAB,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(FrozenLibEmbedBlockTags.SLAB_FAMILY))
 				.embeds(EmbedRole.INSIDE, blocks.getOrThrow(FrozenLibEmbedBlockTags.SLAB_FAMILY))
 		);
 
 		registerTorch(context, EmbedFamilyIds.TORCH, FrozenLibEmbedBlockTags.TORCH_FAMILY);
 		registerTorch(context, EmbedFamilyIds.REDSTONE_TORCH, FrozenLibEmbedBlockTags.REDSTONE_TORCH_FAMILY);
 
-		registerEmbeddedOnTopAndSide(context, EmbedFamilyIds.BUTTON, BlockItemTags.SLABS.block(), FrozenLibEmbedBlockTags.SUPPORTS_BUTTON_ON_SIDE);
-		registerEmbeddedOnTopAndSide(context, EmbedFamilyIds.LEVER, BlockItemTags.SLABS.block(), FrozenLibEmbedBlockTags.SUPPORTS_LEVER_ON_SIDE);
+		registerEmbeddedOnTopAndSide(
+			context,
+			EmbedFamilyIds.BUTTON,
+			FrozenLibEmbedBlockTags.BUTTON_FAMILY,
+			BlockItemTags.SLABS.block(),
+			FrozenLibEmbedBlockTags.SUPPORTS_BUTTON_ON_SIDE)
+		;
+		registerEmbeddedOnTopAndSide(
+			context,
+			EmbedFamilyIds.LEVER,
+			FrozenLibEmbedBlockTags.LEVER_FAMILY,
+			BlockItemTags.SLABS.block(),
+			FrozenLibEmbedBlockTags.SUPPORTS_LEVER_ON_SIDE
+		);
 
 		context.register(
 			EmbedFamilyIds.CARPET,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(FrozenLibEmbedBlockTags.CARPET_FAMILY))
 				.embeds(EmbedRole.LAYER, blocks.getOrThrow(FrozenLibEmbedBlockTags.CARPET_LAYERS_ATOP))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(FrozenLibEmbedBlockTags.CARPET_SITS_ATOP))
 		);
 
 		context.register(
 			EmbedFamilyIds.LANTERN,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(FrozenLibEmbedBlockTags.LANTERN_FAMILY))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(BlockItemTags.SLABS.block()))
 				.embeds(EmbedRole.UNDER, blocks.getOrThrow(BlockItemTags.SLABS.block()))
 		);
 
 		context.register(
 			EmbedFamilyIds.CANDLE,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(FrozenLibEmbedBlockTags.CANDLE_FAMILY))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(FrozenLibEmbedBlockTags.CANDLE_SITS_ATOP))
 				.whenUnsupported(BlockEmbedFamily.WhenUnsupported.KEEP)
 				.mixes(BlockStateProperties.CANDLES)
 		);
 
-		registerOnTopOfSlabs(context, EmbedFamilyIds.PRESSURE_PLATE);
-		registerOnTopOfSlabs(context, EmbedFamilyIds.REDSTONE_DUST);
-		registerOnTopOfSlabs(context, EmbedFamilyIds.RAIL);
+		registerOnTopOfSlabs(context, EmbedFamilyIds.PRESSURE_PLATE, FrozenLibEmbedBlockTags.PRESSURE_PLATE_FAMILY);
+		registerOnTopOfSlabs(context, EmbedFamilyIds.REDSTONE_DUST, FrozenLibEmbedBlockTags.REDSTONE_DUST_FAMILY);
+		registerOnTopOfSlabs(context, EmbedFamilyIds.RAIL, FrozenLibEmbedBlockTags.RAIL_FAMILY);
 
 		context.register(
 			EmbedFamilyIds.SKULL,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(FrozenLibEmbedBlockTags.SKULL_FAMILY))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(FrozenLibEmbedBlockTags.SKULL_SITS_ATOP))
 		);
 	}
@@ -119,35 +131,49 @@ public final class FrozenLibEmbedFamilies {
 		);
 	}
 
-	private static void registerTorch(BootstrapContext<EmbedFamily> context, ResourceKey<EmbedFamily> family, TagKey<Block> familyTag) {
+	private static void registerTorch(
+		BootstrapContext<EmbedFamily> context,
+		ResourceKey<EmbedFamily> family,
+		TagKey<Block> familyTag
+	) {
 		final HolderGetter<Block> blocks = context.lookup(Registries.BLOCK);
 
 		context.register(
 			family,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(familyTag))
 				.embeds(EmbedRole.INSIDE, blocks.getOrThrow(FrozenLibEmbedBlockTags.TORCHES))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(BlockItemTags.SLABS.block()))
 				.embeds(EmbedRole.ON_SIDE, blocks.getOrThrow(FrozenLibEmbedBlockTags.SUPPORTS_TORCH_ON_SIDE))
 		);
 	}
 
-	private static void registerEmbeddedOnTopAndSide(BootstrapContext<EmbedFamily> context, ResourceKey<EmbedFamily> family, TagKey<Block> onTop, TagKey<Block> onSide) {
+	private static void registerEmbeddedOnTopAndSide(
+		BootstrapContext<EmbedFamily> context,
+		ResourceKey<EmbedFamily> family,
+		TagKey<Block> familyTag,
+		TagKey<Block> onTop,
+		TagKey<Block> onSide
+	) {
 		final HolderGetter<Block> blocks = context.lookup(Registries.BLOCK);
 
 		context.register(
 			family,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(familyTag))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(onTop))
 				.embeds(EmbedRole.ON_SIDE, blocks.getOrThrow(onSide))
 		);
 	}
 
-	private static void registerOnTopOfSlabs(BootstrapContext<EmbedFamily> context, ResourceKey<EmbedFamily> family) {
+	private static void registerOnTopOfSlabs(
+		BootstrapContext<EmbedFamily> context,
+		ResourceKey<EmbedFamily> family,
+		TagKey<Block> familyTag
+	) {
 		final HolderGetter<Block> blocks = context.lookup(Registries.BLOCK);
 
 		context.register(
 			family,
-			EmbedFamily.emptyBlock()
+			EmbedFamily.createBlock(blocks.getOrThrow(familyTag))
 				.embeds(EmbedRole.ON_TOP, blocks.getOrThrow(BlockItemTags.SLABS.block()))
 		);
 	}

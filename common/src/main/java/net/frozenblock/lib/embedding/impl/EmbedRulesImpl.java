@@ -82,18 +82,6 @@ public final class EmbedRulesImpl {
 	private static boolean lastClient;
 	private static int stateCount;
 
-	public static void init() {
-		EmbedFamilyLoader.init();
-		CommonLifecycleEvents.TAGS_LOADED.register((access, client) -> {
-			rebuild(access, client);
-			if (!client) EmbedFamilyLoader.broadcast(table.problems().size());
-		});
-	}
-
-	public static void receive(List<EmbedFamilyData.Source> sources, RegistryAccess access) {
-		if (EmbedFamilyLoader.receive(sources)) rebuild(access, true);
-	}
-
 	public static ResolvedEmbedRules get(BlockState state) {
 		final Table current = table;
 		final int index = stateIndex(state);
@@ -283,11 +271,6 @@ public final class EmbedRulesImpl {
 		return assignIndices();
 	}
 
-	public static void rebuild() {
-		final RegistryAccess access = registries.get();
-		if (access != null) rebuild(access, lastClient);
-	}
-
 	private static synchronized void rebuild(RegistryAccess access, boolean client) {
 		registries = new WeakReference<>(access);
 		lastClient = client;
@@ -295,32 +278,14 @@ public final class EmbedRulesImpl {
 	}
 
 	private static Table build(RegistryAccess access, boolean client) {
-		final List<String> problems = new ArrayList<>();
 		final EmbedFamilyData.Families families = EmbedFamilyData.load(EmbedFamilyLoader.sources(client), EmbedRulesImpl::resolvable, problems::add);
-		if (!client) {
-			for (String problem : problems) FrozenLibConstants.LOGGER.warn("Embed families: {}", problem);
-		}
 
 		final Map<Identifier, Set<Block>> members = new HashMap<>();
-		for (Identifier id : families.blocks().keySet()) members.put(id, members(id));
+
 
 		final Map<Block, List<CompiledBlockFamily>> byBlock = new IdentityHashMap<>();
 		final Map<EmbedRole, List<CompiledGrant>> embedGrants = new EnumMap<>(EmbedRole.class);
 		final Map<EmbedRole, List<CompiledGrant>> hostGrants = new EnumMap<>(EmbedRole.class);
-		for (EmbedRole role : EmbedRole.values()) {
-			embedGrants.put(role, new ArrayList<>());
-			hostGrants.put(role, new ArrayList<>());
-		}
-		for (EmbedFamilyData.Family<EmbedFamilyFile.Block> family : sorted(families.blocks())) {
-			final EmbedFamilyFile.Block definition = family.definition();
-			final CompiledBlockFamily compiled = new CompiledBlockFamily(
-				family.id(), grants(definition.embeds(), members), grants(definition.hosts(), members), definition, family.files()
-			);
-			compiled.embeds().forEach((role, grant) -> embedGrants.get(role).add(grant));
-			compiled.hosts().forEach((role, grant) -> hostGrants.get(role).add(grant));
-			for (Block block : members.get(family.id())) byBlock.computeIfAbsent(block, key -> new ArrayList<>()).add(compiled);
-		}
-		if (!client) warnConflicts(byBlock, problems);
 
 		final List<CompiledFluidFamily> fluidFamilies = new ArrayList<>();
 		final Map<Identifier, CompiledFluidFamily> fluidById = new HashMap<>();
@@ -377,103 +342,6 @@ public final class EmbedRulesImpl {
 			case FAMILY -> blockFamilies.contains(entry.id());
 			case SELECTOR -> EmbedSelectors.get(entry.value()).isPresent();
 		};
-	}
-
-	private static Set<Block> members(Identifier family) {
-		final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
-		BuiltInRegistries.BLOCK.get(FrozenLibEmbedBlockTags.bindFamily(family)).ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
-
-		for (Block block : List.copyOf(blocks)) {
-			final Item item = block.asItem();
-			if (item instanceof StandingAndWallBlockItem wallItem && wallItem.getBlock() == block) {
-				blocks.add(((StandingAndWallBlockItemAccessor) wallItem).frozenLib$getWallBlock());
-			}
-		}
-		blocks.removeIf(block -> block.defaultBlockState().is(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING));
-		return blocks;
-	}
-
-	private static Set<Fluid> fluidMembers(Identifier family) {
-		final Set<Fluid> fluids = Collections.newSetFromMap(new IdentityHashMap<>());
-		BuiltInRegistries.FLUID.get(EmbedFamilyIds.fluidMembers(family)).ifPresent(tag -> tag.forEach(holder -> fluids.add(holder.value())));
-		return fluids;
-	}
-
-	private static <T> List<T> sorted(Map<Identifier, T> map) {
-		final List<Identifier> ids = new ArrayList<>(map.keySet());
-		ids.sort(Comparator.naturalOrder());
-		final List<T> values = new ArrayList<>(ids.size());
-		for (Identifier id : ids) values.add(map.get(id));
-		return values;
-	}
-
-	private static Map<EmbedRole, CompiledGrant> grants(Map<EmbedRole, EmbedGrant> grants, Map<Identifier, Set<Block>> members) {
-		final Map<EmbedRole, CompiledGrant> compiled = new EnumMap<>(EmbedRole.class);
-		grants.forEach((role, grant) -> compiled.put(role, new CompiledGrant(
-			grant.any() ? CompiledSet.ANY : compile(grant.allow(), members),
-			compile(grant.deniedBlocks(), members)
-		)));
-		return compiled;
-	}
-
-	private static CompiledSet compile(List<EmbedEntry> entries, Map<Identifier, Set<Block>> members) {
-		if (entries.isEmpty()) return CompiledSet.NONE;
-		final Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
-		final List<Predicate<BlockState>> selectors = new ArrayList<>();
-		for (EmbedEntry entry : entries) {
-			switch (entry.type()) {
-				case BLOCK -> BuiltInRegistries.BLOCK.getOptional(entry.id()).ifPresent(blocks::add);
-				case TAG -> BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, entry.id()))
-					.ifPresent(tag -> tag.forEach(holder -> blocks.add(holder.value())));
-				case FAMILY -> blocks.addAll(members.getOrDefault(entry.id(), Set.of()));
-				case SELECTOR -> EmbedSelectors.get(entry.value()).ifPresent(selectors::add);
-			}
-		}
-		return new CompiledSet(false, blocks, List.copyOf(selectors));
-	}
-
-	private static void warnConflicts(Map<Block, List<CompiledBlockFamily>> byBlock, List<String> problems) {
-		final Set<String> reported = new HashSet<>();
-		byBlock.forEach((block, families) -> {
-			for (CompiledBlockFamily family : families) {
-				final Optional<String> count = family.definition().mixCount();
-				if (count.isEmpty() || block.getStateDefinition().getProperty(count.get()) instanceof IntegerProperty) continue;
-				final String message = BuiltInRegistries.BLOCK.getKey(block) + " is in " + family.id() + ", whose mixes.count \"" + count.get()
-					+ "\" is not a number property of the block";
-				problems.add(message);
-				FrozenLibConstants.LOGGER.warn("Embed families: {}", message);
-			}
-			if (families.size() < 2) return;
-			conflict(block, families, "when_encased", family -> family.definition().whenEncased(), reported, problems);
-			conflict(block, families, "when_unsupported", family -> family.definition().whenUnsupported(), reported, problems);
-			conflict(block, families, "rendering.when_encased", family -> family.definition().rendering().whenEncased(), reported, problems);
-			conflict(block, families, "rendering.shows_contents", family -> family.definition().rendering().showsContents(), reported, problems);
-			conflict(block, families, "open_top_layers", family -> family.definition().openTopLayers(), reported, problems);
-		});
-	}
-
-	private static void conflict(
-		Block block,
-		List<CompiledBlockFamily> families,
-		String field,
-		Function<CompiledBlockFamily, Optional<?>> value,
-		Set<String> reported,
-		List<String> problems
-	) {
-		Object first = null;
-		Identifier firstId = null;
-		for (CompiledBlockFamily family : families) {
-			final Optional<?> set = value.apply(family);
-			if (set.isEmpty()) continue;
-			if (first == null) {
-				first = set.get();
-				firstId = family.id();
-			} else if (!first.equals(set.get()) && reported.add(firstId + " " + family.id() + " " + field)) {
-				final String message = BuiltInRegistries.BLOCK.getKey(block) + " is in " + firstId + " and " + family.id() + ", which set " + field + " differently; " + firstId + " wins";
-				problems.add(message);
-				FrozenLibConstants.LOGGER.warn("Embed families: {}", message);
-			}
-		}
 	}
 
 	private static ResolvedEmbedRules resolve(
@@ -665,22 +533,6 @@ public final class EmbedRulesImpl {
 		for (Direction direction : Direction.values()) if (!state.getFaceOcclusionShape(direction).isEmpty()) return true;
 		return false;
 	}
-
-	private record CompiledSet(boolean any, Set<Block> blocks, List<Predicate<BlockState>> selectors) {
-		private static final CompiledSet ANY = new CompiledSet(true, Set.of(), List.of());
-		private static final CompiledSet NONE = new CompiledSet(false, Set.of(), List.of());
-
-		private boolean test(BlockState state) {
-			if (this.any || this.blocks.contains(state.getBlock())) return true;
-
-			final List<Predicate<BlockState>> selectors = this.selectors;
-			for (Predicate<BlockState> selector : selectors) if (selector.test(state)) return true;
-
-			return false;
-		}
-	}
-
-	private record CompiledGrant(CompiledSet allow, CompiledSet deny) {}
 
 	private record CompiledBlockFamily(
 		Identifier id,

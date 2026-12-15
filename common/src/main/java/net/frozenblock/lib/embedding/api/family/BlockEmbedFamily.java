@@ -34,12 +34,14 @@ import net.frozenblock.lib.embedding.api.EmbedRole;
 import net.frozenblock.lib.embedding.api.ResolvedEmbedRules;
 import net.frozenblock.lib.resource.impl.FormatCodecs;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 public record BlockEmbedFamily(
-	boolean replace,
+	HolderSet<Block> members,
 	Map<EmbedRole, EmbedGrant> embeds,
 	Map<EmbedRole, EmbedGrant> hosts,
 	Optional<WhenEncased> whenEncased,
@@ -48,16 +50,6 @@ public record BlockEmbedFamily(
 	Optional<String> mixCount,
 	Optional<Integer> openTopLayers
 ) implements EmbedFamily {
-	static final BlockEmbedFamily EMPTY = new BlockEmbedFamily(
-		false,
-		Map.of(),
-		Map.of(),
-		Optional.empty(),
-		Optional.empty(),
-		Rendering.AUTO,
-		Optional.empty(),
-		Optional.empty()
-	);
 	private static final Codec<Map<EmbedRole, EmbedGrant>> ROLES = new MapCodec<Map<EmbedRole, EmbedGrant>>() {
 		@Override
 		public <T> Stream<T> keys(DynamicOps<T> ops) {
@@ -85,7 +77,7 @@ public record BlockEmbedFamily(
 		}
 	}.codec();
 	public static final MapCodec<BlockEmbedFamily> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-		Codec.BOOL.optionalFieldOf("replace", false).forGetter(BlockEmbedFamily::replace),
+		RegistryCodecs.holderSet(Registries.BLOCK).fieldOf("members").forGetter(BlockEmbedFamily::members),
 		ROLES.optionalFieldOf("embeds", Map.of()).forGetter(BlockEmbedFamily::embeds),
 		ROLES.optionalFieldOf("hosts", Map.of()).forGetter(BlockEmbedFamily::hosts),
 		WhenEncased.CODEC.optionalFieldOf("when_encased").forGetter(BlockEmbedFamily::whenEncased),
@@ -105,12 +97,17 @@ public record BlockEmbedFamily(
 		return MAP_CODEC;
 	}
 
-	/**
-	 * Drops what lower packs' files give this family.
-	 */
-	public BlockEmbedFamily replacing() {
+	// TODO: add a builder
+	public static BlockEmbedFamily createWithMembers(HolderSet<Block> members) {
 		return new BlockEmbedFamily(
-			true, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
+			members,
+			Map.of(),
+			Map.of(),
+			Optional.empty(),
+			Optional.empty(),
+			Rendering.AUTO,
+			Optional.empty(),
+			Optional.empty()
 		);
 	}
 
@@ -146,27 +143,27 @@ public record BlockEmbedFamily(
 
 	public BlockEmbedFamily whenEncased(WhenEncased value) {
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, this.hosts, Optional.of(value), this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
+			this.members, this.embeds, this.hosts, Optional.of(value), this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
 		);
 	}
 
 	public BlockEmbedFamily whenUnsupported(WhenUnsupported value) {
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, this.hosts, this.whenEncased, Optional.of(value), this.rendering, this.mixCount, this.openTopLayers
+			this.members, this.embeds, this.hosts, this.whenEncased, Optional.of(value), this.rendering, this.mixCount, this.openTopLayers
 		);
 	}
 
 	public BlockEmbedFamily renderedWhenEncased(EncasedRendering value) {
 		final Rendering rendering = new Rendering(Optional.of(value), this.rendering.showsContents());
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, rendering, this.mixCount, this.openTopLayers
+			this.members, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, rendering, this.mixCount, this.openTopLayers
 		);
 	}
 
 	public BlockEmbedFamily showsContents(boolean value) {
 		final Rendering rendering = new Rendering(this.rendering.whenEncased(), Optional.of(value));
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, rendering, this.mixCount, this.openTopLayers
+			this.members, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, rendering, this.mixCount, this.openTopLayers
 		);
 	}
 
@@ -176,7 +173,7 @@ public record BlockEmbedFamily(
 	public BlockEmbedFamily mixes(IntegerProperty count) {
 		final Optional<String> mixCount = Optional.of(count.getName());
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, mixCount, this.openTopLayers
+			this.members, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, mixCount, this.openTopLayers
 		);
 	}
 
@@ -185,7 +182,7 @@ public record BlockEmbedFamily(
 	 */
 	public BlockEmbedFamily openTopLayers(int layers) {
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, Optional.of(layers)
+			this.members, this.embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, Optional.of(layers)
 		);
 	}
 
@@ -193,7 +190,7 @@ public record BlockEmbedFamily(
 		final Map<EmbedRole, EmbedGrant> embeds = copy(this.embeds);
 		embeds.put(role, grant);
 		return new BlockEmbedFamily(
-			this.replace, embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
+			this.members, embeds, this.hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
 		);
 	}
 
@@ -201,7 +198,7 @@ public record BlockEmbedFamily(
 		final Map<EmbedRole, EmbedGrant> hosts = copy(this.hosts);
 		hosts.put(role, grant);
 		return new BlockEmbedFamily(
-			this.replace, this.embeds, hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
+			this.members, this.embeds, hosts, this.whenEncased, this.whenUnsupported, this.rendering, this.mixCount, this.openTopLayers
 		);
 	}
 

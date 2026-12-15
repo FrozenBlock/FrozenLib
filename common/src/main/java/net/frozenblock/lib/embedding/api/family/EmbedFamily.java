@@ -22,7 +22,9 @@ import com.mojang.serialization.MapCodec;
 import net.frozenblock.lib.registry.FrozenLibBuiltInRegistries;
 import net.frozenblock.lib.registry.FrozenLibRegistries;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.codec.RegistryCodecs;
+import net.minecraft.world.level.block.Block;
 import java.util.function.Function;
 
 public interface EmbedFamily {
@@ -30,8 +32,8 @@ public interface EmbedFamily {
 	Codec<Holder<EmbedFamily>> HOLDER_CODEC = RegistryCodecs.holder(FrozenLibRegistries.EMBED_FAMILY);
 
 	// TODO: add builders
-	static BlockEmbedFamily emptyBlock() {
-		return BlockEmbedFamily.EMPTY;
+	static BlockEmbedFamily createBlock(HolderSet<Block> members) {
+		return BlockEmbedFamily.createWithMembers(members);
 	}
 
 	// TODO: add builders
@@ -40,6 +42,4 @@ public interface EmbedFamily {
 	}
 
 	MapCodec<? extends EmbedFamily> codec();
-
-	boolean replace();
 }
