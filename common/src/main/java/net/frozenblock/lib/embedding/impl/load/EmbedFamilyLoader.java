@@ -142,6 +142,11 @@ public final class EmbedFamilyLoader {
 			final Map<Block, List<CompiledBlockFamily>> byBlock = new Reference2ObjectOpenHashMap<>();
 			final Map<EmbedRole, List<EmbedGrant>> embedGrants = new EnumMap<>(EmbedRole.class);
 			final Map<EmbedRole, List<EmbedGrant>> hostGrants = new EnumMap<>(EmbedRole.class);
+			for (EmbedRole role : EmbedRole.values()) {
+				embedGrants.put(role, new ArrayList<>());
+				hostGrants.put(role, new ArrayList<>());
+			}
+
 			for (Holder<EmbedFamily> family : families) {
 				if (!(family.value() instanceof BlockEmbedFamily blockFamily)) continue;
 

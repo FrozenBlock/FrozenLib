@@ -128,11 +128,13 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 				BlockItemIds.HANGING_ROOTS.block()
 			);
 
-		this.tag(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS)
+		this.builder(FrozenLibEmbedBlockTags.DIVIDES_FLUIDS)
 			.forceAddTag(BlockTags.WALLS)
 			.forceAddTag(BlockTags.DOORS)
 			.forceAddTag(BlockTags.TRAPDOORS)
 			.addOptionalTag(ConventionalBlockTags.GLASS_PANES);
+
+		this.tag(FrozenLibEmbedBlockTags.CANNOT_SUPPORT_EMBEDDING);
 
 		// EMBED FAMILIES
 		this.builder(FrozenLibEmbedBlockTags.SNOW_LAYER_FAMILY)

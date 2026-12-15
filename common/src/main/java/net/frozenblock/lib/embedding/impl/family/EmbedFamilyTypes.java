@@ -39,6 +39,8 @@ public final class EmbedFamilyTypes {
 
 		register.register("block", () -> BlockEmbedFamily.MAP_CODEC);
 		register.register("fluid", () -> FluidEmbedFamily.MAP_CODEC);
+
+		register.register();
 	}
 
 	public static void init() {}
