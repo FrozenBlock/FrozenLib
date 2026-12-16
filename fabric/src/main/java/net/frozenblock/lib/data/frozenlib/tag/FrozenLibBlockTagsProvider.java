@@ -24,11 +24,15 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.frozenblock.lib.tag.api.FrozenLibBlockTags;
 import net.frozenblock.lib.tag.api.FrozenLibEmbedBlockTags;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.tags.BlockItemTagAppender;
 import net.minecraft.references.BlockIds;
 import net.minecraft.references.BlockItemIds;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -73,6 +77,11 @@ public final class FrozenLibBlockTagsProvider extends FabricTagsProvider.BlockTa
 		this.builder(FrozenLibEmbedBlockTags.EMBEDS_ICHOR);
 
 		this.builder(FrozenLibEmbedBlockTags.ICHOR_FLOWS_THROUGH);
+
+		final BlockItemTagAppender<Block> waterloggableBuilder = this.builder(FrozenLibEmbedBlockTags.WATERLOGGABLE);
+		for (Block block : BuiltInRegistries.BLOCK) {
+			if (block.defaultBlockState().hasProperty(BlockStateProperties.WATERLOGGED)) waterloggableBuilder.add(block.builtInRegistryHolder().key());
+		}
 
 		this.builder(FrozenLibEmbedBlockTags.SNOWLOGGABLE);
 

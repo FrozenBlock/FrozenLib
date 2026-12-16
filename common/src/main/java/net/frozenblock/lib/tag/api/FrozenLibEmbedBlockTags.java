@@ -49,6 +49,7 @@ public final class FrozenLibEmbedBlockTags {
 	 * Blocks that split their tile into sides that each hold their own fluid.
 	 */
 	public static final TagKey<Block> DIVIDES_FLUIDS = bind("divides_fluids");
+	public static final TagKey<Block> WATERLOGGABLE = bind("waterloggable");
 	public static final TagKey<Block> SNOWLOGGABLE = bind("snowloggable");
 	public static final TagKey<Block> SNOW_SITS_ATOP = bind("snow_sits_atop");
 	public static final TagKey<Block> SUPPORTS_TORCH_ON_SIDE = bind("supports_torch_on_side");
